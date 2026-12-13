@@ -1,3 +1,4 @@
+import {guide} from "./Plaza";import {goTo,travel,startStream} from "./stream";import {spawn} from "./data";import Submit from "./Submit";
 import { Conversation, Customize } from "./Conversation";
 import { startTalk } from "./data";
 import { useEffect, useMemo, useState, useRef } from "react";
@@ -54,17 +55,17 @@ function WorldMap({ big = false }) {
   }, []);
   const svg = (
     <svg
-      viewBox={big ? "-69 -69 138 138" : [c.x - 21, c.z - 21, 42, 42].join(" ")}
+      viewBox={big ? "-69 -138 138 207" : [c.x - 21, c.z - 21, 42, 42].join(" ")}
       style={{ background: "#abd480", height: "100%", width: "100%" }}
     >
       {hubs.map(([x, z], d) => (
         <g key={d}>
           <rect
             x={x < 0 ? -69 : 0}
-            y={z < 0 ? -69 : 0}
+            y={d===4?-137:z < 0 ? -69 : 0}
             width={69}
             height={69}
-            fill={["#acd67a", "#93cb95", "#e1ce92", "#90bcc1"][d]}
+            fill={["#acd67a", "#93cb95", "#e1ce92", "#90bcc1","#b3afce"][d]}
           />
           {paths(d, products).map(({ width, pts }, j) => (
             <polyline
@@ -88,7 +89,7 @@ function WorldMap({ big = false }) {
           {big && (
             <text
               x={x}
-              y={z < 0 ? -53 : 54}
+              y={d===4?-135:z < 0 ? -53 : 54}
               fontSize={4}
               fontWeight="bold"
               fill="#23473c"
@@ -109,6 +110,7 @@ function WorldMap({ big = false }) {
           strokeWidth={5}
         />
       ))}
+      <circle r="10" fill="#efd3a0" stroke="#fff"/><circle r="3" fill="#49badd"/>
       {products.map((p, i) => {
         const { x, z } = plot(p);
         return (
@@ -187,14 +189,13 @@ function WorldMap({ big = false }) {
         <small>Gold outline = visited · Gray = undisclosed</small>
       </div>
       <section className="flex-1">
-        <strong>Fast travel</strong>
+        <strong>Fast travel</strong><button className="row" onClick={()=>{history.replaceState(null,"","/");travel(spawn[0],spawn[1])}}>Welcome Plaza · Return to spawn</button>
         {districts.map((name, i) => (
           <button
             className="row"
             key={i}
             onClick={() => {
-              c.warp = starts[i];
-              set({ panel: "", target: -1 });
+              travel(starts[i][0],starts[i][1]);
             }}
           >
             <MapPin size={16} />
@@ -240,7 +241,7 @@ function Find() {
   const products = useWorld((s) => s.products),
     [q, query] = useState(""),
     [sort, order] = useState("Name");
-  const list = products
+  const [remote,found]=useState<Product[]>([]);useEffect(()=>{const ctrl=new AbortController();const timer=setTimeout(()=>{if(q)fetch("/api/world?q="+encodeURIComponent(q),{signal:ctrl.signal}).then(r=>r.json()).then(r=>{if(Array.isArray(r))found(r)}).catch(()=>{});else found([])},340);return()=>{clearTimeout(timer);ctrl.abort()}},[q]);const list = [...products,...remote.filter(p=>!products.some(x=>x.id===p.id))]
     .map((p, i) => ({ p, i }))
     .filter(({ p }) =>
       [
@@ -293,7 +294,7 @@ function Find() {
       </small>
       {!list.length && <p>No matching products.</p>}
       {list.map(({ p, i }) => (
-        <button className="row" key={i} onClick={() => locate(i)}>
+        <button className="row" key={i} onClick={() => goTo(p)}>
           <Badge p={p} />
           <span className="grow">
             {p.name}
@@ -318,210 +319,6 @@ function Find() {
     </>
   );
 }
-function Submit() {
-  const products = useWorld((s) => s.products);
-  const edit = useWorld((s) => (s.panel === "Edit product" ? s.near : -1));
-  const original = products[edit];
-  const [review, check] = useState<Product | null>(null);
-  const [values, update] = useState<Partial<Product>>(original || {});
-  const d = region(values),
-    slot =
-      original && region(original) === d
-        ? original.slot
-        : (Array.from({ length: 18 }, (_, i) => i).find(
-            (i) => !products.some((p) => region(p) === d && p.slot === i),
-          ) ?? 18);
-  const p = {
-    ...values,
-    slot,
-    status:
-      values.users == null && values.mrr == null
-        ? "Undisclosed"
-        : "Self-reported",
-    visits: original?.visits ?? 0,
-  } as Product;
-  const t = tier(p),
-    h = plot(p).h,
-    model = useMemo(() => building(p), [slot, t, p.status]);
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        const data = Object.fromEntries(
-          new FormData(e.currentTarget),
-        ) as Record<string, string>;
-        if (!/^https?:\/\//i.test(data.url) || !new URL(data.url).hostname)
-          return alert("Enter an HTTP or HTTPS website.");
-        if (slot >= 18) return alert("This region has filled all local plots.");
-        try {
-          if (!review) {
-            check({ ...p, ...data });
-            e.currentTarget.closest("article")?.scrollTo(0, 0);
-            return;
-          }
-          const next = products.slice(),
-            index = original ? edit : products.length;
-          next[index] = review;
-          save(next);
-          locate(index);
-        } catch {
-          alert("Local storage is full. Try a smaller logo.");
-        }
-      }}
-    >
-      <div className="preview">
-        <Canvas
-          key={h}
-          camera={{ position: [7, h * 0.75 + 3, h + 9], fov: 43 }}
-        >
-          <hemisphereLight intensity={2} />
-          <directionalLight intensity={2} position={[4, 8, 6]} />
-          <primitive object={model} />
-          <OrbitControls
-            target={[0, h * 0.45, 0]}
-            enableZoom={false}
-            enablePan={false}
-            autoRotate
-          />
-        </Canvas>
-      </div>
-      <p className="text-center">
-        {p.status === "Undisclosed" ? "Neutral lodge" : styles[t]} ·{" "}
-        {districts[d]} · {p.status}
-      </p>
-      {review && (
-        <section className="review">
-          <div className="flex gap-2">
-            <Badge p={review} />
-            <strong>{review.name}</strong>
-          </div>
-          <p>{review.description}</p>
-          <p>
-            {review.founder} · {review.category}
-          </p>
-          <small>{review.url}</small>
-          <p>
-            {review.mrr == null
-              ? "MRR undisclosed"
-              : "$" + review.mrr.toLocaleString() + " MRR"}{" "}
-            ·{" "}
-            {review.users == null
-              ? "Users undisclosed"
-              : review.users.toLocaleString() + " active users"}
-          </p>
-        </section>
-      )}
-      <div className={review ? "hidden" : "grid grid-cols-2 gap-x-3"}>
-        <label>
-          Product name
-          <input
-            name="name"
-            defaultValue={original?.name}
-            maxLength={26}
-            required
-          />
-        </label>
-        <label>
-          Website URL
-          <input
-            name="url"
-            defaultValue={original?.url}
-            type="url"
-            placeholder="https://"
-            required
-          />
-        </label>
-        <label>
-          Founder
-          <input
-            name="founder"
-            defaultValue={original?.founder}
-            required
-            maxLength={42}
-          />
-        </label>
-        <label>
-          Category
-          <select name="category" defaultValue={original?.category}>
-            {categories.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        <label className="col-span-2">
-          Description
-          <input
-            required
-            maxLength={105}
-            name="description"
-            defaultValue={original?.description}
-          />
-        </label>
-        <label>
-          Logo · optional
-          <input
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (!file) return;
-              if (file.size > 250000) {
-                e.target.value = "";
-                return alert("Please use an image under 250 KB.");
-              }
-              const r = new FileReader();
-              r.onload = () =>
-                update((v) => ({ ...v, logo: String(r.result) }));
-              r.readAsDataURL(file);
-            }}
-          />
-        </label>
-        <label>
-          Launch date
-          <input
-            name="date"
-            type="date"
-            defaultValue={
-              original?.date || new Date().toISOString().slice(0, 10)
-            }
-          />
-        </label>
-        {(["mrr", "users"] as const).map((k) => (
-          <label key={k}>
-            {k === "mrr" ? "MRR ($)" : "Active users"} · optional
-            <input
-              type="number"
-              defaultValue={original?.[k]}
-              min="0"
-              step={k === "mrr" ? 0.01 : 1}
-              onChange={(e) =>
-                update({
-                  ...values,
-                  [k]: e.target.value === "" ? undefined : +e.target.value,
-                })
-              }
-            />
-          </label>
-        ))}
-        <Customize p={p} update={update} />
-      </div>
-      <div className="checkout">
-        <small>Local preview only. No payment or public listing.</small>
-        <div className="flex gap-2 mt-2">
-          {review && (
-            <button type="button" onClick={() => check(null)}>
-              Back
-            </button>
-          )}
-          <button type="submit" className="primary grow">
-            {review ? "Save locally & visit" : "Review listing"}
-          </button>
-        </div>
-      </div>
-    </form>
-  );
-}
-
 function ambience() {
   const ctx = new AudioContext(),
     out = ctx.createGain();
@@ -600,41 +397,6 @@ function ambience() {
     setTimeout(() => ctx.close(), 130);
   };
 }
-function Presence() {
-  const [total, show] = useState<number | null>(null);
-  useEffect(() => {
-    const id = localStorage.getItem("valley-session") || crypto.randomUUID();
-    localStorage.setItem("valley-session", id);
-    async function ping() {
-      if (document.hidden) return;
-      try {
-        const res = await fetch("/api/presence", {
-          method: "POST",
-          headers: { "x-valley-session": id },
-        });
-        show(res.ok ? (await res.json()).count : null);
-      } catch {
-        show(null);
-      }
-    }
-    ping();
-    const timer = setInterval(ping, 15000);
-    document.addEventListener("visibilitychange", ping);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", ping);
-    };
-  }, []);
-  return total === null ? null : (
-    <span
-      className="online"
-      title="Browsers active on this server in the last 45 seconds"
-    >
-      <i />
-      {total} online
-    </span>
-  );
-}
 function Time() {
   const [min, change] = useState(490),
     night = useWorld((s) => s.night);
@@ -655,18 +417,23 @@ function Time() {
   );
 }
 export default function Game() {
-  const { panel, products, zone, near, sound } = useWorld(),
+  const { panel, products, zone, near, sound,place,owned,total,notice } = useWorld(),
     p = products[near],
-    count = products.filter((v) => v.visits).length;
-  const [moving, move] = useState(false);
+    count = Object.keys(JSON.parse(localStorage.getItem("valley-visits")||"{}")).length;
+  const [moving, move] = useState(false);useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>set({notice:""}),2400);return()=>clearTimeout(timer)},[notice]);
   useEffect(() => {
     if (sound) return ambience();
   }, [sound]);
   useEffect(() => {
-    const local = localStorage.getItem("valley-products");
-    if (local) set({ products: JSON.parse(local) });
+
     const saved = localStorage.getItem("valley-lake-view");
-    if (saved) Object.assign(c, JSON.parse(saved));
+    const prior=saved?JSON.parse(saved):null
+    if(prior&&[prior.x,prior.z,prior.angle,prior.pitch,prior.zoom].every(Number.isFinite)&&!location.search&&Math.abs(prior.x)<680000&&Math.abs(prior.z)<680000){Object.assign(c,prior)}
+    else if(!location.search){c.intro=2.55}
+    const stopStream=startStream()
+    const prefs=JSON.parse(localStorage.getItem('valley-settings')||'{}')
+    set({quality:prefs.quality||'Auto',volume:prefs.volume??.52,night:prefs.night??false,sound:prefs.sound??false})
+    const unsub=useWorld.subscribe(({quality,volume,night,sound})=>localStorage.setItem('valley-settings',JSON.stringify({quality,volume,night,sound})))
     function persist() {
       const { x, z, angle, zoom, pitch } = c;
       localStorage.setItem(
@@ -689,6 +456,7 @@ export default function Game() {
       }
       if (panel || e.repeat || e.ctrlKey || e.metaKey) return;
       if (k === "m") set({ panel: "World map" });
+      if (k === "e"&&useWorld.getState().place){c.keys.clear();set({panel:useWorld.getState().place});return}
       if (k === "e") {
         startTalk();
         move(false);
@@ -707,7 +475,7 @@ export default function Game() {
     window.addEventListener("blur", stop);
     window.addEventListener("pagehide", persist);
     return () => {
-      window.removeEventListener("keydown", key);
+      unsub();stopStream();window.removeEventListener("keydown", key);
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", stop);
       window.removeEventListener("pagehide", persist);
@@ -715,25 +483,25 @@ export default function Game() {
   }, []);
   return (
     <main>
-      <Scene />
+      <Scene /><Welcome/>
       <header className="glass">
         <div className="seal">
           <Trees size={28} />
         </div>
         <div>
-          <h1>{districts[zone]}</h1>
+          <h1>{districts[zone]||"Welcome Plaza"}</h1>
           <div className="meta">
             <Time />
-            <Presence />
+            
             <span>·</span>
             <Compass size={15} />
             <span
-              data-score={count + "/" + products.length}
+              data-score={count + "/" + total}
               aria-live="polite"
               key={count}
               className="pop"
             >
-              {count} / {products.length} discovered
+              {count} / {total} discovered
             </span>
           </div>
         </div>
@@ -778,7 +546,8 @@ export default function Game() {
       >
         <i />
       </div>
-      {panel === "Conversation" && p ? (
+      {notice&&<button className="notice" onClick={()=>set({notice:""})}>{notice} ×</button>}
+      {panel==="Guide"?<Conversation p={guide}/>:place&&!panel?<button className="primary place" onClick={()=>set({panel:place})}>{place==='Guide'?'Press E to talk':"E · "+place}</button>:panel === "Conversation" && p ? (
         <Conversation p={p} />
       ) : p ? (
         <aside className="glass">
@@ -790,7 +559,7 @@ export default function Game() {
               {p.visits > 0 ? " · Discovered" : ""}
             </small>
           </div>
-          {p.status !== "Demo" && (
+          {owned.includes(p.id!) && (
             <button
               className="float-right text-xs p-1"
               onClick={() => set({ panel: "Edit product" })}
@@ -803,7 +572,7 @@ export default function Game() {
           </small>
           <p>{p.description}</p>
           <small>
-            {p.founder} · {p.category}
+            Meet {p.founder} · {p.category}
           </small>
           <small>
             {p.mrr != null
@@ -819,7 +588,7 @@ export default function Game() {
               <span className="enter">Press E to talk</span>
               <span className="tap">Talk to founder</span>
             </button>
-            <button onClick={visit} title="Visit website">
+            <button title="Copy building link" onClick={async()=>{await navigator.clipboard.writeText(location.origin+"/?product="+p.id);set({notice:"Building link copied"})}}>Share</button><button onClick={visit} title="Visit website">
               <ArrowUpRight size={17} />
             </button>
           </div>
@@ -830,7 +599,7 @@ export default function Game() {
           Interact <kbd>M</kbd> Map
         </div>
       )}
-      {panel && panel !== "Conversation" && (
+      {panel && panel !== "Guide" && panel !== "Conversation" && (
         <div
           className="shade"
           onMouseDown={(e) => {
@@ -856,4 +625,10 @@ export default function Game() {
       )}
     </main>
   );
+}
+
+function Welcome(){
+ const [visible,show]=useState(()=>!location.search&&!localStorage.getItem('valley-lake-view'))
+ useEffect(()=>{const t=setTimeout(()=>show(false),3100);return()=>clearTimeout(t)},[])
+ return visible?<button className="welcome" onClick={()=>{show(false);c.intro=0}}>Every great company starts somewhere.</button>:null
 }

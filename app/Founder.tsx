@@ -159,11 +159,11 @@ function character(p: Product) {
 export default function Founder({
   p,
   i,
-  preview,
+  preview,position,
 }: {
   p: Product;
   i: number;
-  preview?: string;
+  preview?: string;position?:number[];
 }) {
   const style = look(p);
   const { root, head, mouth, left, right, photo, mixers } = useMemo(
@@ -179,7 +179,7 @@ export default function Founder({
       p.photoConsent,
     ],
   );
-  const show = useWorld((v) => !preview && v.near === i && !v.panel);
+  const show = useWorld((v) => !preview && (i===-5?v.place==="Guide":v.near===i) && !v.panel);
   useEffect(
     () => () => {
       photo?.material.map?.dispose();
@@ -187,7 +187,7 @@ export default function Founder({
     },
     [photo],
   );
-  const [x, z] = doorstep(p),
+  const [x, z] = position||doorstep(p),
     { yaw } = plot(p),
     wave = useRef(-20),
     inside = useRef(false);
@@ -202,7 +202,7 @@ export default function Founder({
       return;
     }
     const state = useWorld.getState(),
-      talk = state.panel === "Conversation" && state.near === i,
+      talk = (i===-5?state.panel==="Guide":state.panel === "Conversation" && state.near === i),
       speak = preview ? preview === "Talk" : talk && state.speaking;
     const t = clock.elapsedTime,
       phase = t + i * 3.8;
@@ -214,7 +214,7 @@ export default function Founder({
     const greeting = preview
       ? preview === "Wave"
       : !talk && t - wave.current < 1.85;
-    const target = preview
+    const target = position ? Math.atan2(dx,dz):preview
       ? 0
       : talk
         ? yaw - 0.38
@@ -248,7 +248,7 @@ export default function Founder({
     head.rotation.x = speak ? 0.062 * Math.sin(t * 11) : 0;
   });
   return (
-    <group position={preview ? [0, 0, 0] : [x, 0.045, z]}>
+    <group position={preview && !position ? [0, 0, 0] : [x, 0.045, z]}>
       <primitive object={root} />
       {show && (
         <Html center position={[0, 2.35, 0]} zIndexRange={[9, 8]}>

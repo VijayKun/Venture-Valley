@@ -1,4 +1,5 @@
-﻿import { chromium } from "playwright";
+import crypto from 'node:crypto';
+import { chromium } from "playwright";
 const browser = await chromium.launch({
   channel: "chrome",
   args: ["--enable-unsafe-swiftshader"],
@@ -12,12 +13,19 @@ try {
     if (["error", "warning"].includes(m.type()))
       console.log(m.text().slice(0, 140));
   });
-  await page.goto("http://127.0.0.1:3101/", { timeout: 100000 });
+  let requests=0,errors=0
+ page.on('response',r=>{requests++;if(r.status()>=400&&r.url().includes('/api/')===false){console.log('Response',r.status(),r.url().slice(0,125));errors++}})
+ page.on('pageerror',()=>errors++)
+ const base=process.env.TEST_URL||'http://127.0.0.1:3101'
+ const start=Date.now()
+ await page.goto(base+'/', { timeout: 100000 });
   await page.waitForSelector(".scene canvas", {
     state: "attached",
     timeout: 45000,
   });
-  await page.waitForTimeout(2700);
+  await page.waitForFunction(()=>document.body.textContent.includes('/ 30')||document.body.textContent.includes('discovered')&&!document.body.textContent.includes('/ 0 discovered'))
+ await page.waitForTimeout(4600)
+ console.log('first scene',Date.now()-start,requests,await page.evaluate(()=>[performance.getEntriesByType('navigation')[0].loadEventEnd,performance.getEntriesByType('resource').reduce((a,b)=>a+b.transferSize,0)]))
   await page.screenshot({ path: "test-results/view.jpg" });
   await page.getByTitle("Enable sound").click();
   await page.keyboard.press("m");
@@ -40,7 +48,7 @@ try {
   await page.waitForTimeout(1200);
   await page.keyboard.up("w");
   await page.getByTitle("Search").click();
-  await page.locator("input").fill("Bloomly");
+  await page.locator("article input").fill("Bloomly");
   await page.locator(".row").first().click();
   await page.waitForSelector("aside");
   console.log(await page.locator("aside").innerText());
@@ -52,8 +60,11 @@ try {
   await page.getByText("How is your startup doing?").click();
   await page.locator(".speech").click();
   console.log(await page.locator(".speech").innerText());
+  const opened = page.context().waitForEvent("page");
   await page.getByText("Visit your product").click();
-  await page.waitForTimeout(700);
+  const destination = await opened;
+  await destination.waitForURL("https://example.com/?product=Bloomly", {waitUntil:"commit", timeout:20000});
+  await page.waitForTimeout(1300);
   for (const popup of page.context().pages())
     if (popup !== page) {
       console.log("Visited", popup.url());
@@ -65,12 +76,15 @@ try {
   await page.getByTitle("List your building").click();
   for (const [name, value] of Object.entries({
     name: "Local Test",
-    url: "https://example.org",
-    founder: "Test",
+    url: "https://example.org/"+crypto.randomUUID(),
     description: "Local sample",
   }))
     await page.locator("[name=" + name + "]").fill(value);
-  await page.getByText("Customize your founder").click();
+  const advance=()=>page.getByRole('button',{name:'Continue',exact:true}).click()
+ await advance()
+ await advance()
+ await page.locator('[name=founder]').fill('Test')
+ await page.getByText("Customize your founder").click();
   await page
     .locator("textarea")
     .first()
@@ -93,8 +107,12 @@ try {
   await page.locator(".avatarStage").scrollIntoViewIfNeeded();
   await page.waitForTimeout(500);
   await page.screenshot({ path: "test-results/avatar.jpg" });
-  await page.getByText("Review listing").click();
-  await page.getByText("Save locally & visit").click();
+  await advance()
+ await page.waitForTimeout(800);await page.screenshot({path:"test-results/preview.jpg"})
+ await page.getByText("Review listing").click();
+ if(process.env.TEST_URL){await page.getByText('Save draft').click();await page.reload();await page.waitForSelector('.scene canvas');await page.waitForTimeout(1200);console.log("edge preview completed",errors);if(errors)throw Error('browser error');process.exitCode=0}
+ else {
+  await page.getByText("Publish listing").click();
   await page
     .locator("aside")
     .getByText("Local Test", { exact: true })
@@ -110,7 +128,7 @@ try {
   await page.locator(".speech").click();
   console.log(await page.locator(".speech").innerText());
   await page.getByText("Goodbye").click();
-  await page.getByText("Edit product").click();
+  await page.getByText("Edit product").click();await advance();await page.locator("[name=users]").fill("110000");await advance();
   await page.getByText("Customize your founder").click();
   await page.getByText("Remove photo").click();
   if (await page.locator("img.portrait").count()) throw Error("Removal failed");
@@ -124,9 +142,9 @@ try {
   await page.locator(".consent input").check();
   await page.getByText("Apply crop").click();
   await page.getByText("Customize your founder").click();
-  await page.locator('input[type="number"]').last().fill("110000");
+  await advance();
   await page.getByText("Review listing").click();
-  await page.getByText("Save locally & visit").click();
+  await page.getByText("Publish listing").click();
   await page.waitForSelector("aside");
   await page.keyboard.down("w");
   await page.waitForTimeout(2200);
@@ -156,6 +174,7 @@ try {
   await page.mouse.up();
   await page.waitForTimeout(500);
   await page.screenshot({ path: "test-results/towers.jpg" });
+}
 } finally {
   await browser.close();
 }

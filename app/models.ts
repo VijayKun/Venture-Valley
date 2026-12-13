@@ -118,6 +118,20 @@ export function building(p: Product, night = false, far = false) {
         : ["#db9152", "#ffe3ad", "#f0b879", "#ffeed1", "#f7caa5", "#ffe8be"][i],
     pane = night ? "#ffcd66" : glass;
 
+
+  if(i===1){
+    for(const j of [-1,1])b(j*(f-.25),h*.5,f+.14,.29,h,.31,roof)
+    b(-f+.62,h+.64,0,1.25,2.6,1.74,roof)
+    b(-f+.62,h+2.1,0,1.65,.49,2,cream)
+  }else if(i===2){
+    for(const j of [-1,1]){b(j*(f-.28),h*.48,f+.14,.52,h*.96,.64,cream,2);b(j*(f-.28),h,f+.14,.9,1.1,.95,roof,3)}
+    b(0,2.74,f+.65,w,.18,1.33,roof)
+  }
+  if(t===8){
+   for(let k=0;k<4;k++)b(0,h+k*2,0,w-k*1.33,2,w-k*1.33, k%2?cream:'#5698a2',i===2?2:0)
+   b(0,h+10,0,.45,7,.45,cream,3)
+   for(const j of [-1,1])b(j*(f-.5),h/2,f+.21,.53,h,.49,roof)
+  }
   if (t === 0) {
     for (let j = 0; j < 10; j++)
       b(
@@ -304,14 +318,13 @@ export function landscape(d: number, night: boolean, products: Product[]) {
     b(0, -0.32, 0, 380, 0.6, 380, "#94c754");
     b(0, 0.036, 0, 154, 0.04, 7, "#58c8db");
     b(0, 0.038, 0, 36, 0.05, 22, "#42b6d4", 2);
-    for (let i = -10; i <= 10; i++)
-      solid(0, i, Math.max(7, 34 * Math.sqrt(1 - (i * i) / 121)), 1, 2);
-    for (const [x, w] of [
-      [0, 51],
-      [-50, 39],
-      [50, 39],
-    ])
-      solid(x, 0, w, 7, 2);
+    for(const side of [-1,1]){
+ solid(side*21,0,9,7,2);solid(side*50,0,39,7,2)
+ for(let i=-8;i<=8;i++){
+ const start=Math.sqrt(121-i*i),end=17.6*Math.sqrt(1-i*i/115)
+ if(end>start)solid(side*(start+end)/2,i,end-start,1,2)
+ }
+ }
     for (const x of [-28, 28]) {
       for (let j = -9; j <= 9; j++)
         b(x, 0.099, j * 0.46, 5, 0.12, 0.43, "#bb7440");
@@ -322,7 +335,7 @@ export function landscape(d: number, night: boolean, products: Product[]) {
           b(x + side * 2.42, 0.65, j, 0.26, 1.35, 0.26, wood);
       }
     }
-    for (let i = 0; i < 58; i++) {
+    for (let i = 0; i < 58; i++) {if(Math.sin(i*2.4)>-.2 || Math.cos(i*2.4)<.72)continue;
       const u = i * 2.4,
         x = Math.sin(u),
         z = Math.cos(u);
@@ -421,11 +434,11 @@ export function landscape(d: number, night: boolean, products: Product[]) {
           1,
         );
   }
-  const sites = Array.from({ length: 18 }, (_, i) => site(d, i));
+  const sites = Array.from({ length: 20 }, (_, i) => site(d, i));
   function clear(x: number, z: number, r: number) {
     if (
       Math.abs(z) < 5 ||
-      Math.hypot(x / 1.55, z) < 12 ||
+      Math.hypot(x / 1.55, z) < 14 ||
       Math.hypot(x - X, z - Z) < (d ? 7 : 4)
     )
       return false;
@@ -445,8 +458,8 @@ export function landscape(d: number, night: boolean, products: Product[]) {
     });
   }
   for (let j = 0; j < 170; j++) {
-    const x = sx * (2 + rand() * 68),
-      z = sz * (3 + rand() * 67);
+    const x = sx * (2 + rand() * 63),
+      z = sz * (3 + rand() * 62);
     if (clear(x, z, 1.55))
       tree(
         x,
@@ -537,4 +550,32 @@ export function landscape(d: number, night: boolean, products: Product[]) {
       }
   }
   return a.finish(true);
+}
+
+export function neighborhood(X:number,Z:number,d:number,night:boolean){
+ const a=batch(),{b,solid}=a
+ b(X,-.16,Z,68,.28,68,d===4?'#82ae83':'#91c95a')
+ const road=d<2?'#e8c18b':'#748894'
+ for(const side of [-1,1]){
+ const x=X+side*17
+ b(x,.004,Z,7,.04,68,'#e7d5b2')
+ b(x,.014,Z,5,.04,68,road)
+ for(let j=-32;j<34;j+=4)b(x,.04,Z+j,.12,.02,1.6,cream)
+ for(const z of [-28,-18,-8,10,24]){
+ b(x,.005,Z+z,16,.04,2.4,'#efcb9d')
+ for(const sign of [-1,1]){
+ const u=x+sign*3.4
+ b(u,1.8,Z+z+2,.15,3.6,.15,trim,2)
+ b(u,3.7,Z+z+2,.55,.66,.55,night?'#ffc43c':cream)
+ solid(u,Z+z+2,.22,.22,4)
+ }
+ }
+ }
+ b(X,.022,Z,68,.035,5,road)
+ b(X,.016,Z,5,.04,68,road)
+ for(const z of [-28,-21,-14,-7,7,14,21,28])for(const side of [-1,1]){
+ const x=X+side*3.9
+ b(x,1.5,Z+z,.36,3,.36,wood,2);b(x,3.8,Z+z,3.3,4,3.3,z>0?'#549969':'#a5c453',1);solid(x,Z+z,.4,.4,5)
+ }
+ return a.finish(true)
 }

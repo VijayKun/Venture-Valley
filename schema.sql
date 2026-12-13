@@ -1,0 +1,21 @@
+
+CREATE TABLE IF NOT EXISTS districts(id smallint primary key,name text unique not null,config jsonb not null);
+CREATE TABLE IF NOT EXISTS building_tiers(id smallint primary key, name text not null, district smallint references districts, usd numeric not null check(usd>=0), mau bigint not null check(mau>=0));
+CREATE TABLE IF NOT EXISTS building_models(id text primary key,tier smallint not null references building_tiers, asset text not null, config jsonb not null,unique(id,tier));
+CREATE TABLE IF NOT EXISTS founders(id text primary key,owner_hash text not null,profile jsonb not null);
+CREATE INDEX IF NOT EXISTS owners on founders(owner_hash);
+CREATE TABLE IF NOT EXISTS products(id text primary key,founder_id text not null references founders,canonical text unique not null,listing jsonb not null,status text not null check(status in ('published','hidden')),created timestamptz default now(),updated timestamptz default now());
+CREATE TABLE IF NOT EXISTS product_metrics(product_id text references products on delete cascade,metric text not null,record jsonb not null,primary key(product_id,metric));
+CREATE TABLE IF NOT EXISTS chunks(id text primary key,district smallint not null references districts,seq integer not null,version bigint not null default 0,manifest jsonb not null default '[]',unique(district,seq));
+CREATE TABLE IF NOT EXISTS world_plots(id text primary key,chunk text not null references chunks,slot smallint not null check(slot between 0 and 19),coords jsonb not null,width numeric not null,depth numeric not null,max_tier smallint references building_tiers,road boolean not null,unique(chunk,slot));
+CREATE UNIQUE INDEX IF NOT EXISTS world_coordinates on world_plots((coords->>'x'),(coords->>'z'));
+CREATE TABLE IF NOT EXISTS product_buildings(product_id text primary key references products on delete cascade,plot text unique not null references world_plots,model text not null,tier smallint not null,customization jsonb not null,pending jsonb,foreign key(model,tier) references building_models(id,tier));
+CREATE OR REPLACE VIEW plot_availability AS SELECT w.*,b.product_id,b.product_id IS NULL AS available FROM world_plots w LEFT JOIN product_buildings b ON b.plot=w.id;
+CREATE TABLE IF NOT EXISTS building_upgrade_history(id bigserial primary key,product_id text not null references products on delete cascade,previous_tier smallint,new_tier smallint,previous_plot text,new_plot text,reason text not null,changed timestamptz default now());
+CREATE INDEX IF NOT EXISTS history_product on building_upgrade_history(product_id,changed);
+CREATE TABLE IF NOT EXISTS integrations(product_id text references products on delete cascade,provider text not null,credential_ref text not null, next_sync timestamptz default now(),primary key(product_id,provider));
+CREATE TABLE IF NOT EXISTS assets(id text primary key,mime text not null,content bytea not null);
+CREATE TABLE IF NOT EXISTS world_state(id integer primary key check(id=1),revision bigint default 0,total integer default 0);
+INSERT INTO world_state(id) values (1) ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS chunk_events(revision bigint,chunk text references chunks,primary key(revision,chunk));
+CREATE TABLE IF NOT EXISTS moderation(id bigserial primary key,product_id text references products,reason text,reviewed boolean default false,created timestamptz default now());

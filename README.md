@@ -1,45 +1,27 @@
 # Venture Valley
 
-A single-player SaaS discovery world with 24 fictional products and four connected regions. Demo doors use example.com. Submitted websites open in a new tab.
-
-## Run locally
-
-Use Node.js 22 or 24 and a WebGL 2 browser. In this directory run
-
-```sh
-npm ci
-npm run dev -- -H 127.0.0.1 -p 3101
-```
-
-Open [Venture Valley](http://127.0.0.1:3101). On Windows PowerShell use npm.cmd if script execution is restricted. For production use `npm run build` followed by `npm start`.
+[Enter Welcome Plaza](https://venture-valley.vijaykun-venture.workers.dev) and explore 30 fictional SaaS products across five districts. Each visitor plays independently. The Cloudflare edition supports local drafts. Shared listing edits are available in the PostgreSQL edition.
 
 ## Explore
 
-- Walk with WASD or arrows, sprint with Shift, jump with Space. Drag to look and scroll to zoom. Use the lower-left joystick and drag the scenery on touch screens.
-- Walk up to a founder and press E or tap Talk to founder. Choose a question, tap the text to reveal it immediately, and use Goodbye or Escape to leave. Visit your product opens the website. Only the first visit increments discovery progress. Allow pop-ups for the local site.
-- Click the minimap or press M for travel, aerial view, daylight and graphics controls. Follow the village loop to the bridges. The city is northeast across the lake.
-- Search for a product, category, founder or building type. The sorting menu ranks launches, MRR, users or visits. Select a result to travel.
-- Submit a product and preview its building. To change metrics, return to the entrance and select Edit product. Revenue and active users are optional. Each region has 12 additional local plots. Logo images are limited to 250 KB and browser storage limits apply.
+Walk with WASD or the arrows, sprint with Shift and jump with Space. Drag to look up or around and scroll to zoom. On a narrow screen use the joystick. Press E near the guide or a founder to start a conversation. Click the text to skip typing. Choose Goodbye or press Escape to leave. The website option opens a new tab. Demo sites are placeholders.
 
-## Implementation
+Press M or click the minimap for fast travel, return to spawn, graphics and day or night settings. Search by name, founder or category. Your discoveries and save data stay in this browser.
 
-The original explorer GLB is included in public. Run `node character.mjs` to regenerate it. The landscape and buildings use procedural instanced geometry. Physics uses Rapier. Ambient audio is synthesized locally.
+## Create a listing
 
-app/data.ts contains demo data, Zustand state, stable plots and separate inclusive lower thresholds for MRR and active users. The higher qualifying tier wins. Undisclosed products use a neutral lodge. There is no verification service. Browser storage keys are valley-products and valley-lake-view. Clearing site data removes submissions and progress. Use the same host and port to keep your save.
+Choose List your building. Set the website, product details, optional metrics and founder story. Customize the reusable avatar and its outfit, then drag to rotate. For a photo, choose a front-facing image, position the crop and confirm permission and public visibility. Only the processed texture goes into the listing. Use Edit product in the same browser to replace or remove a published photo in the database edition. Local drafts are unencrypted. Avoid entering sensitive information.
 
-app/models.ts generates the landscape and architecture. app/Scene.tsx controls rendering and physics. app/Game.tsx handles the HUD, product forms and map.
+## Development
 
-## Check
+Use Node.js 22.14+ or 24, npm and a WebGL 2 browser. Run these commands from the project root.
 
-Run `npx tsc --noEmit`. With the local dev server on port 3101 and Chrome installed, run `npm test` for the Playwright smoke test. It uses an isolated browser session and writes screenshots under test-results.
+~~~sh
+npm ci
+npm run build:edge
+npm run preview
+~~~
 
+Open [the local Worker](http://127.0.0.1:8787). Use npm.cmd in PowerShell if script execution is restricted. For PostgreSQL setup, tests and production releases see [Deployment](DEPLOYMENT.md). See also [Infrastructure](INFRASTRUCTURE.md), [cost estimates](COST_ESTIMATION.md) and [test results](DEPLOYMENT_TEST_REPORT.md).
 
-## Founder listings
-
-Choose List your building (+ on mobile), then Customize your founder. Adjust the avatar, outfit and accessories. Drag the preview to turn it. The Walk option plays in place in the editor. Founders stay at their entrances in the world. Add a pitch, target audience, explanation and up to three pairs of FAQ questions and answers.
-
-Optionally select a clear, front-facing photo. Position the face with the three sliders, confirm permission and public visibility, then apply the crop. The local listing keeps a feathered 256 × 256 face texture. The original file is never uploaded. To replace or delete it, visit the entrance, select Edit product, expand Customize your founder and save the updated listing. Use the same browser profile and origin. Browser storage is local and unencrypted.
-
-The review flow saves locally. No checkout, public listing, identity verification or AI service is enabled. The online indicator counts distinct anonymous browser IDs with a heartbeat in the last 45 seconds on the current server process. A production deployment with multiple instances would need a shared store.
-
-Use app/founders.ts for scripted responses, app/Founder.tsx for the shared rig, head projection and poses, and app/AvatarEditor.tsx for photo preparation. No facial recognition is performed. The map's graphics menu includes a manual Nightfall switch and ambient volume. The speaker icon toggles sound.
+The source includes the original models. Regenerate the explorer with node character.mjs and the building library with npm run models. The scene, movement and plaza live in app/Scene.tsx and app/Plaza.tsx. See app/stream.ts for chunk loading, app/registry.ts for classification, app/api/world for allocation and app/founders.ts for scripted dialogue.

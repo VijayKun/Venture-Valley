@@ -3,7 +3,7 @@ export const districts = [
   "Founder's Village",
   "Indie Outskirts",
   "Startup Town",
-  "SaaS City",
+  "SaaS City","Unicorn District",
 ];
 export const categories = [
   "Productivity",
@@ -15,16 +15,16 @@ export const categories = [
   "Education",
   "Entertainment",
 ];
-export const limits = [0, 100, 500, 2000, 5000, 10000, 50000, 100000];
+export const limits = [0, 100, 500, 2000, 5000, 10000, 50000, 100000,1000000];
 export const styles = [
   "Wooden hut",
   "Cottage",
   "House",
-  "Large house",
+  "Villa",
   "Small office",
   "Commercial building",
   "High-rise",
-  "Skyscraper",
+  "Skyscraper","Mega tower",
 ];
 
 export type Persona = {
@@ -41,7 +41,7 @@ export type Persona = {
   explanation?: string;
   faq?: { q: string; a: string }[];
 };
-export type Product = Persona & {
+export type Product = Persona & {favicon?:string;id?:string;chunk?:string;plotId?:string;modelId?:string;variant?:number;primary?:string;secondary?:string;details?:string;intro?:string;visitors?:number;registered?:number;growth?:number;assigned?:number;previewImage?:string;metrics?:Record<string,unknown>;location?:{x:number;z:number;nx:number;nz:number;yaw:number};
   name: string;
   founder: string;
   url: string;
@@ -57,27 +57,27 @@ export type Product = Persona & {
   visits: number;
 };
 export const userLimits = [...limits];
-export const tier = (p: Partial<Product>) =>
+export const qualify = (p: Partial<Product>) =>
   limits.reduce(
     (t, l, i) =>
       (p.mrr ?? -1) >= l || (p.users ?? -1) >= userLimits[i] ? i : t,
     0,
   );
-export const region = (p: Partial<Product>) => Math.floor(tier(p) / 2);
+export const tier=(p:Partial<Product>)=>p.assigned??qualify(p); export const region = (p: Partial<Product>) => Math.floor(tier(p) / 2);
 
 export const district = (x: number, z: number) =>
-  (x > 0 ? 1 : 0) + (z < 0 ? 2 : 0);
+  z < -68 ? 4 : (x > 0 ? 1 : 0) + (z < 0 ? 2 : 0);
 export const hubs = [
   [-28, 28],
   [28, 28],
   [-28, -28],
-  [28, -28],
+  [28, -28],[34,-102],
 ];
 export const starts = [
   [-28, 45, 0],
   [28, 40, 0],
   [-28, -16, 0],
-  [28, -16, 0],
+  [28, -16, 0],[34,-91,0],
 ];
 export const tierColors = [
   "#975231",
@@ -87,7 +87,7 @@ export const tierColors = [
   "#b54964",
   "#8753c1",
   "#2683c9",
-  "#283e86",
+  "#283e86","#9d6020",
 ];
 export const kind = (p: Product) =>
   p.status === "Undisclosed" ? "Neutral lodge" : styles[tier(p)];
@@ -126,7 +126,20 @@ const sites = [
     [7, -17, 0, 1],
   ],
 ];
-export function site(d: number, i: number) {
+
+export function center(d:number,n:number){
+ if(d===4)return [34,-102-68*n]
+ return [(d%2?1:-1)*(34+n*68),d<2?34:-34]
+}
+export const chunkKey=(d:number,n:number)=>d+"-"+n
+export function site(d:number,i:number,n=0){
+ if(d===4||n>0){
+ const [X,Z]=center(d,n),row=Math.floor(i/5),nx=row%2?-1:1
+ const x=X+[-25,-9,9,25][row],z=Z+[-28,-18,-8,10,24][i%5]
+ return {x,z,nx,nz:0,yaw:nx*Math.PI/2}
+ }
+ if(i>=18){const [X,Z]=hubs[d],nx=-Math.sign(X);return {x:Math.sign(X)*62,z:Math.sign(Z)*(i===18?54:63),nx,nz:0,yaw:nx*Math.PI/2}}
+
   const [X, Z] = hubs[d],
     sx = Math.sign(X),
     sz = Math.sign(Z);
@@ -134,8 +147,8 @@ export function site(d: number, i: number) {
     i < 6
       ? sites[d][i]
       : i < 12
-        ? [sx * 34, (i - 8.5) * 9, -sx, 0]
-        : [(i - 14.5) * 9, sz * 34, 0, -sz];
+        ? [sx * 34, (i - 8.5) * 8.4, -sx, 0]
+        : [(i - 14.5) * 8.4, sz * 34, 0, -sz];
   return { x: X + a, z: Z + b, nx, nz, yaw: Math.atan2(nx, nz) };
 }
 export type Route = { pts: number[][]; width: number; d: number };
@@ -146,7 +159,7 @@ export function paths(d: number, products: Product[]) {
     roads: Route[] = [];
   const add = (width: number, ...pairs: number[][]) =>
     roads.push({ d, width, pts: pairs.map(([a, b]) => [X + a, Z + b]) });
-  if (!d) {
+  if(d===4)return roads; if (!d) {
     add(
       4,
       [0, 20],
@@ -189,12 +202,12 @@ export function paths(d: number, products: Product[]) {
     add(w, [0, 28], [0, r]);
     add(w, [0, r], [0, 5]);
     add(w, [-sx * 28, 0], [-sx * r, 0], [-sx * 5, 0]);
-    if (d === 3) {
+    if (d === 3) {add(4,[0,-10],[0,-30],[6,-38],[6,-40]);
       add(w, [0, -r], [0, -5]);
       add(w, [r, 0], [5, 0]);
     }
   }
-  for (const p of products.filter((v) => region(v) === d)) {
+  for (const p of products.filter((v) => region(v) === d&&(!v.chunk||v.chunk===chunkKey(d,0)))) {
     const { x, z, nx, nz, w } = plot(p),
       a = x - X,
       b = z - Z;
@@ -222,7 +235,7 @@ export function paths(d: number, products: Product[]) {
         }
       }
     if (p.slot >= 6) {
-      if (p.slot < 12)
+      if (p.slot < 12||p.slot>=18)
         add(2.5, [a, b], [sx * 27, b], [sx * 27, 0], [sx * 10, 0]);
       else add(2.5, [a, b], [a, sz * 27], [0, sz * 27], [0, sz * 9]);
     } else add(2.3, [a + nx * w * 0.45, b + nz * w * 0.45], end);
@@ -249,7 +262,9 @@ export const colors = [
 ];
 export const marks = Array.from("✿◈✦◒♥✸▲◩✤✪⬢☀◆✜♫✥⚡✧◉❖⌘♦✱★");
 export const mark = (p: Product) =>
-  p.status === "Demo" ? marks[region(p) * 6 + p.slot] : p.name[0].toUpperCase();
+  p.status === "Demo" ? marks[(region(p) * 6 + p.slot)%marks.length] : p.name[0].toUpperCase();
+export const variant=(p:Partial<Product>)=>p.variant??(Array.from(p.id||p.name||"").reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0)%3)
+export const modelKey=(t:number,v:number)=>"property-"+(t+1)+"-"+(v+1)
 export const plot = (p: Product) => {
   const d = region(p),
     i = p.slot % 6,
@@ -260,22 +275,22 @@ export const plot = (p: Product) => {
     d,
     t,
     s,
-    ...site(d, p.slot),
-    h: [3, 3.6, 4, 6, 9, 14, 18 + i, 26 + i * 4][t],
-    w: 5 + d * 0.7,
+    ...(p.location??site(d, p.slot,Number(p.chunk?.split("-")[1]||0))),
+    h: [3, 3.6, 4, 6, 9, 14, 18 + variant(p)*2, 30 + variant(p)*5,54+variant(p)*5][t],
+    w: 5 + d * 0.6,
   };
 };
 const names =
-  "Bloomly Pixelnest Sprig Quillio Honeybee Mintly Tutorly Loopdeck Flowkit Prismly Stackfox Musebox Reachly Coinleaf Studyfox Reelhub Daymark Vectra Dockwise OrbitIQ Signalbay Ledgerly Learnwell Playwave".split(
+  "Bloomly Pixelnest Sprig Quillio Honeybee Mintly Tutorly Loopdeck Flowkit Prismly Stackfox Musebox Reachly Coinleaf Studyfox Reelhub Daymark Vectra Dockwise OrbitIQ Signalbay Ledgerly Learnwell Playwave Lumino Arcadia Alpenglow Leafline Circuitry Skyfold".split(
     " ",
   );
 export const demo: Product[] = names.map((name, i) => {
   const mrr = [
     48, 240, 75, 320, 180, 450, 660, 2300, 940, 3800, 1200, 4800, 5200, 13000,
-    8300, 26000, 9050, 44000, 54000, 122000, 92000, 312000, 78000, 890000,
+    8300, 26000, 9050, 44000, 54000, 122000, 92000, 312000, 78000, 890000,1200000,1350000,2500000,3800000,4500000,6700000,
   ][i];
   return {
-    name,
+    name,id:"demo-"+i,chunk:chunkKey(Math.floor(i/6),0),
     mrr,
     users: Math.floor(mrr * 0.73),
     slot: i % 6,
@@ -301,8 +316,8 @@ export const demo: Product[] = names.map((name, i) => {
   };
 });
 export const useWorld = create(() => ({
-  products: demo,
-  panel: "",
+  products: [] as Product[],staticMode:false,readOnly:false,owned:[] as string[],total:0,loaded:[] as string[],extent:[0,0,0,0,0],notice:"",
+  place:"",panel: "",
   near: -1,
   speaking: false,
   target: -1,
@@ -314,19 +329,18 @@ export const useWorld = create(() => ({
   iso: false,
 }));
 export const set = useWorld.setState;
-export const control = {
+export const spawn=[0,10.4,0];export const control = { intro:0,
   keys: new Set<string>(),
   joy: [0, 0],
   angle: 0,
   pitch: 0.32,
   zoom: 8.4,
-  x: -28,
-  z: 45,
+  x: spawn[0], z:spawn[1],
   warp: null as number[] | null,
   opening: -1,
 };
 export function save(products: Product[]) {
-  localStorage.setItem("valley-products", JSON.stringify(products));
+  localStorage.setItem("valley-visits",JSON.stringify({...JSON.parse(localStorage.getItem("valley-visits")||"{}"),...Object.fromEntries(products.filter(p=>p.visits).map(p=>[p.id,p.visits]))}));
   set({ products });
 }
 export function locate(i: number) {

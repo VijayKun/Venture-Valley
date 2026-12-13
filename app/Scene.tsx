@@ -1,4 +1,5 @@
-import Founder from "./Founder";
+import {spawn} from "./data";import {places,Plaza,plazaGround} from "./Plaza";
+import {Property} from "./Property";import {center} from "./data";import {neighborhood} from "./models";import Founder from "./Founder";
 import { doorstep } from "./data";
 import { useEffect, useMemo, useRef } from "react";
 import * as T from "three";
@@ -32,7 +33,7 @@ export function Badge({ p }: { p: Product }) {
     </span>
   );
 }
-function Sign({ p, w, s }: { p: Product; w: number; s: number }) {
+export function Sign({ p, w, s }: { p: Product; w: number; s: number }) {
   const map = useMemo(() => {
     const el = document.createElement("canvas");
     el.width = 512;
@@ -135,10 +136,6 @@ function House({ p, i }: { p: Product; i: number }) {
   const { x, z, s, w, h, nx, nz, yaw } = plot(p),
     night = useWorld((v) => v.night),
     target = useWorld((v) => v.target === i);
-  const models = useMemo(
-    () => [building(p, night), building(p, night, true)],
-    [p, night],
-  );
   const door = useRef<T.Group>(null!);
   useFrame(({ camera }, dt) => {
     door.current.rotation.y = T.MathUtils.damp(
@@ -151,11 +148,7 @@ function House({ p, i }: { p: Product; i: number }) {
   return (
     <group position={[x, 0, z]} rotation-y={yaw}>
       <Sign p={p} w={w} s={s} />
-      <Detailed distances={[0, 37]}>
-        {models.map((m, j) => (
-          <primitive key={j} object={m} />
-        ))}
-      </Detailed>
+      <Property p={p} night={night}/>
       <mesh position={[0, 1.15, w / 2 + 0.248]}>
         <planeGeometry args={[1.32, 2.24]} />
         <meshBasicMaterial color="#ffdf91" />
@@ -226,6 +219,8 @@ function Player({ walls }: { walls: Solid[] }) {
     }
     const pos = rb.translation(),
       v = rb.linvel();
+    if(pos.y< -6||!Number.isFinite(pos.x+pos.z)||Math.abs(pos.x)>680000||Math.abs(pos.z)>680000){location.assign('/?spawn=1');return}
+    if(state.loaded.length&&!c.warp&&walls.some(([x,z,w,d,h])=>Math.abs(x-pos.x)<w/2-.08&&Math.abs(z-pos.z)<d/2-.08&&h>1&&pos.y<1)){c.warp=spawn.slice();return}
     c.x = pos.x;
     c.z = pos.z;
     const down = (...keys: string[]) => Number(keys.some((key) => k.has(key)));
@@ -270,6 +265,10 @@ function Player({ walls }: { walls: Solid[] }) {
       new T.Vector3(c.x, 2.13 + (pos.y - 0.86) * 0.45, c.z),
       1 - Math.exp(-12 * dt),
     );
+    if(c.intro>0){
+     if(len||state.panel||c.warp){c.intro=0;c.pitch=.245;c.zoom=7.8}
+     else {c.intro=Math.max(0,c.intro-dt);const t=c.intro/2.55;c.pitch=.245+t*t*.18;c.zoom=7.8+t*t*4.2}
+    }
     const viewPitch = state.iso
         ? 0.87
         : Math.max(
@@ -312,6 +311,10 @@ function Player({ walls }: { walls: Solid[] }) {
       );
       camera.rotation.set(-0.23, angle, 0, "YXZ");
     }
+    if(state.panel==='Guide'){
+     model.visible=shadow.current.visible=false
+     camera.position.set(2,1.54,6.6);camera.rotation.set(-.23,-.32,0,"YXZ")
+    }
     let near = -1,
       best = 3.2;
     state.products.forEach((p, i) => {
@@ -327,7 +330,7 @@ function Player({ walls }: { walls: Solid[] }) {
       }
     });
     if (state.target >= 0 && near === -1) set({ target: -1 });
-    const zone = district(c.x, c.z);
+    const zone = Math.hypot(c.x,c.z)<13?5:district(c.x,c.z);const place=places.find(([name,x,z])=>Math.hypot(c.x-x,c.z-z)<(name==="Guide"?2.5:2.75))?.[0]||"";if(place!==state.place)set({place});
     if (zone !== state.zone || near !== state.near) set({ zone, near });
     if (delta > 0.038 && state.quality === "Auto") performance.regress();
   });
@@ -367,7 +370,7 @@ function Player({ walls }: { walls: Solid[] }) {
 }
 function Life() {
   const ceiling = useWorld((v) =>
-    Math.max(...v.products.map((p) => plot(p).h + 7)),
+    Math.max(78,...v.products.map((p) => plot(p).h + 14)),
   );
   const clouds = useMemo(() => {
     const { b, finish } = batch();
@@ -439,9 +442,9 @@ function Petals() {
     const t = clock.elapsedTime;
     for (let i = 0; i < 105; i++) {
       o.position.set(
-        -28 + Math.sin(i * 4) * 6 + Math.sin(t + i),
+        Math.sin(i * 4) * 9 + Math.sin(t + i),
         6 - ((i * 1.71 + t * 0.51) % 6),
-        46 - (i % 34) + Math.cos(i + t * 0.6),
+        13 - (i % 23) + Math.cos(i + t * 0.6),
       );
       o.rotation.set(t + i, i, t * 0.4);
       o.updateMatrix();
@@ -461,12 +464,26 @@ function Petals() {
   );
 }
 function World() {
-  const { products, night } = useWorld();
-  const regions = useMemo(
-    () => [0, 1, 2, 3].map((d) => landscape(d, night, products)),
-    [night, products],
-  );
-  const walls = useMemo<Solid[]>(
+  const {products,night,loaded}=useWorld()
+ const regions=useMemo(()=>{
+ const sets=loaded.map(key=>{
+ const [d,n]=key.split('-').map(Number)
+ const [x,z]=center(d,n)
+ return {key,d,n,x,z}
+ })
+ const active=sets.map(({key,d,n,x,z})=>n||d===4?neighborhood(x,z,d,night):landscape(d,night,products.filter(p=>p.chunk===key)))
+ if(sets.some(q=>q.n===0&&q.d<4)||!loaded.length)active.push(plazaGround(night));if(!sets.some(s=>s.key==='0-0')&&sets.some(s=>s.n===0&&s.d<4)){
+ // River and central ground are authored with the village.
+ active.push(landscape(0,night,[]))
+ }
+ for(const {x,z} of sets)for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+ if(sets.some(q=>q.x===x+dx*68&&q.z===z+dz*68))continue
+ active[0].solids.push([x+dx*34,z+dz*34,dx?.4:68,dz?.4:68,2])
+ }
+ return active
+ },[products,night,loaded])
+ useEffect(()=>()=>{for(const r of regions)r.group.traverse(o=>{if(o instanceof T.InstancedMesh){o.dispose();o.material.dispose()}})},[regions])
+ const walls = useMemo<Solid[]>(
     () => [
       ...regions.flatMap((a) => a.solids),
       ...products.flatMap((p) => {
@@ -477,10 +494,7 @@ function World() {
           [fx, fz, 0.61, 0.61, 1.9],
         ] as Solid[];
       }),
-      [0, 68, 138, 1, 2],
-      [0, -68, 138, 1, 2],
-      [-68, 0, 1, 138, 2],
-      [68, 0, 1, 138, 2],
+
     ],
     [regions, products],
   );
@@ -494,17 +508,17 @@ function World() {
         <primitive key={i} object={group} />
       ))}
       {products.map((p, i) => (
-        <House key={i} p={p} i={i} />
+        <House key={p.id} p={p} i={i} />
       ))}
       {products.map((p, i) => (
-        <Founder key={i} p={p} i={i} />
+        <Founder key={p.id} p={p} i={i} />
       ))}
-      <Life />
+      {(!loaded.length||loaded.some(key=>/^[0-3]-0$/.test(key)))&&<Plaza/>}<Life />
       {night && <NightGlow />}
       <Petals />
       <Physics gravity={[0, -16, 0]}>
         <RigidBody type="fixed" colliders={false}>
-          <CuboidCollider args={[70, 0.5, 70]} position={[0, -0.5, 0]} />
+          <CuboidCollider args={[700000, 0.5, 700000]} position={[0, -0.5, 0]} />
           {walls.map(([x, z, w, d, h], i) => (
             <CuboidCollider
               key={i}
@@ -533,7 +547,7 @@ export default function Scene() {
       onPointerDown={(e) => {
         if ((e.target as HTMLElement).tagName === "CANVAS") {
           e.currentTarget.setPointerCapture(e.pointerId);
-          drag.current = [e.clientX, e.clientY];
+          c.intro=0;drag.current = [e.clientX, e.clientY];
         }
       }}
       onPointerMove={(e) => {
@@ -549,7 +563,7 @@ export default function Scene() {
       }}
       onLostPointerCapture={() => (drag.current = null)}
       onWheel={(e) => {
-        c.zoom = T.MathUtils.clamp(
+        c.intro=0;c.zoom = T.MathUtils.clamp(
           c.zoom * Math.exp(e.deltaY * 0.0015),
           3,
           205,

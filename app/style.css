@@ -607,3 +607,8 @@ button:disabled {
     height: 48px;
   }
 }
+
+.stepper{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 16px}.stepper span{font-size:11px;font-weight:600;background:#ece8d8;padding:7px;border-radius:9px}.stepper .active{color:white;background:#285f4b}input[type=color]{height:38px;padding:3px}.welcome,.place,.notice{position:fixed;left:50%;translate:-50%;z-index:15;max-width:88vw}.place{bottom:19%}.welcome{bottom:19%;font:18px Georgia;padding:12px 22px}.notice{top:105px}section.review{overflow-wrap:anywhere}.founderName{font-size:12px}
+@media(max-width:650px){.welcome{font-size:14px;bottom:155px;width:75%}.place{bottom:150px}}
+
+@media(max-width:650px){.notice{top:auto;bottom:8px;z-index:12;width:82%}}

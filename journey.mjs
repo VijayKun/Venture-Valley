@@ -1,0 +1,48 @@
+import {chromium} from "playwright"
+import assert from 'node:assert/strict'
+const url=process.env.TEST_URL||"http://127.0.0.1:8787"
+const browser=await chromium.launch({channel:"chrome",args:['--enable-unsafe-swiftshader']})
+try{
+ const p=await browser.newPage({viewport:{width:1190,height:755}})
+ const errors=[],assets=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ p.on('response',r=>{if(r.status()>=400)errors.push(r.url());if(r.url().includes('world/'))assets.push(r.url())})
+ const start=Date.now()
+ await p.goto(url,{waitUntil:"domcontentloaded"})
+ await p.waitForSelector('.scene canvas')
+ await p.waitForFunction(()=>document.body.innerText.includes('/ 30 discovered'))
+ await p.waitForTimeout(4300)
+ console.log('startup',Date.now()-start,await p.evaluate(()=>({load:performance.getEntriesByType('navigation')[0].loadEventEnd,requests:performance.getEntriesByType("resource").length+1,bytes:performance.getEntriesByType('resource').concat(performance.getEntriesByType("navigation")).reduce((n,r)=>n+r.transferSize,0)})))
+ const snap=name=>p.screenshot({path:'test-results/'+name+'.jpg',quality:93})
+ await snap('plaza')
+ async function move(key,ms){await p.keyboard.down(key);await p.waitForTimeout(ms);await p.keyboard.up(key);await p.waitForTimeout(220)}
+ await move('d',620)
+ await p.keyboard.down('w')
+ try{await p.locator(".place").waitFor({timeout:6500})}finally{await p.keyboard.up('w')}
+ console.log('Plaza action',await p.locator(".place").innerText())
+ await p.keyboard.press('e')
+ await p.waitForSelector('.dialogue')
+ await p.locator('.speech').click()
+ await snap('guide')
+ await p.getByText('Show me the world map').click()
+ await snap('atlas')
+ await p.getByRole('button',{name:'Unicorn District'}).click()
+ await p.waitForTimeout(1800);await snap('unicorn')
+ console.log('region',await p.locator('h1').innerText(),'chunks',assets)
+ await p.goto(url+'/?product=demo-7')
+ await p.waitForSelector('aside')
+ assert.match(await p.locator('aside').innerText(),/Loopdeck/)
+ await move('w',1700)
+ assert(await p.locator('aside').isVisible())
+ await p.keyboard.press('m')
+ await p.getByText(/Return to spawn/).click()
+ await p.getByText('Welcome Plaza',{exact:true}).waitFor()
+ await p.setViewportSize({width:390,height:844})
+ await p.waitForTimeout(900)
+ const box=await p.locator('.stick').boundingBox()
+ assert(box)
+ await p.mouse.move(box.x+48,box.y+48);await p.mouse.down();await p.mouse.move(box.x+48,box.y+14);await p.waitForTimeout(630);await p.mouse.up()
+ await snap('touch')
+ console.log('deep link, collision, return, narrow-screen joystick; errors',errors)
+ assert.equal(errors.length,0)
+}finally{await browser.close()}
