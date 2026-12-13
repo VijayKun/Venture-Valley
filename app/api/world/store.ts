@@ -48,7 +48,8 @@ export async function publish(db:DB,input:Product,owner:string,seed=false){
  if(Date.now()-since<delay*3600000){pending={tier:desired,since};t=old.assigned!}
  if(Math.abs(desired-old.assigned!)>=4)await db.query("insert into moderation(product_id,reason) values ($1,$2)",[id,"Large tier change "+old.assigned+" to "+desired])
  }
- const d=Math.floor(t/2),v=variant(input),model=library[t*3+v]
+ const d=Math.floor(t/2)
+ let v=input.variant??old?.variant??variant(input),model=library[t*6+v]
  await db.query('select pg_advisory_xact_lock(82391,$1)',[d])
  let plot
  if(old&&region(old)===d)plot=(await db.query('select * from world_plots where id=$1',[old.plotId])).rows[0]
@@ -61,6 +62,12 @@ export async function publish(db:DB,input:Product,owner:string,seed=false){
  }
  }
  if(!plot)throw new Problem("No compatible plot available.",409)
+ if(!old&&!seed&&input.variant==null){
+ const nearby=await db.query("select b.customization->>'variant' as style from world_plots w join product_buildings b on b.plot=w.id where w.chunk=$1 order by (power((w.coords->>'x')::numeric-$2,2)+power((w.coords->>'z')::numeric-$3,2)) limit 4",[plot.chunk,plot.coords.x,plot.coords.z])
+ const taken=new Set(nearby.rows.map(row=>Number(row.style)))
+ while(taken.has(v))v=(v+1)%6
+ model=library[t*6+v]
+ }
  const p:Product={...input,variant:v,assigned:t,modelId:model.id,slot:plot.slot,plotId:plot.id,chunk:plot.chunk,location:plot.coords,visits:0,metrics,status:seed?'Demo':result.neutral?'Undisclosed':'Self-reported'}
  const url=new URL(p.url),canonical=seed?id:url.hostname.toLowerCase().replace(/^www[.]/,'')+url.pathname.replace(/[/]+$/,'')
  const {founder,face,skin,hair,cut,accessory,shirt,outfit,social,intro}=p

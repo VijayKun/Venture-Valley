@@ -157,8 +157,8 @@ export function Customize({
 }
 export function Conversation({ p }: { p: Product }) {
   const guide=p.id==='guide'
- const script = useMemo(() => guide?{intro:"Welcome, explorer! Every building you see belongs to a real founder or product. Explore the world, meet the people behind these businesses, and discover something new.",choices:[
- {label:'How does this world work?',answer:'Take a path, find a sign and press E near a founder. Demo listings are fictional examples. Visiting a website marks it discovered.'},
+ const script = useMemo(() => guide?{intro:"Welcome, explorer! The valley is open for its first founders. Explore the world, meet the people behind these businesses, and discover something new.",choices:[
+ {label:'How does this world work?',answer:'Take a path, find a sign and press E near a founder. Visiting a website marks it discovered.'},
  {label:'Where should I explore first?',answer:'Try the southwest path to Founder’s Village. The northeast bridge leads to SaaS City and the towers beyond.'},
  {label:'How do buildings grow?',answer:'The higher qualifying monthly recurring revenue or monthly active user tier determines the building. Website visits don’t count.'},
  {label:'How can I list my own product?',answer:'Visit the striped booth beside the fountain or select List your building. You can leave metrics private.'}]}:scripted.script(p), [p,guide]);

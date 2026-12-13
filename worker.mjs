@@ -1,20 +1,236 @@
-// Only public read APIs execute on the edge. Other traffic uses Static Assets.
-export default {
- async fetch(request,env){
- const u=new URL(request.url)
- if(u.pathname!=='/api/world')return new Response('Not found',{status:404})
- if(request.method!=='GET')return Response.json({error:'This deployment accepts previews only.'},{status:403})
- const id=u.searchParams.get('id'),search=u.searchParams.get('q')
- const headers={'Cache-Control':'public,max-age=30'}
- if(id||search!==null){
- const i=Number(id?.split('-')[1])
- if(id&&!/^demo-(?:[0-9]|[12][0-9])$/.test(id))return new Response(null,{status:404})
- const keys=id?[Math.floor(i/6)]:[0,1,2,3,4]
- const rows=(await Promise.all(keys.map(async d=>(await (await env.ASSETS.fetch(new URL('/world/'+d+'-0.json',u))).json()).products))).flat()
- if(id)return Response.json(rows.find(p=>p.id===id),{headers})
- const q=search.slice(0,64).toLowerCase()
- return Response.json(rows.filter(p=>[p.name,p.category,p.founder].join(' ').toLowerCase().includes(q)),{headers})
+import {mode,checkout,webhook} from './payments.mjs'
+import {form} from './app/listing.ts'
+import {center,site,variant,limits,userLimits,modelKey,qualify} from './app/data.ts'
+import {metricsFor} from './app/registry.ts'
+
+class Fault extends Error{constructor(status,message){super(message);this.status=status}}
+function check(value,status,message){if(!value)throw new Fault(status,message)}
+const statement=(db,sql,...args)=>db.prepare(sql).bind(...args)
+const one=(db,sql,...args)=>statement(db,sql,...args).first()
+const rows=async(db,sql,...args)=>(await statement(db,sql,...args).all()).results
+const json=JSON.stringify
+const privateResponse=(value,status=200,headers={})=>Response.json(value,{status,headers:{'Cache-Control':'private, no-store',...headers}})
+const select=(p,keys)=>Object.fromEntries(keys.filter(k=>p[k]!=null).map(k=>[k,p[k]]))
+const appearance=['cut','skin','hair','shirt','outfit','accessory']
+const dialogue=['intro','pitch','explanation','audience','faq']
+function product(row){
+ const p={...select(row,['id','name','url','description','details','category','date','founder','intro','social','status','mrr','users','visitors','growth','registered','modelId','assigned','slot','plotId','chunk']),...JSON.parse(row.config),visits:0}
+ if(row.chunk)p.location={x:row.x,z:row.z,yaw:row.yaw,nx:Math.round(Math.sin(row.yaw)),nz:Math.round(Math.cos(row.yaw))}
+ p.metrics=metricsFor(p,p.date+'T00:00:00Z')
+ return p
+}
+const validID=id=>typeof id==='string'&&/^(?:demo-\d{1,2}|[a-f0-9-]{36})$/.test(id)
+function validated(raw){
+ const parsed=form.safeParse(raw)
+ check(parsed.success,400,'Please check your listing details.')
+ const p=parsed.data
+ for(const field of ['url','social','favicon','previewImage']){
+ if(!p[field])continue
+ let u
+ try{u=new URL(p[field])}catch{throw new Fault(400,'Invalid website')}
+ check(['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&!u.port&&/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname)&&!/(^|\.)(localhost|internal|local|lan)$/i.test(u.hostname),400,'Use a public website URL.')
+ p[field]=u.href
  }
- return Response.json({readOnly:true,staticMode:true,total:30,revision:'1',extent:[0,0,0,0,0],owned:[]},{headers})
+ check(!p.face&&!p.logo,422,'Image storage is unavailable. Save a device draft or remove images before submitting.')
+ delete p.face;delete p.logo
+ return p
+}
+function changes(db,p,owner,previous){
+ const q=(sql,...args)=>statement(db,sql,...args)
+ const {id,name,url,description,category,date,founder}=p,u=new URL(url)
+ const canonical=u.hostname.replace(/^www\./,'')+u.pathname.replace(/\/+$/,'')
+ const config=json(select(p,[...appearance,...dialogue,'variant','primary','secondary','previewImage','favicon']))
+ const fields=[name,url,canonical,description,p.details||'',category,date,config]
+ const result=previous?[
+ q("INSERT INTO publication_guard VALUES(EXISTS(SELECT 1 FROM listing WHERE id=? AND owner=? AND revision=? AND state=?))",id,owner,previous.revision,previous.state),
+ q("UPDATE founders SET founder_name=?,biography=?,social_links=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",founder,p.intro||'',p.social||'',id),
+ q("UPDATE products SET name=?,website_url=?,canonical=?,short_description=?,full_description=?,category=?,launch_date=?,configuration_json=?,revision=revision+1,updated_at=CURRENT_TIMESTAMP WHERE id=?",...fields,id)
+ ]:[
+ q("INSERT INTO users(id) VALUES(?) ON CONFLICT(id) DO NOTHING",owner),
+ q("INSERT INTO founders(id,user_id,founder_name,biography,social_links) VALUES(?,?,?,?,?)",id,owner,founder,p.intro||'',p.social||''),
+ q("INSERT INTO products(id,founder_id,slug,name,website_url,canonical,short_description,full_description,category,launch_date,configuration_json,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,'pending')",id,id,id,...fields)
+ ]
+ result.push(q("INSERT INTO product_metrics(product_id,monthly_recurring_revenue,monthly_active_users,monthly_visitors,registered,growth,verification_status,verification_source) VALUES(?,?,?,?,?,?,?,'manual') ON CONFLICT(product_id) DO UPDATE SET monthly_recurring_revenue=excluded.monthly_recurring_revenue,monthly_active_users=excluded.monthly_active_users,monthly_visitors=excluded.monthly_visitors,registered=excluded.registered,growth=excluded.growth,verification_status=excluded.verification_status,recorded_at=CURRENT_TIMESTAMP",id,p.mrr??null,p.users??null,p.visitors??null,p.registered??null,p.growth??null,p.mrr==null&&p.users==null?'Undisclosed':'Self-reported'))
+ return result
+}
+const freeSQL="SELECT w.* FROM world_plots w WHERE w.district_id=? AND w.status='available' AND w.supported_tier>=? AND NOT EXISTS(SELECT 1 FROM product_buildings b WHERE b.plot_id=w.id) ORDER BY w.chunk_id,w.slot LIMIT 1"
+function expansion(db,d,n){
+ const chunk=d+'-'+n,[x,z]=center(d,n)
+ const plots=Array.from({length:20},(_,i)=>{const a=site(d,i,n);return [i,a.x,a.z,a.yaw]})
+ return [
+ statement(db,"INSERT INTO world_chunks(id,district_id,seq,chunk_x,chunk_z,manifest_key) VALUES(?,?,?,?,?,?)",chunk,d,n,x,z,chunk+'.json'),
+ statement(db,"INSERT INTO world_plots(id,district_id,chunk_id,slot,position_x,position_z,rotation,plot_width,plot_depth,supported_tier) SELECT ?||':'||key,?,?,key,json_extract(value,'$[1]'),json_extract(value,'$[2]'),json_extract(value,'$[3]'),7.6,7.6,? FROM json_each(?)",chunk,d,chunk,Math.min(8,d*2+1),json(plots))]
+}
+const invalidate=(db,key)=>statement(db,"UPDATE world_chunks SET manifest_version=manifest_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=?",key)
+// A verified webhook invokes allocation. The SQL payment trigger also applies to administrative retries.
+export async function publish(db,id,upgrade=false,attempt=0){
+ const old=await one(db,'SELECT * FROM listing WHERE id=?',id)
+ check(old&&old.state===(upgrade?'published':'pending'),409,'Listing is not eligible')
+ const proposal=upgrade?await one(db,'SELECT details FROM proposals WHERE product_id=?',id):null
+ check(!upgrade||proposal,409,'No pending change')
+ const p=proposal?validated(JSON.parse(proposal.details)):product(old)
+ const t=qualify(p),d=Math.floor(t/2)
+ const q=(sql,...a)=>statement(db,sql,...a)
+ const batch=[q("INSERT INTO publication_guard VALUES(EXISTS(SELECT 1 FROM products WHERE id=? AND revision=? AND status=?))",id,old.revision,old.state)]
+ if(proposal){
+ batch.push(q('INSERT INTO publication_guard VALUES(EXISTS(SELECT 1 FROM proposals WHERE product_id=? AND details=?))',id,proposal.details),...changes(db,p,old.owner,old),q('DELETE FROM proposals WHERE product_id=?',id))
+ }
+ batch.push(q("UPDATE products SET status='published',published_at=coalesce(published_at,CURRENT_TIMESTAMP),updated_at=CURRENT_TIMESTAMP,revision=revision+1 WHERE id=?",id))
+ let plot=old.chunk&&Math.floor(old.assigned/2)===d?await one(db,'SELECT * FROM world_plots WHERE id=?',old.plotId):await one(db,freeSQL,d,t)
+ if(!plot){
+ const {n}=await one(db,'SELECT max(seq)+1 n FROM world_chunks WHERE district_id=?',d)
+ const chunk=d+'-'+n,loc=site(d,0,n)
+ batch.push(...expansion(db,d,n))
+ plot={id:chunk+':0',chunk_id:chunk,position_x:loc.x,position_z:loc.z}
+ }
+ let v=variant(p)
+ if(p.variant==null){
+ const neighbors=await rows(db,"SELECT json_extract(b.customization_json,'$.variant') v FROM world_plots w JOIN product_buildings b ON b.plot_id=w.id WHERE w.chunk_id=? ORDER BY abs(w.position_x-?)+abs(w.position_z-?) LIMIT 4",plot.chunk_id,plot.position_x,plot.position_z)
+ while(neighbors.some(x=>x.v===v))v=(v+1)%6
+ }
+ if(upgrade)batch.push(q('DELETE FROM founder_npcs WHERE product_id=?',id),q('DELETE FROM product_buildings WHERE product_id=?',id),q('DELETE FROM search_terms WHERE product_id=?',id))
+ batch.push(q("UPDATE products SET configuration_json=json_set(configuration_json,'$.variant',?) WHERE id=?",v,id),
+ q('INSERT INTO product_buildings(id,product_id,plot_id,building_template_id,building_tier_id,appearance_seed,customization_json) VALUES(?,?,?,?,?,?,?)',id,id,plot.id,modelKey(t,v),t,id,json({variant:v,primary:p.primary,secondary:p.secondary})),
+ q("INSERT INTO founder_npcs(id,founder_id,product_id,building_id,character_template,dialogue_json,appearance_json) VALUES(?,?,?,?,'scout',?,?)",id,id,id,id,json(select(p,dialogue)),json(select(p,appearance))),
+ q("INSERT INTO building_upgrade_history(product_id,previous_tier,new_tier,previous_plot_id,new_plot_id,upgrade_reason) VALUES(?,?,?,?,?,?)",id,old.assigned,t,old.plotId,plot.id,upgrade?'Approved change':'Initial publication'),
+ q('UPDATE world_state SET revision=revision+1,total=total+? WHERE id=1',upgrade?0:1))
+ for(const term of [p.name,p.founder,p.category])batch.push(q('INSERT OR IGNORE INTO search_terms VALUES(?,?)',term,id))
+ const affected=[...new Set([old.chunk,plot.chunk_id].filter(Boolean))]
+ for(const key of affected)batch.push(invalidate(db,key))
+ try{await db.batch(batch)}catch(e){
+ if(/review required/.test(e.message))throw new Fault(409,'Review required')
+ if(/unpaid/.test(e.message))throw new Fault(402,'Verified payment required')
+ if(attempt<3&&/UNIQUE constraint failed: (product_buildings.plot_id|world_chunks)/.test(e.message))return publish(db,id,upgrade,attempt+1)
+ throw e
+ }
+ return {id,affected,plot:plot.id,assigned:t}
+}
+
+const publicHeaders={'Cache-Control':'public,max-age=20,must-revalidate','X-Content-Type-Options':'nosniff'}
+async function read(db,params){
+ const id=params.get('id'),chunk=params.get('chunk'),q=params.get('q'),kind=params.get('view')
+ if(chunk){
+ check(/^[0-4]-\d{1,6}$/.test(chunk),400,'Invalid chunk')
+ const [meta,list]=await db.batch([statement(db,"SELECT manifest_version version FROM world_chunks WHERE id=? AND status='active'",chunk),statement(db,"SELECT * FROM listing WHERE +state IN ('demo','published') AND id IN (SELECT b.product_id FROM world_plots w CROSS JOIN product_buildings b ON b.plot_id=w.id WHERE w.chunk_id=?) ORDER BY slot",chunk)])
+ check(meta.results.length,404,'Unknown neighborhood')
+ return {chunk,version:meta.results[0].version,products:list.results.map(product)}
+ }
+ if(id){
+ check(validID(id),400,'Invalid product')
+ const row=await one(db,'SELECT * FROM visible WHERE id=?',id)
+ check(row,404,'Unknown listing')
+ const p=product(row)
+ if(kind==='founder')return select(p,['id','founder','social',...appearance,...dialogue])
+ if(kind==='building')return select(p,['id','modelId','plotId','assigned','location','chunk','variant','primary','secondary'])
+ return p
+ }
+ if(kind==='districts')return rows(db,'SELECT * FROM districts ORDER BY id')
+ if(q!==null||kind==='products'){
+ const term=(q||'').trim()
+ const offset=Number(params.get('offset')||0)
+ check(term.length<=64&&Number.isInteger(offset)&&offset>=0&&offset<=100000,400,'Invalid search')
+ const result=term?await rows(db,"SELECT * FROM listing WHERE +state IN ('demo','published') AND id IN (SELECT DISTINCT product_id FROM search_terms WHERE term LIKE ? ESCAPE '\\') ORDER BY name COLLATE NOCASE,id LIMIT 25 OFFSET ?",term.replace(/[\\_%]/g,'\\$&')+'%',offset):await rows(db,'SELECT * FROM visible ORDER BY name COLLATE NOCASE,id LIMIT 25 OFFSET ?',offset)
+ return result.map(product)
+ }
+ const [state,extent]=await db.batch([db.prepare('SELECT revision,total FROM world_state WHERE id=1'),db.prepare("SELECT district_id,max(seq) n FROM world_chunks WHERE status='active' GROUP BY district_id ORDER BY district_id")])
+ return {...state.results[0],extent:extent.results.map(r=>r.n),owned:[],pendingMode:true,staticMode:false,readOnly:false}
+}
+async function hash(value){
+ return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('')
+}
+async function write(request,env){
+ const db=env.DB
+ check(request.headers.get('Origin')===new URL(request.url).origin&&request.headers.get('content-type')?.split(';')[0]==='application/json',403,'Same-origin JSON required')
+ check(Number(request.headers.get('content-length')||Infinity)<=32000,413,'Request too large')
+ const data=await request.json().catch(()=>null)
+ check(data?.action,400,'Invalid request')
+ const {action,id}=data
+ if(action==='activity'){
+ check(typeof data.browser==='string'&&/^[a-f0-9-]{36}$/.test(data.browser),400,'Invalid browser token')
+ const now=Math.floor(Date.now()/1000)
+ const [, ,count]=await db.batch([
+ statement(db,'DELETE FROM browser_activity WHERE token IN (SELECT token FROM browser_activity WHERE expires<=? LIMIT 20)',now),
+ statement(db,'INSERT INTO browser_activity VALUES(?,?) ON CONFLICT(token) DO UPDATE SET expires=excluded.expires WHERE expires<=?',await hash(data.browser),now+300,now+180),
+ statement(db,'SELECT count(*) active FROM browser_activity WHERE expires>?',now)])
+ return privateResponse(count.results[0])
+ }
+ const cookieName=request.url.startsWith('https:')?'__Host-vv_session':'vv_session'
+ const token=request.headers.get('cookie')?.match(new RegExp('(?:^|; *)'+cookieName+'=([a-f0-9]{64})(?:;|$)'))?.[1]||crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','')
+ const owner=await hash(token)
+ if(['approve','upgrade','hide','review'].includes(action)){
+ check(env.ADMIN_TOKEN?.length>=32&&request.headers.get('Authorization')==='Bearer '+env.ADMIN_TOKEN,403,'Admin access required')
+ check(validID(id),400,'Invalid id')
+ if(action==='review'){
+ const row=await one(db,'SELECT * FROM listing WHERE id=?',id)
+ check(row,404,'Not found')
+ const proposal=await one(db,'SELECT details FROM proposals WHERE product_id=?',id)
+ return privateResponse({product:product(row),state:row.state,proposal:proposal?JSON.parse(proposal.details):null})
+ }
+ if(action==='hide'){
+ const row=await one(db,"SELECT chunk,revision FROM visible WHERE id=? AND state='published'",id)
+ check(row,404,'Not found')
+ await db.batch([statement(db,"INSERT INTO publication_guard VALUES(EXISTS(SELECT 1 FROM products WHERE id=? AND revision=? AND status='published'))",id,row.revision),statement(db,"UPDATE products SET status='hidden',revision=revision+1 WHERE id=?",id),invalidate(db,row.chunk),db.prepare('UPDATE world_state SET revision=revision+1,total=total-1 WHERE id=1')])
+ return privateResponse({hidden:true})
+ }
+ return privateResponse(await publish(db,id,action==='upgrade'))
+ }
+ if(action==='checkout'){
+ check(validID(id),400,'Invalid listing')
+ return checkout(env,new URL(request.url),id,owner)
+ }
+ if(action==='mine')return privateResponse(await rows(db,"SELECT p.id,p.name,p.status FROM founders f JOIN products p ON p.founder_id=f.id WHERE f.user_id=? ORDER BY p.updated_at DESC LIMIT 25",owner))
+ if(action==='retrieve'||action==='payment'){
+ check(validID(id),400,'Invalid id')
+ const row=await one(db,'SELECT * FROM listing WHERE id=? AND owner=?',id,owner)
+ check(row,403,'Owner access required')
+ if(action==='payment')return privateResponse(await one(db,'SELECT payment_status FROM payments WHERE product_id=? ORDER BY created_at DESC LIMIT 1',id)||{payment_status:'not_started'})
+ const proposal=await one(db,'SELECT details FROM proposals WHERE product_id=?',id)
+ return privateResponse({product:proposal?JSON.parse(proposal.details):product(row),state:row.state})
+ }
+ check(['preview','submit','update'].includes(action),403,'Direct publication is disabled')
+ const p=validated(data.product)
+ const t=qualify(p)
+ if(action==='preview')return privateResponse({eligible:t,usd:limits,mau:userLimits,modelId:modelKey(t,variant(p))})
+ const ip=await hash(request.headers.get('cf-connecting-ip')||'local')
+ const now=Math.floor(Date.now()/1000)
+ const rate=await one(db,"INSERT INTO submission_limits VALUES(?,?,1) ON CONFLICT(id) DO UPDATE SET hits=CASE WHEN until_time<=? THEN 1 ELSE hits+1 END,until_time=CASE WHEN until_time<=? THEN excluded.until_time ELSE until_time END RETURNING hits",ip,now+600,now,now)
+ check(rate.hits<=12,429,'Please wait before submitting again.')
+ if(rate.hits===1)await statement(db,"DELETE FROM submission_limits WHERE id IN (SELECT id FROM submission_limits WHERE until_time<? LIMIT 32)",now).run()
+ const old=await one(db,'SELECT * FROM listing WHERE id=?',p.id)
+ if(old)check(old.owner===owner&&['pending','published'].includes(old.state),403,'Owner access required')
+ if(action==='update')check(old,404,'Listing not found')
+ if(old?.state==='published'){
+ await statement(db,'INSERT INTO proposals(product_id,details) VALUES(?,?) ON CONFLICT(product_id) DO UPDATE SET details=excluded.details,created_at=CURRENT_TIMESTAMP',p.id,json(p)).run()
+ }else await db.batch(changes(db,p,owner,old))
+ return privateResponse({id:p.id,state:'pending',eligible:t},202,{'Set-Cookie':(request.url.startsWith('https:')?'__Host-vv_session=':'vv_session=')+token+'; HttpOnly; SameSite=Strict; Max-Age=31536000; Path=/'+(request.url.startsWith('https:')?'; Secure':'')})
+}
+export default {
+ async fetch(request,env,ctx){
+ const url=new URL(request.url)
+ if(url.pathname==='/api/dodo/webhook'){
+ try{return await webhook(request,env,publish)}catch{return privateResponse({error:'Unable to settle event'},503)}
+ }
+ if(url.pathname!=='/api/world')return new Response('Not found',{status:404})
+ try{
+ const limiter=request.method==='POST'?env.WRITE_LIMIT:env.READ_LIMIT
+ if(limiter)check((await limiter.limit({key:request.headers.get('cf-connecting-ip')||'local'})).success,429,'Too many requests. Try again shortly.')
+ if(request.method==='POST')return await write(request,env)
+ check(request.method==='GET',405,'Invalid method')
+ check(url.search.length<=256&&[...url.searchParams.keys()].every(k=>['q','id','view','chunk','offset','v'].includes(k)),400,'Invalid query')
+ const key=new Request(url.toString()),cache=globalThis.caches?.default
+ const hit=await cache?.match(key)
+ if(hit)return hit
+ const value=await read(env.DB,url.searchParams)
+ if(value?.pendingMode)value.checkoutMode=mode(env,url.hostname)
+ const response=Response.json(value,{headers:publicHeaders})
+ if(cache)ctx.waitUntil(cache.put(key,response.clone()))
+ return response
+ }catch(e){
+ if(e instanceof Fault)return privateResponse({error:e.message},e.status)
+ if(/checkout locked/.test(e.message))return privateResponse({error:'This listing already has a checkout. Open Your listings to continue.'},409)
+ if(/constraint failed/i.test(e.message))return privateResponse({error:'Duplicate website or conflicting change.'},409)
+ console.error('World API operation failed',e.name)
+ return privateResponse({error:'World service unavailable.'},503)
+ }
  }
 }

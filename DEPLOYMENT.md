@@ -1,27 +1,22 @@
-# Deploy Venture Valley
+# Release procedure
 
-The production [venture-valley Worker](https://venture-valley.vijaykun-venture.workers.dev) runs on workers.dev. The edge build requires no database credentials or public environment variables. It always exports the fictional dataset. A Git push alone does not release it.
+[Production](https://rogor.fun) runs on the venture-valley Worker with [www](https://www.rogor.fun) and [workers.dev](https://venture-valley.vijaykun-venture.workers.dev) aliases. The 13 December release is e6565d34-09d4-4ffc-b12e-5103be7689a6. GitHub pushes alone do not deploy.
 
-## Release and verify
+Use Node 24, npm ci and Chrome. The root wrangler.jsonc config targets production. Use a local Worker with isolated D1 for staging. Do not deploy a duplicate preview Worker or run a demo seed remotely.
 
-Use Node 22.14+ or 24, npm and a clean checkout. Use npm ci, npm run typecheck and npm run lint. Run npm run build:edge followed by npm run preview for localhost port 8787. With Google Chrome installed, use a second PowerShell window.
-
-~~~powershell
-$env:TEST_URL='http://127.0.0.1:8787'
-npm run journey
-npm test
+~~~sh
+npm run typecheck
+npm run lint
+npm run test:allocations
+npm run test:d1
+npm audit
+npm run build:edge
+npx wrangler d1 migrations apply venture-valley-db --local --persist-to .wrangler/clean-test
+npx wrangler dev --local --persist-to .wrangler/clean-test --port 8791
 ~~~
 
-Use the authorized Wrangler session for this project. Check npx wrangler whoami before deploying. Run npm run deploy from the root for the production target. This rebuilds, then runs wrangler deploy. Do not select the preview environment for production. Record the new version and repeat both tests with TEST_URL set to the public origin without a trailing slash. Verify the homepage, /api/world, /world/0-0.json and /scout.glb over HTTPS. Check that readOnly is true.
+In another terminal run node launch.mjs. It verifies the launch UI, CSP, missing demo IDs, API, districts, preference restoration and mobile listing form. For populated tests use [database instructions](DATABASE_MIGRATION.md). Set TEST_URL to the populated local Worker origin before npm test and npm run journey. The unconfigured npm test command targets the separate PostgreSQL development edition and writes fictional data there.
 
-For a [rollback](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/), list versions with npx wrangler versions list and run npx wrangler rollback VERSION_ID using a known good prior version. Verify the assets and API together. If unavailable, rebuild and deploy the previous Git revision from a clean checkout. This does not undo database changes.
+Check npx wrangler whoami. Apply reviewed migrations per the [recovery plan](DATABASE_MIGRATION.md). Run npm run deploy and repeat node launch.mjs https://rogor.fun and node launch.mjs https://www.rogor.fun. The static export contains no database credentials. The API requires DB, READ_LIMIT and WRITE_LIMIT bindings. ADMIN_TOKEN is optional and server-only. Until securely configured, privileged actions are disabled. Never place credentials in client code. No Neon or payment secret is required by this build.
 
-No DNS changes were made. Only after separate approval, check for conflicting records, then use Workers & Pages → venture-valley → Settings → Domains & Routes → Add → [Custom Domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) for world.rogor.fun and verify HTTPS.
-
-## PostgreSQL development edition
-
-Copy .env.example to .env.local. Set VALLEY_LOCAL_URL to an isolated development PostgreSQL database. This overrides both DATABASE_URL (pooled application connection) and DATABASE_URL_UNPOOLED (direct migration connection). Use distinct server-only values with TLS for a remote target and leave the local override empty. Keep ADMIN_TOKEN private. UPGRADE_HOURS and DOWNGRADE_HOURS default to 0 and 168. Never commit local settings.
-
-Run npm run migrate on the isolated database to initialize schema.sql and seed an empty directory. Run npm run test:postgres for allocation checks. Start npm run dev -- -H 127.0.0.1 -p 3101. In a fresh shell without TEST_URL use npm test only on this disposable instance. It writes fictional data. The server build uses npm run build and npm start.
-
-The separate Venture Valley Neon project exists in Singapore. DNS lookup failed on this host for both Neon connection endpoints. Remote migrations and writes remain unverified. Before public publishing, validate DNS and TLS from the intended backend, review migrations and backups, deploy a compatible authenticated API, configure secrets there and test abuse controls, ownership recovery and cache invalidation in staging. Setting database variables on the current Worker alone cannot enable writes.
+The release replaced only the two approved DNS-only Vercel aliases. The previous targets were saved privately. Both custom domains are managed through Wrangler. For frontend rollback, review npx wrangler versions list and use npx wrangler rollback 24411866-5803-454d-8228-009a1eb54fce to return to the first D1 version. That version blocks the preexisting Cloudflare beacon on custom domains. Older static deployments contain demo data. Keep D1 intact. For a separately authorized domain rollback detach both Worker domains and restore the saved DNS-only records. See [Cloudflare rollbacks](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/) and [custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).

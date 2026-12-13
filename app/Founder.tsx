@@ -182,10 +182,11 @@ export default function Founder({
   const show = useWorld((v) => !preview && (i===-5?v.place==="Guide":v.near===i) && !v.panel);
   useEffect(
     () => () => {
+      root.traverse(o=>{if(o instanceof T.InstancedMesh){o.dispose();o.material.dispose()}})
       photo?.material.map?.dispose();
       photo?.material.dispose();
     },
-    [photo],
+    [photo,root],
   );
   const [x, z] = position||doorstep(p),
     { yaw } = plot(p),
@@ -195,7 +196,7 @@ export default function Founder({
     const dx = control.x - x,
       dz = control.z - z,
       r = Math.hypot(dx, dz);
-    root.visible = !!preview || r < 36;
+    root.visible = !!preview || r < (useWorld.getState().quality==="Low"?19:31)+(root.visible?4:0);
     if (photo) photo.visible = !!preview || r < 15;
     if (!root.visible) {
       inside.current = false;
@@ -242,7 +243,7 @@ export default function Founder({
     );
     left.rotation.z = -0.14;
     const walking = preview === "Walk";
-    mixers.forEach((m, k) => m.setTime(walking ? t + k * 0.4 : 0));
+    if(preview)mixers.forEach((m, k) => m.setTime(walking ? t + k * 0.4 : 0));
     if (walking) left.rotation.x = Math.sin(t * 7.854) * 0.5;
     right.rotation.x = walking ? -Math.sin(t * 7.854) * 0.5 : 0;
     head.rotation.x = speak ? 0.062 * Math.sin(t * 11) : 0;

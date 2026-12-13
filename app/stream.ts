@@ -1,4 +1,4 @@
-import {center,chunkKey,control as c,Product,plot,locate,set,useWorld} from './data'
+import {visits as savedVisits,center,chunkKey,control as c,Product,plot,locate,set,useWorld} from './data'
 export async function api(action:string,body:object){
  const r=await fetch('/api/world',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body})})
  const data=await r.json()
@@ -7,20 +7,21 @@ export async function api(action:string,body:object){
 }
 const cache=new Map<string,Product[]>()
 let version='',last='',sequence=0,initialized=false
-export function neighbors(x:number,z:number,extent:number[]){
+export function neighbors(x:number,z:number,extent:number[],retained:string[]=[]){
  const keys:string[]=[]
  for(let d=0;d<5;d++){
  const index=Math.floor((d===4?-z-68:Math.abs(x))/68)
  for(const n of new Set([0,index-1,index,index+1])){
  if(n<0||n>extent[d])continue
  const [X,Z]=center(d,n)
- if(Math.max(Math.abs(x-X),Math.abs(z-Z))<79)keys.push(chunkKey(d,n))
+ if(Math.max(Math.abs(x-X),Math.abs(z-Z))<(retained.includes(chunkKey(d,n))?88:79))keys.push(chunkKey(d,n))
  }}
  return keys.sort()
 }
 async function load(x:number,z:number,force=false){
- const keys=neighbors(x,z,useWorld.getState().extent)
- if(!keys.length||(!force&&keys.join()===last))return
+ const stateNow=useWorld.getState()
+ const keys=neighbors(x,z,stateNow.extent,stateNow.loaded)
+ if(!keys.length||(keys.join()===last&&(!force||stateNow.loaded.join()===last)))return
  const current=++sequence
  last=keys.join()
  try{
@@ -35,11 +36,11 @@ async function load(x:number,z:number,force=false){
  }))
  if(current!==sequence)return
  for(const key of cache.keys())if(!keys.includes(key))cache.delete(key)
- const state=useWorld.getState(),visits=JSON.parse(localStorage.getItem('valley-visits')||'{}')
+ const state=useWorld.getState(),visits=savedVisits()
  const products=lists.flat().map(p=>({...p,visits:visits[p.id!]||0}))
  const remap=(i:number)=>products.findIndex(p=>p.id===state.products[i]?.id)
  set({loaded:keys,products,near:remap(state.near),target:remap(state.target)})
- }catch(e){last='';throw e}
+ }catch(e){if(current===sequence)last='';throw e}
 }
 export async function refresh(affected?:string[]){
  const r=await fetch('/api/world',{cache:'no-store'})
@@ -51,12 +52,12 @@ export async function refresh(affected?:string[]){
  last=''
  }
  version=String(info.revision)
- set({owned:info.owned,extent:info.extent,total:info.total,staticMode:!!info.staticMode,readOnly:!!info.readOnly})
+ set({checkoutMode:info.checkoutMode||'off',pendingMode:!!info.pendingMode,owned:info.owned,extent:info.extent,total:info.total,staticMode:!!info.staticMode,readOnly:!!info.readOnly})
  initialized=true
 }
 export async function travel(x:number,z:number,yaw=0){
  await load(x,z,true)
- c.warp=[x,z,yaw];set({panel:'',target:-1})
+ history.replaceState(null,'','/');c.warp=[x,z,yaw];set({panel:'',target:-1})
 }
 export async function goTo(p:Product){
  const {x,z}=plot(p)

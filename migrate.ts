@@ -1,8 +1,9 @@
+import {demo} from './fixtures'
 import fs from 'node:fs'
 import {Pool} from 'pg'
 import {transaction,makeChunk,publish,rebuild} from './app/api/world/store'
 import {library} from './app/registry'
-import {districts,limits,userLimits,styles,center,demo,chunkKey} from './app/data'
+import {districts,limits,userLimits,styles,center,chunkKey} from './app/data'
 const client=new Pool({connectionString:process.env.VALLEY_LOCAL_URL||process.env.DATABASE_URL_UNPOOLED,connectionTimeoutMillis:9000})
 transaction(async db=>{
  await db.query(fs.readFileSync("schema.sql","utf8"))

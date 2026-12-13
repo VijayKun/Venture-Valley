@@ -3,9 +3,9 @@ import {useMemo,useRef,useEffect} from 'react'
 import {useFrame} from '@react-three/fiber'
 import Founder from './Founder'
 import {batch,wood,cream,trim} from './models'
-import {demo,Product} from './data'
+import {Product} from './data'
 
-export const guide:Product={...demo[0],id:'guide',name:'Welcome Plaza',founder:'Piper',accessory:'Scarf',shirt:'#19796a',hair:'#813923',cut:'Bun',slot:1}
+export const guide:Product={category:'Guide',date:'2026-01-01',url:'/',status:'Undisclosed',visits:0,description:'Welcome to Venture Valley',id:'guide',name:'Welcome Plaza',founder:'Piper',accessory:'Scarf',shirt:'#19796a',hair:'#813923',cut:'Bun',slot:1}
 export const places:[string,number,number][]=[['Guide',3,3.55],['World map',-5,3],['List your building',6.7,2]]
 export function plazaGround(night:boolean){
  const {b,solid,finish}=batch()
@@ -14,11 +14,11 @@ export function plazaGround(night:boolean){
  const n=Math.max(8,Math.round((j+.5)*6.3))
  for(let k=0;k<n;k++){
  const a=k*2*Math.PI/n+j*.37
- b(Math.sin(a)*(j+.5),.089,Math.cos(a)*(j+.5),.98,.046,.98,['#e6caa5','#efd2ab','#f2dbb6','#e7ceab'][k%4],0,0,a)
+ b(Math.sin(a)*(j+.5),.089,Math.cos(a)*(j+.5) ,Math.min(.965,2*(j+.12)*Math.tan(Math.PI/n)),.046,.964,['#e6caa5','#efd2ab','#f2dbb6','#e7ceab'][k%4],0,0,a)
  }}
  for(const side of [-1,1]){
  b(0,.047,side*12,4.6,.08,5.5,'#dfc9ad')
- for(const dx of [-1,1])for(let k=0;k<10;k++)b(dx*(1.8+k*1.25),.039,side*(8.2+k*.39),2.35,.06,2.53,'#e1c498',2)
+ for(const dx of [-1,1])for(let k=0;k<10;k++)b(dx*(1.8+k*1.25),.047,side*(8.2+k*.39),2.35,.06,2.53,'#e1c498',2)
  }
  for(let k=0;k<16;k++){
  const a=k*Math.PI/8,x=(k===1?6.8:k===15?-6.8:Math.sin(a)*9.7),z=Math.cos(a)*9.7

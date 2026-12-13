@@ -1,7 +1,9 @@
+import {assetFor} from './registry'
+import {Atmosphere,dusk} from './Lighting'
 import {spawn} from "./data";import {places,Plaza,plazaGround} from "./Plaza";
 import {Property} from "./Property";import {center} from "./data";import {neighborhood} from "./models";import Founder from "./Founder";
 import { doorstep } from "./data";
-import { useEffect, useMemo, useRef } from "react";
+import { memo,useEffect, useMemo, useRef } from "react";
 import * as T from "three";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useGLTF, Detailed, AdaptiveDpr } from "@react-three/drei";
@@ -23,7 +25,7 @@ import {
   mark,
   locate,
 } from "./data";
-import { building, landscape, Solid, batch } from "./models";
+import { landscape, Solid, batch } from "./models";
 export function Badge({ p }: { p: Product }) {
   return p.logo ? (
     <img className="badge" src={p.logo} alt="" />
@@ -83,61 +85,19 @@ export function Sign({ p, w, s }: { p: Product; w: number; s: number }) {
     </group>
   );
 }
-function NightGlow() {
-  const products = useWorld((s) => s.products);
-  const texture = useMemo(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 96;
-    const g = canvas.getContext("2d")!,
-      r = g.createRadialGradient(48, 48, 0, 48, 48, 48);
-    r.addColorStop(0, "#ffdd8aa8");
-    r.addColorStop(0.35, "#ffad4f55");
-    r.addColorStop(1, "#ff983000");
-    g.fillStyle = r;
-    g.fillRect(0, 0, 96, 96);
-    return new T.CanvasTexture(canvas);
-  }, []);
-  useEffect(() => () => texture.dispose(), [texture]);
-  const lights = useMemo(() => {
-    const group = new T.Group(),
-      mat = new T.SpriteMaterial({
-        map: texture,
-        opacity: 0.43,
-        blending: T.AdditiveBlending,
-        depthWrite: false,
-        transparent: true,
-      });
-    function light(x: number, y: number, z: number, size: number) {
-      const star = new T.Sprite(mat);
-      star.position.set(x, y, z);
-      star.scale.setScalar(size);
-      group.add(star);
-    }
-    for (const p of products) {
-      const { x, z, nx, nz, w, h, t } = plot(p);
-      for (const side of [-1, 1])
-        for (let i = 0; i < (t === 3 ? 2 : 1); i++)
-          light(
-            x + nx * (w / 2 + 0.54) + nz * side * w * 0.31,
-            1.54 + i * 2.8,
-            z + nz * (w / 2 + 0.54) - nx * side * w * 0.31,
-            3.7,
-          );
-      light(x + nx * (w / 2 + 0.59), 1.7, z + nz * (w / 2 + 0.59), 2.5);
-    }
-    for (const u of [-1, 1])
-      for (const v of [-1, 1])
-        for (const m of [-28, 28]) light(m + u * 5, 4.35, -28 + v * 5, 5.5);
-    return group;
-  }, [products, texture]);
-  return <primitive object={lights} />;
-}
 function House({ p, i }: { p: Product; i: number }) {
   const { x, z, s, w, h, nx, nz, yaw } = plot(p),
-    night = useWorld((v) => v.night),
+
     target = useWorld((v) => v.target === i);
+  const pane=useRef<T.MeshStandardMaterial>(null!)
+  const detail=useRef<T.Group>(null!)
   const door = useRef<T.Group>(null!);
   useFrame(({ camera }, dt) => {
+    const distance=camera.position.distanceToSquared(detail.current.parent!.position)
+    const limit=useWorld.getState().quality==='Low'?27:48
+    detail.current.visible=distance<(limit+(detail.current.visible?5:0))**2
+    if(!detail.current.visible)return
+    pane.current.emissiveIntensity=dusk.value*.86
     door.current.rotation.y = T.MathUtils.damp(
       door.current.rotation.y,
       c.opening === i ? -1.53 : 0,
@@ -147,8 +107,8 @@ function House({ p, i }: { p: Product; i: number }) {
   });
   return (
     <group position={[x, 0, z]} rotation-y={yaw}>
-      <Sign p={p} w={w} s={s} />
-      <Property p={p} night={night}/>
+      <Property p={p}/>
+      <group ref={detail}><Sign p={p} w={w} s={s} />
       <mesh position={[0, 1.15, w / 2 + 0.248]}>
         <planeGeometry args={[1.32, 2.24]} />
         <meshBasicMaterial color="#ffdf91" />
@@ -161,15 +121,14 @@ function House({ p, i }: { p: Product; i: number }) {
         <mesh position={[0.65, 1.59, 0.07]}>
           <boxGeometry args={[0.8, 0.68, 0.06]} />
           <meshStandardMaterial
-            emissive={night ? "#ffba46" : "black"}
-            color={night ? "#ffe386" : "#84cddd"}
+            emissive="#ffb94f" emissiveIntensity={0} color="#84cddd" ref={pane}
           />
         </mesh>
         <mesh position={[1.12, 1, 0.11]}>
-          <sphereGeometry args={[0.086]} />
+          <sphereGeometry args={[0.086,8,6]} />
           <meshStandardMaterial color="gold" />
         </mesh>
-      </group>
+      </group></group>
     </group>
   );
 }
@@ -195,16 +154,24 @@ function Player({ walls }: { walls: Solid[] }) {
         ),
     [walls],
   );
-  const focus = useMemo(() => new T.Vector3(c.x, 1.55, c.z), []),
+  const q=useWorld(s=>s.quality)
+ const size=q==='Low'?512:q==='High'?2048:1024
+ const scratch=useMemo(()=>({dir:new T.Vector3(),ray:new T.Ray(),pt:new T.Vector3(),dest:new T.Vector3(),prev:new T.Vector3(),rotation:new T.Quaternion(),zoom:c.zoom,pitch:c.pitch,range:c.zoom,mix:0,lastX:c.x,lastZ:c.z}),[])
+ const points=useMemo(()=>useWorld.getState().products.map(p=>({...plot(p),foot:doorstep(p)})),[walls])
+ const focus = useMemo(() => new T.Vector3(c.x, 1.55, c.z), []),
     phase = useRef(0),
     sun = useRef<T.DirectionalLight>(null!),
     shadow = useRef<T.Mesh>(null!);
-  useFrame(({ camera, clock, performance }, delta) => {
+useEffect(()=>{const sh=sun.current.shadow
+ if(sh.map&&sh.map.width!==size){sh.map.dispose();sh.map=null;sh.needsUpdate=true}
+ },[size])
+   useFrame(({ camera, clock, performance }, delta) => {
     const dt = Math.min(delta, 0.06),
       rb = body.current,
       state = useWorld.getState(),
       k = c.keys;
     if (!rb) return;
+    const warped=!!c.warp
     if (c.warp) {
       const [x, z, a] = c.warp;
       rb.setTranslation({ x, y: 0.88, z }, true);
@@ -213,6 +180,7 @@ function Player({ walls }: { walls: Solid[] }) {
       c.angle = a;
       c.pitch = 0.24;
       c.zoom = 7.4;
+      Object.assign(scratch,{lastX:x,lastZ:z,range:c.zoom,pitch:c.pitch,zoom:c.zoom,mix:0})
       focus.set(x, 2.13, z);
       model.rotation.y = a;
       c.warp = null;
@@ -235,7 +203,7 @@ function Player({ walls }: { walls: Solid[] }) {
       {
         x: state.panel ? 0 : damp(v.x, dx),
         z: state.panel ? 0 : damp(v.z, dz),
-        y: k.has(" ") && pos.y < 0.91 && Math.abs(v.y) < 0.2 ? 6 : v.y,
+        y: !state.panel && k.has(" ") && pos.y < 0.91 && Math.abs(v.y) < 0.2 ? 6 : v.y,
       },
       true,
     );
@@ -244,8 +212,10 @@ function Player({ walls }: { walls: Solid[] }) {
       let da = Math.atan2(-dx, -dz) - model.rotation.y;
       model.rotation.y += damp(0, Math.atan2(Math.sin(da), Math.cos(da)));
     }
-    const run = Math.min(1, Math.hypot(v.x, v.z) * 0.15);
-    phase.current += dt * (7 + run * 7);
+    const step=Math.hypot(c.x-scratch.lastX,c.z-scratch.lastZ)
+ scratch.lastX=c.x;scratch.lastZ=c.z
+ const run=pos.y>1.08?0:Math.min(1,Math.hypot(v.x,v.z)*.16)
+ phase.current+=Math.min(step,.62)*2.57;
     limbs.forEach(
       (l, i) =>
         (l.rotation.x =
@@ -257,44 +227,49 @@ function Player({ walls }: { walls: Solid[] }) {
       c.z,
     );
     model.scale.y = 1 + 0.014 * Math.sin(clock.elapsedTime * 3);
-    shadow.current.position.set(c.x, 0.079, c.z);
-    sun.current.position.set(c.x + 15, 26, c.z + 10);
-    sun.current.target.position.set(c.x, 0, c.z);
+    shadow.current.position.set(c.x, Math.hypot(c.x,c.z)<11.6?.121:.072, c.z);
+    const grid=42/size
+    const sx=Math.round(c.x/grid)*grid,sz=Math.round(c.z/grid)*grid
+    sun.current.position.set(sx+15,26,sz+10)
+    sun.current.target.position.set(sx,0,sz)
     sun.current.target.updateMatrixWorld();
     focus.lerp(
-      new T.Vector3(c.x, 2.13 + (pos.y - 0.86) * 0.45, c.z),
+      scratch.dest.set(c.x, 2.13 + (pos.y - 0.86) * 0.45, c.z),
       1 - Math.exp(-12 * dt),
     );
     if(c.intro>0){
      if(len||state.panel||c.warp){c.intro=0;c.pitch=.245;c.zoom=7.8}
      else {c.intro=Math.max(0,c.intro-dt);const t=c.intro/2.55;c.pitch=.245+t*t*.18;c.zoom=7.8+t*t*4.2}
     }
-    const viewPitch = state.iso
+    const {dir,ray,pt}=scratch
+    scratch.prev.copy(camera.position);scratch.rotation.copy(camera.quaternion)
+    scratch.zoom=T.MathUtils.damp(scratch.zoom,state.iso?22:c.zoom,11,dt)
+    const zoom=scratch.zoom
+    const desiredPitch = state.iso
         ? 0.87
         : Math.max(
             c.pitch,
             T.MathUtils.lerp(
               -1.54,
               1.42,
-              T.MathUtils.smoothstep(c.zoom, 15, 65),
+              T.MathUtils.smoothstep(zoom, 15, 65),
             ),
           ),
+      viewPitch=scratch.pitch=T.MathUtils.damp(scratch.pitch,desiredPitch,21,dt),
       // Stop lowering the orbit near ground level, but keep tilting the lens.
-      pitch = Math.max(viewPitch, -Math.asin(Math.min(0.95, 1.45 / c.zoom))),
+      pitch = Math.max(viewPitch, -Math.asin(Math.min(0.95, 1.45 / zoom))),
       a = c.angle;
-    const dir = new T.Vector3(
+    dir.set(
         Math.sin(a) * Math.cos(pitch),
         Math.sin(pitch),
         Math.cos(a) * Math.cos(pitch),
-      ),
-      ray = new T.Ray(focus, dir),
-      pt = new T.Vector3();
-    let dist = state.iso ? 22 : c.zoom;
+      );ray.set(focus,dir);let dist=zoom;
     if (dist < 55)
       for (const box of boxes)
         if (ray.intersectBox(box, pt))
           dist = Math.min(dist, pt.distanceTo(focus) - 0.18);
-    camera.position.copy(focus).addScaledVector(dir, Math.max(0.7, dist));
+    scratch.range=Math.min(dist,T.MathUtils.damp(scratch.range,dist,9,dt))
+    camera.position.copy(focus).addScaledVector(dir, Math.max(0.38,scratch.range));
     camera.rotation.set(-viewPitch, a, 0, "YXZ");
     const inConversation = state.panel === "Conversation" && state.near >= 0;
     model.visible = shadow.current.visible = !inConversation;
@@ -315,11 +290,16 @@ function Player({ walls }: { walls: Solid[] }) {
      model.visible=shadow.current.visible=false
      camera.position.set(2,1.54,6.6);camera.rotation.set(-.23,-.32,0,"YXZ")
     }
+    if(inConversation||state.panel==='Guide')scratch.mix=1
+    if(scratch.mix&&!warped){
+      const blend=Math.exp(-dt*12)
+      camera.position.lerp(scratch.prev,blend)
+      camera.quaternion.slerp(scratch.rotation,blend)
+      if(!inConversation&&state.panel!=='Guide'&&(scratch.mix*=blend)<.002)scratch.mix=0
+    }
     let near = -1,
       best = 3.2;
-    state.products.forEach((p, i) => {
-      const { x, z, w, nx, nz } = plot(p);
-      const [fx, fz] = doorstep(p);
+    points.forEach(({x,z,w,nx,nz,foot:[fx,fz]},i)=>{
       const dist = Math.min(
         Math.hypot(fx - c.x, fz - c.z),
         Math.hypot(x + (nx * w) / 2 - c.x, z + (nz * w) / 2 - c.z),
@@ -338,16 +318,16 @@ function Player({ walls }: { walls: Solid[] }) {
     <>
       <directionalLight
         ref={sun}
-        intensity={useWorld((v) => v.night) ? 0.45 : 2.1}
+        name="mainSun" intensity={2.1}
         color="#fff0d0"
         castShadow
-        shadow-mapSize={[1536, 1536]}
+        shadow-mapSize-width={size} shadow-mapSize-height={size}
         shadow-camera-left={-22}
         shadow-camera-right={22}
         shadow-camera-top={22}
         shadow-camera-bottom={-22}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.03}
+        shadow-bias={-0.00015} shadow-camera-far={78}
+        shadow-normalBias={0.045}
       />
       <RigidBody
         ref={body}
@@ -388,10 +368,11 @@ function Life() {
         );
     return finish().group;
   }, [ceiling]);
+  useEffect(()=>()=>{clouds.traverse(o=>{if(o instanceof T.InstancedMesh){o.dispose();o.material.dispose()}})},[clouds])
   const animated = useRef<T.Group>(null!);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    clouds.visible = c.zoom < 48;
+    clouds.visible=c.zoom<(clouds.visible?50:46);
     clouds.position.x = Math.sin(t * 0.034) * 14;
     animated.current.children.forEach((m, i) => {
       if (i < 24) m.position.x = Math.sin(t * 0.5 + i) * 16;
@@ -417,7 +398,7 @@ function Life() {
             key={i}
             position={[-28 + Math.sin(i) * 0.7, 1, -28 + Math.cos(i) * 0.7]}
           >
-            <sphereGeometry args={[0.12]} />
+            <sphereGeometry args={[0.12,7,5]} />
             <meshBasicMaterial color="#6addee" />
           </mesh>
         ))}
@@ -440,7 +421,8 @@ function Petals() {
     o = useMemo(() => new T.Object3D(), []);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    for (let i = 0; i < 105; i++) {
+    mesh.current.count=useWorld.getState().quality==="Low"?32:105;
+    for (let i = 0; i < mesh.current.count; i++) {
       o.position.set(
         Math.sin(i * 4) * 9 + Math.sin(t + i),
         6 - ((i * 1.71 + t * 0.51) % 6),
@@ -463,25 +445,26 @@ function Petals() {
     </instancedMesh>
   );
 }
-function World() {
-  const {products,night,loaded}=useWorld()
+const World=memo(function World() {
+  const products=useWorld(s=>s.products),loaded=useWorld(s=>s.loaded)
+ const layout=products.map(p=>p.chunk+':'+p.slot).join()
  const regions=useMemo(()=>{
  const sets=loaded.map(key=>{
  const [d,n]=key.split('-').map(Number)
  const [x,z]=center(d,n)
  return {key,d,n,x,z}
  })
- const active=sets.map(({key,d,n,x,z})=>n||d===4?neighborhood(x,z,d,night):landscape(d,night,products.filter(p=>p.chunk===key)))
- if(sets.some(q=>q.n===0&&q.d<4)||!loaded.length)active.push(plazaGround(night));if(!sets.some(s=>s.key==='0-0')&&sets.some(s=>s.n===0&&s.d<4)){
+ const active=sets.map(({key,d,n,x,z})=>n||d===4?neighborhood(x,z,d,true):landscape(d,true,products.filter(p=>p.chunk===key)))
+ if(sets.some(q=>q.n===0&&q.d<4)||!loaded.length)active.push(plazaGround(true));if(!sets.some(s=>s.key==='0-0')&&sets.some(s=>s.n===0&&s.d<4)){
  // River and central ground are authored with the village.
- active.push(landscape(0,night,[]))
+ active.push(landscape(0,true,[]))
  }
  for(const {x,z} of sets)for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
  if(sets.some(q=>q.x===x+dx*68&&q.z===z+dz*68))continue
  active[0].solids.push([x+dx*34,z+dz*34,dx?.4:68,dz?.4:68,2])
  }
  return active
- },[products,night,loaded])
+ },[layout,loaded])
  useEffect(()=>()=>{for(const r of regions)r.group.traverse(o=>{if(o instanceof T.InstancedMesh){o.dispose();o.material.dispose()}})},[regions])
  const walls = useMemo<Solid[]>(
     () => [
@@ -490,7 +473,7 @@ function World() {
         const { x, z, w, h, s, nx, nz } = plot(p);
         const [fx, fz] = doorstep(p);
         return [
-          [x, z, w, w, h + 1.9],
+          [x, z, w, w, assetFor(p).height],
           [fx, fz, 0.61, 0.61, 1.9],
         ] as Solid[];
       }),
@@ -500,12 +483,9 @@ function World() {
   );
   return (
     <>
-      <fog attach="fog" args={[night ? "#253556" : "#c1e5f2", 22, 235]} />
-      <hemisphereLight
-        args={[night ? "#92b7ff" : "#fffaff", "#ffdfba", night ? 0.55 : 1.65]}
-      />
+      <Atmosphere/><mesh rotation-x={-Math.PI/2} position-y={-.45}><planeGeometry args={[1200,1200]}/><meshStandardMaterial color="#88ba56"/></mesh>
       {regions.map(({ group }, i) => (
-        <primitive key={i} object={group} />
+        <primitive key={group.uuid} object={group} />
       ))}
       {products.map((p, i) => (
         <House key={p.id} p={p} i={i} />
@@ -514,7 +494,7 @@ function World() {
         <Founder key={p.id} p={p} i={i} />
       ))}
       {(!loaded.length||loaded.some(key=>/^[0-3]-0$/.test(key)))&&<Plaza/>}<Life />
-      {night && <NightGlow />}
+      
       <Petals />
       <Physics gravity={[0, -16, 0]}>
         <RigidBody type="fixed" colliders={false}>
@@ -531,18 +511,15 @@ function World() {
       </Physics>
     </>
   );
-}
+})
 export default function Scene() {
-  const q = useWorld((v) => v.quality),
-    night = useWorld((v) => v.night);
+  const q = useWorld(v=>v.quality);
   const drag = useRef<number[] | null>(null);
   return (
     <div
       className="scene"
       style={{
-        background: night
-          ? "linear-gradient(#102044,#475988)"
-          : "linear-gradient(#65c6f9,#d3f2ff 49%)",
+        background:"#a2dff8",
       }}
       onPointerDown={(e) => {
         if ((e.target as HTMLElement).tagName === "CANVAS") {
@@ -572,9 +549,9 @@ export default function Scene() {
       }}
     >
       <Canvas
-        shadows={q !== "Low"}
-        dpr={q === "Low" ? 0.8 : q === "High" ? 2 : 1.35}
-        camera={{ fov: 56, far: 520 }}
+        shadows="percentage"
+        dpr={q === "Low" ? 0.8 : q === "High" ? 1.65 : q==="Medium"?1.1:1.25}
+        camera={{ fov: 56, near:.19, far: 440 }}
         gl={{ alpha: true, antialias: true }}
       >
         <World />

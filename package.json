@@ -17,7 +17,8 @@
     "models": "tsx build-assets.ts",
     "journey": "node journey.mjs",
     "test:allocations": "tsx allocation.test.ts",
-    "test:postgres": "node --env-file=.env.local --import tsx allocation.test.ts"
+    "test:postgres": "node --env-file=.env.local --import tsx allocation.test.ts",
+    "test:d1": "node --import tsx database.test.mjs"
   },
   "keywords": [],
   "author": "",
@@ -42,6 +43,7 @@
     "playwright": "^1.66.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "standardwebhooks": "^1.4.2",
     "tailwindcss": "^4.3.5",
     "three": "^0.187.0",
     "tsx": "^4.23.16",
@@ -55,5 +57,8 @@
     "prettier": "^3.10.2",
     "typescript-eslint": "^8.75.0",
     "wrangler": "^4.173.1"
+  },
+  "overrides": {
+    "postcss": "8.5.35"
   }
 }

@@ -25,5 +25,43 @@
       "name": "venture-valley-preview",
       "workers_dev": true
     }
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "venture-valley-db",
+      "database_id": "9b3c5f5b-9081-483f-8eb3-69497ca7aa62",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "WRITE_LIMIT",
+      "namespace_id": "71854",
+      "simple": {
+        "limit": 18,
+        "period": 60
+      }
+    },
+    {
+      "name": "READ_LIMIT",
+      "namespace_id": "71855",
+      "simple": {
+        "limit": 120,
+        "period": 60
+      }
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "rogor.fun",
+      "custom_domain": true,
+      "zone_name": "rogor.fun"
+    },
+    {
+      "pattern": "www.rogor.fun",
+      "custom_domain": true,
+      "zone_name": "rogor.fun"
+    }
+  ]
 }

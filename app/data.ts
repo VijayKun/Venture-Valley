@@ -207,6 +207,7 @@ export function paths(d: number, products: Product[]) {
       add(w, [r, 0], [5, 0]);
     }
   }
+  if(d<4)add(3.5,[sx*(d===0?10:d===1?11:d===2?8:10),0],[sx*27,0],[sx*40,sz*6])
   for (const p of products.filter((v) => region(v) === d&&(!v.chunk||v.chunk===chunkKey(d,0)))) {
     const { x, z, nx, nz, w } = plot(p),
       a = x - X,
@@ -262,8 +263,8 @@ export const colors = [
 ];
 export const marks = Array.from("✿◈✦◒♥✸▲◩✤✪⬢☀◆✜♫✥⚡✧◉❖⌘♦✱★");
 export const mark = (p: Product) =>
-  p.status === "Demo" ? marks[(region(p) * 6 + p.slot)%marks.length] : p.name[0].toUpperCase();
-export const variant=(p:Partial<Product>)=>p.variant??(Array.from(p.id||p.name||"").reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0)%3)
+  p.status === "Demo" ? marks[(region(p) * 6 + p.slot)%marks.length] : (p.name[0]||'V').toUpperCase();
+export const variant=(p:Partial<Product>)=>p.variant??(/^demo-\d+$/.test(p.id||"")?Number(p.id!.slice(5))%6:Array.from(p.id||p.name||"").reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0)%6)
 export const modelKey=(t:number,v:number)=>"property-"+(t+1)+"-"+(v+1)
 export const plot = (p: Product) => {
   const d = region(p),
@@ -276,47 +277,12 @@ export const plot = (p: Product) => {
     t,
     s,
     ...(p.location??site(d, p.slot,Number(p.chunk?.split("-")[1]||0))),
-    h: [3, 3.6, 4, 6, 9, 14, 18 + variant(p)*2, 30 + variant(p)*5,54+variant(p)*5][t],
+    h: [3, 3.6, 4, 6, 9, 14, 18 + (variant(p)%3)*2, 30 + (variant(p)%3)*5,54+(variant(p)%3)*5][t],
     w: 5 + d * 0.6,
   };
 };
-const names =
-  "Bloomly Pixelnest Sprig Quillio Honeybee Mintly Tutorly Loopdeck Flowkit Prismly Stackfox Musebox Reachly Coinleaf Studyfox Reelhub Daymark Vectra Dockwise OrbitIQ Signalbay Ledgerly Learnwell Playwave Lumino Arcadia Alpenglow Leafline Circuitry Skyfold".split(
-    " ",
-  );
-export const demo: Product[] = names.map((name, i) => {
-  const mrr = [
-    48, 240, 75, 320, 180, 450, 660, 2300, 940, 3800, 1200, 4800, 5200, 13000,
-    8300, 26000, 9050, 44000, 54000, 122000, 92000, 312000, 78000, 890000,1200000,1350000,2500000,3800000,4500000,6700000,
-  ][i];
-  return {
-    name,id:"demo-"+i,chunk:chunkKey(Math.floor(i/6),0),
-    mrr,
-    users: Math.floor(mrr * 0.73),
-    slot: i % 6,
-    visits: 0,
-    url: "https://example.com/?product=" + name,
-    status: "Demo",
-    category: categories[i % 8],
-    date: new Date(Date.UTC(2026, 10, 30 - i * 9)).toISOString().slice(0, 10),
-    founder:
-      "Mia Leo Kai Arun Ana Noah Sara Eli June Finn".split(" ")[i % 10] +
-      " " +
-      "Park Roy Chen".split(" ")[i % 3],
-    description: [
-      "Plan your day with focused task lists.",
-      "A shared canvas for design teams.",
-      "Preview code changes in one click.",
-      "Turn meeting notes into action items.",
-      "Send newsletters your readers love.",
-      "Track cash flow across accounts.",
-      "Build skills with daily micro-lessons.",
-      "Create and share short video loops.",
-    ][i % 8],
-  };
-});
 export const useWorld = create(() => ({
-  products: [] as Product[],staticMode:false,readOnly:false,owned:[] as string[],total:0,loaded:[] as string[],extent:[0,0,0,0,0],notice:"",
+  products: [] as Product[],staticMode:false,checkoutMode:"off",pendingMode:false,readOnly:false,owned:[] as string[],total:0,loaded:[] as string[],extent:[0,0,0,0,0],notice:"",
   place:"",panel: "",
   near: -1,
   speaking: false,
@@ -329,7 +295,7 @@ export const useWorld = create(() => ({
   iso: false,
 }));
 export const set = useWorld.setState;
-export const spawn=[0,10.4,0];export const control = { intro:0,
+export const spawn=[0,10.4,0];export const control = { minutes:490,intro:0,
   keys: new Set<string>(),
   joy: [0, 0],
   angle: 0,
@@ -339,8 +305,12 @@ export const spawn=[0,10.4,0];export const control = { intro:0,
   warp: null as number[] | null,
   opening: -1,
 };
+export function visits(){
+ try{const stored=JSON.parse(localStorage.getItem('valley-visits')||'{}')
+ return Object.fromEntries(Object.entries(stored).filter(([k,v])=>/^[a-f0-9-]{36}$/.test(k)&&Number.isSafeInteger(v))) as Record<string,number>}catch{return {}}
+}
 export function save(products: Product[]) {
-  localStorage.setItem("valley-visits",JSON.stringify({...JSON.parse(localStorage.getItem("valley-visits")||"{}"),...Object.fromEntries(products.filter(p=>p.visits).map(p=>[p.id,p.visits]))}));
+  localStorage.setItem("valley-visits",JSON.stringify({...visits(),...Object.fromEntries(products.filter(p=>p.visits).map(p=>[p.id,p.visits]))}));
   set({ products });
 }
 export function locate(i: number) {

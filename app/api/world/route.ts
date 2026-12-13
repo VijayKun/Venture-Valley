@@ -6,10 +6,7 @@ import {Product,categories,variant,modelKey} from '../../data'
 import {metadata,safeURL} from './metadata'
 import {classify,metricsFor} from '../../registry'
 export const dynamic='force-dynamic'
-const color=z.string().regex(/^#[a-f0-9]{6}$/i).optional(),short=z.string().trim().max(360).optional()
-const count=z.number().int().nonnegative().max(1e12).optional()
-const form=z.object({
- id:z.string().uuid(),name:z.string().trim().min(1).max(40),url:z.string().max(1500),founder:z.string().trim().min(1).max(50),category:z.enum(categories as [string,...string[]]),description:z.string().trim().min(1).max(140),details:z.string().max(1500).optional(),date:z.iso.date(),primary:color,secondary:color,shirt:color,skin:color,hair:color,cut:z.enum(['Crop','Bob','Curls','Bun']).optional(),outfit:z.enum(['Shirt','Jacket','Hoodie','Suit']).optional(),accessory:z.enum(['Glasses','Scarf','Cap','Backpack','None']).optional(),pitch:short,intro:short,explanation:short,audience:short,social:short,previewImage:z.string().max(1500).optional(),favicon:z.string().max(1500).optional(),faq:z.array(z.object({q:z.string().max(70),a:z.string().max(260)})).max(3).optional(),logo:z.string().max(340000).optional(),face:z.string().max(200000).optional(),photoConsent:z.boolean().optional(),variant:z.number().int().min(0).max(2).optional(),mrr:z.number().nonnegative().max(1e12).optional(),users:count,registered:count,visitors:count,growth:z.number().min(-100).max(1e6).optional()})
+import {form} from '../../listing'
 const sessions=new Map<string,number[]>()
 const chunks=new Map<string,{at:number,body:string,version:string}>()
 function owner(req:Request){return req.headers.get('cookie')?.match(/(?:^|; *)vv_owner=([0-9a-f]{64})(?:;|$)/)?.[1]}

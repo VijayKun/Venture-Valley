@@ -1,4 +1,5 @@
-import {useState,useRef,Suspense} from 'react'
+import {useState,useRef,useEffect} from 'react'
+import {Check,ArrowRight,Store,ChartNoAxesCombined,UserRound,Building2,ClipboardCheck} from 'lucide-react'
 import {Canvas} from '@react-three/fiber'
 import {OrbitControls} from '@react-three/drei'
 import {Customize} from './Conversation'
@@ -6,23 +7,33 @@ import {Sign,Badge} from './Scene'
 import Founder from './Founder'
 import {Property} from './Property'
 import {api,refresh,goTo} from './stream'
-import {Product,limits,userLimits,region,tier,qualify,styles,variant,districts,categories,useWorld,set,kind} from './data'
-import {assetFor} from './registry'
-const steps=['Product','Performance','Founder','Property','Publish']
+import {Product,limits,userLimits,region,tier,styles,variant,districts,categories,useWorld,set,kind} from './data'
+import {assetFor,templates} from './registry'
+const steps=['Product','Metrics','Founder','Building','Review']
 export default function Submit(){
- const {panel,products,near,readOnly}=useWorld()
+ const {panel,products,near,readOnly,pendingMode,checkoutMode}=useWorld()
+ const enabled=pendingMode&&checkoutMode!=='off'
+ const [receipt,confirm]=useState(''),[omitImages,omit]=useState(false)
+ const [saved,history]=useState<{id:string,name:string,status:string,feedback?:string}[]>([])
+ useEffect(()=>{if(pendingMode)api('mine',{}).then(history).catch(()=>msg('Unable to load your listings.'))},[pendingMode])
  const [original]=useState(()=>panel==='Edit product'?products[near]:undefined)
  const [p,update]=useState<Product>(()=>({...{name:'',description:'',category:categories[0],founder:'',url:'',id:crypto.randomUUID(),date:new Date().toISOString().slice(0,10),visits:0,slot:0,status:'Undisclosed' as const,primary:'#287860',secondary:'#efb47c'},...original,assigned:undefined,location:undefined}))
  const patch=(v:Partial<Product>)=>update(prev=>({...prev,...v}))
  const [step,next]=useState(0),[loading,busy]=useState(false),[error,msg]=useState(''),[rules,configure]=useState({usd:limits,mau:userLimits})
+ const hasImages=!!(p.face||p.logo)
+ const draftOnly=readOnly||(pendingMode&&hasImages&&!omitImages)
+ async function pay(id:string){
+ const r=await api('checkout',{id})
+ location.assign(r.checkout)
+ }
  const last=useRef('')
  const t=tier(p),info=assetFor(p),d=region(p),v=variant(p)
  const preview={...p,variant:v,slot:v,status:p.mrr==null&&p.users==null?'Undisclosed':'Self-reported'} as Product
  function text(key:keyof Product,label:string,required=false,max=360,type='text'){
- return <label>{label}<input name={key} type={type} required={required} maxLength={max} value={String(p[key]??'')} onChange={e=>patch({[key]:e.target.value})} onBlur={()=>{if(key==='url'&&p.url!==last.current)void lookup()}}/></label>
+ return <label>{label}{required&&<span className="required"> *</span>}<input placeholder={({name:'Your product name',url:'https://yourproduct.com',description:'What does your product help people do?',founder:'Your public name',intro:'A friendly hello for visitors',pitch:'Explain your product in one sentence',social:'https://x.com/yourprofile'} as Record<string,string>)[key]} name={key} type={type} required={required} maxLength={max} value={String(p[key]??'')} onChange={e=>patch({[key]:e.target.value})} onBlur={()=>{if(key==='url'&&p.url!==last.current)void lookup()}}/></label>
  }
  async function lookup(){
- if(readOnly||!/^https?:\/\//i.test(p.url)||loading)return
+ if(readOnly||pendingMode||!/^https?:\/\//i.test(p.url)||loading)return
  last.current=p.url;busy(true);msg('')
  try{
  const found=await api('metadata',{url:p.url})
@@ -35,39 +46,58 @@ export default function Submit(){
  busy(true);msg('')
  try{
  if(step===0&&!/^https?:\/\//i.test(p.url))throw Error('Use an HTTP or HTTPS website.')
+ if(step===0&&(!p.name.trim()||!p.description.trim()))throw Error('Enter a name and a short description.')
  if(step===2&&!readOnly){
- const result=await api('preview',{product:p})
+ if(!p.founder.trim())throw Error('Enter your founder name.')
+ const result=await api('preview',{product:pendingMode?{...p,logo:undefined,face:undefined}:p})
  configure(result);patch({assigned:result.eligible})
  }
  if(step<4){next(step+1);dialog?.scrollTo(0,0);return}
- if(readOnly){localStorage.setItem('valley-draft',JSON.stringify(p));set({panel:'',notice:'Draft saved on this device. Public publishing is disabled.'});return}
+ if(pendingMode&&!draftOnly){
+ if(hasImages)localStorage.setItem('valley-draft',JSON.stringify(p))
+ const receipt=await api('submit',{product:{...p,logo:undefined,face:undefined,variant:v}})
+ confirm(receipt.id);dialog?.scrollTo(0,0);if(enabled)await pay(receipt.id);return
+ }
+ if(readOnly||pendingMode){localStorage.setItem('valley-draft',JSON.stringify(p));set({panel:'',notice:'Draft saved on this device.'});return}
  const result=await api('publish',{product:p})
  await refresh(result.affected)
  await goTo(result.product)
  set({notice:result.pending?'Metrics saved · Tier change pending':original&&result.previous!==result.product.assigned?p.name+' moved from '+styles[result.previous]+' to '+kind(result.product):p.name+' · '+kind(result.product)+' published'})
  }catch(e){msg((e as Error).message)}finally{busy(false)}
  }
- return <form onSubmit={advance}>
- <div className="stepper">{steps.map((label,i)=><span key={i} className={i===step?'active':''}>{i+1} {label}</span>)}</div>
+ if(receipt)return <section className="received" role="status"><Check size={42}/><h3>Listing saved</h3><p><strong>{p.name}</strong> is private. {enabled?'Complete checkout to publish automatically.':'Checkout isn’t open yet. Return to pay the one-time $19 fee when it opens.'}</p><p>Open <strong>List your building → Your listings</strong> in this browser on {location.hostname} to continue your listing.</p><small>Reference</small><code>{receipt}</code>{error&&<p role="alert">{error}</p>}{enabled&&<button type="button" disabled={loading} onClick={()=>pay(receipt).catch(e=>msg(e.message))}>Continue to checkout · $19</button>}<button className="primary" onClick={()=>set({panel:''})}>Back to the valley</button></section>
+ return <form className="listing" onSubmit={advance}>
+ <div className="stepper">{steps.map((label,i)=>{const Icon=[Store,ChartNoAxesCombined,UserRound,Building2,ClipboardCheck][i];return <span key={i} aria-current={i===step?'step':undefined} className={i===step?'active':i<step?'done':''}>{i<step?<Check size={17}/>:<Icon size={17}/>}{i===4?'Review':label}</span>})}</div>
+ <div className="stepTitle"><small>STEP {step+1} OF 5</small><h3>{['Tell us about your product','Choose what to share','Meet the founder','Choose your architecture','Check your listing'][step]}</h3></div>
+ {pendingMode&&step===0&&saved.length>0&&<details className="saved"><summary>Your listings ({saved.length})</summary>{saved.map(row=><div key={row.id}><button type="button" onClick={async()=>{try{const r=await api('retrieve',{id:row.id});update({...r.product,assigned:undefined,location:undefined});msg('')}catch{msg('Could not open listing.')}}}><strong>{row.name}</strong> · {row.status.replaceAll("_"," ")} · Edit</button>{enabled&&row.status==='pending'&&<button type="button" onClick={()=>pay(row.id).catch(e=>msg(e.message))}>Continue checkout · $19</button>}</div>)}</details>}
+ {pendingMode&&step===0&&<p className="listingHint">Preview for free. Publishing costs US$19 once, whichever building you qualify for.</p>}
+ {pendingMode&&step===4&&<p className="pendingInfo">{enabled?'One payment of US$19. Your building appears automatically after payment verification.':'Checkout opens soon. Save privately today and return to pay US$19 once. No charge now.'}</p>}
  {readOnly&&<small>Preview mode · Publishing is disabled on this server. Drafts stay on this device.</small>}
  {step===0&&<>
- {readOnly&&localStorage.getItem('valley-draft')&&<button type="button" onClick={()=>update(JSON.parse(localStorage.getItem('valley-draft')!))}>Load saved draft</button>}
- {text('url','Website URL',true,1500,'url')}
- {!readOnly&&<small>Leaving this field checks for public metadata. Edit any suggested details below.</small>}
+ {(readOnly||pendingMode)&&localStorage.getItem('valley-draft')&&<button type="button" onClick={()=>{try{update(JSON.parse(localStorage.getItem('valley-draft')!));msg('')}catch{msg('This browser draft is unreadable.')}}}>Load saved draft</button>}
+
+ {!readOnly&&!pendingMode&&<small>Leaving this field checks for public metadata. Edit any suggested details below.</small>}
  <div className="grid grid-cols-2 gap-3">{text('name','Product name',true,40)}<label>Category<select value={p.category} onChange={e=>patch({category:e.target.value})}>{categories.map(x=><option key={x}>{x}</option>)}</select></label></div>
- {text('description','Short description',true,140)}
+ {text('url','Website URL',true,1500,'url')}
+ {text('description','Short description',true,140)}<small className="chars">{p.description.length} / 140</small>
+ <details className="branding"><summary>Brand colors, logo & extra details <small>Optional</small></summary>
  <label>Detailed description<textarea maxLength={1500} value={p.details||''} onChange={e=>patch({details:e.target.value})}/></label>
  <div className="grid grid-cols-2 gap-3">{text('date','Launch date',true,10,'date')}
- <label>Logo · up to 250 KB<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>250000){msg('Choose a logo under 250 KB.');e.target.value='';return}const reader=new FileReader();reader.onload=()=>patch({logo:String(reader.result)});reader.readAsDataURL(file)}}/></label>
+ <label>Logo · local preview only<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>250000){msg('Choose a logo under 250 KB.');e.target.value='';return}const reader=new FileReader();reader.onload=()=>patch({logo:String(reader.result)});reader.readAsDataURL(file)}}/></label>
  {text('primary','Primary color',true,7,'color')}{text('secondary','Secondary color',true,7,'color')}</div>
  {p.logo&&<button type="button" onClick={()=>patch({logo:undefined})}><Badge p={p}/> Remove logo</button>}
  {text('previewImage','Social preview URL',false,1500,'url')}
- {p.favicon&&text('favicon','Favicon URL',false,1500,'url')}
+ {p.favicon&&text('favicon','Favicon URL',false,1500,'url')}</details>
  </>}
  {step===1&&<>
- <strong>Monthly performance</strong><p>Manual · Self-reported. Only recurring revenue and active product users qualify. Leave private values blank. Submitted values are public.</p>
+ <div className="estimate" aria-live="polite"><Building2/><div><strong>{styles[t]}</strong><small>{districts[d]} · Tier {t+1}</small></div></div>
+ <p className="listingHint">The higher of USD monthly recurring revenue and monthly active users sets your tier. Leave both blank for a wooden hut. All numbers are optional and appear publicly as self-reported.</p>
+ <details className="tierGuide"><summary>View all 9 building tiers</summary>
+ <table><thead><tr><th>Building</th><th>MRR</th><th>or active users</th></tr></thead>
+ <tbody>{styles.map((style,i)=><tr key={style} aria-current={i===t}><th scope="row">{style}</th><td>&#36;{rules.usd[i].toLocaleString('en-US')}</td><td>{rules.mau[i].toLocaleString('en-US')}</td></tr>)}</tbody></table>
+ <small>Each row shows the minimum for either metric. Traffic, registrations and payment do not affect your tier.</small></details>
  {(['mrr','users','visitors','registered','growth'] as const).map((k,i)=><label key={k}>{['MRR in USD · exclude one-time payments','Monthly active product users','Monthly website visitors','Total registered users','Monthly revenue growth (%)'][i]}<input type="number" name={k} placeholder="Undisclosed" min={k==='growth'?-100:0} step={i===0||i===4?.01:1} value={p[k]??''} onChange={e=>patch({assigned:undefined,[k]:e.target.value===''?undefined:+e.target.value})}/></label>)}
- <small>Payment and analytics connections are not enabled.</small></>}
+</>}
  {step===2&&<>{text('founder','Founder name',true,50)}{text('social','Social profile URL',false,360,'url')}{text('intro','Founder introduction')}{text('pitch','Product pitch')}<Customize p={p} update={patch}/></>}
  {step===3&&<>
  <div className="preview" style={{height:270}}><Canvas key={t} camera={{position:[info.width*.76,info.height*.66,info.height*1.4+6],fov:44}}>
@@ -76,11 +106,13 @@ export default function Submit(){
  <Founder p={preview} preview="Wave" i={-2} position={[info.npc[0],info.npc[2]]}/>
  <OrbitControls target={[0,info.height*.42,0]} minDistance={3} maxDistance={info.height*3+12}/>
  </Canvas></div>
- <h2>{kind(preview)}</h2><p>{districts[d]} · Tier {t+1} · {info.width} × {info.depth} m · {info.height} m tall</p>
- <div className="poses">{['Classic','Chimney','Turrets'].map((name,i)=><button type="button" key={name} aria-pressed={v===i} onClick={()=>patch({variant:i})}>{name}</button>)}</div>
+ <h2>{info.template}</h2><p>{districts[d]} · Tier {t+1} · {info.width} × {info.depth} m · {info.height} m tall</p>
+ <div className="poses styles">{templates[d].map((name,i)=><button type="button" key={name} aria-pressed={v===i} onClick={()=>patch({variant:i})}>{name}</button>)}</div>
  <p>{t<8?'Next: '+styles[t+1]+' at $'+rules.usd[t+1].toLocaleString()+' MRR or '+rules.mau[t+1].toLocaleString()+' monthly active users.':'Highest tier reached.'}</p>
  <small>Drag to rotate · Scroll or pinch to zoom</small></>}
- {step===4&&<section className="review"><Badge p={p}/><strong>{p.name}</strong><p>{p.description}</p><p>{p.founder} · {p.category}</p><small>{p.url}</small><p>{kind(preview)} · {districts[d]}</p><p>{p.mrr==null?'MRR undisclosed':'USD '+p.mrr+' MRR'} · {p.users==null?'Active users undisclosed':p.users+' MAU'}</p><small>{readOnly?'Device draft only.':'Publishing shares your profile, branding, avatar and disclosed data. Editing is tied to this browser. No payment is collected.'}</small></section>}
- <div className="checkout">{error&&<p role="alert">{error}</p>}<div className="flex gap-2">{step>0&&<button type="button" onClick={()=>{next(step-1);msg('')}}>Back</button>}<button disabled={loading} className="primary grow">{loading?'Working…':step===4?readOnly?'Save draft':'Publish listing':step===3?'Review listing':'Continue'}</button></div></div>
+ {step===4&&<section className="review"><Badge p={p}/><strong>{p.name}</strong><p>{p.description}</p><p>{p.founder} · {p.category}</p><small>{p.url}</small><p>{kind(preview)} · {districts[d]}</p><p>{p.mrr==null?'MRR undisclosed':'USD '+p.mrr+' MRR'} · {p.users==null?'Active users undisclosed':p.users+' MAU'}</p><small>{pendingMode?'You can return to edit from this browser.':readOnly?'Device draft only.':'Publishing shares your profile, branding, avatar and disclosed data. Editing is tied to this browser. No payment is collected.'}</small></section>}
+ {step===4&&pendingMode&&hasImages&&<label className="omit"><input type="checkbox" checked={omitImages} onChange={e=>omit(e.target.checked)}/> Submit without images and keep them in my local draft</label>}
+ {step===4&&pendingMode&&!draftOnly&&<p className="fine">By submitting, you agree to the <a target="_blank" rel="noopener noreferrer" href="/terms">Terms of Use</a> and acknowledge the <a target="_blank" rel="noopener noreferrer" href="/privacy">Privacy Policy</a>.</p>}
+ <div className="checkout">{error&&<p role="alert">{error}</p>}<div className="flex gap-2">{step>0&&<button type="button" onClick={()=>{next(step-1);msg('')}}>Back</button>}<button disabled={loading} className="primary grow">{loading?'Working…':step===4?draftOnly?'Save draft':pendingMode?(enabled?'Pay US$19 once':'Save listing'):'Publish listing':step===3?'Review listing':'Continue'}{!loading&&step<4&&<ArrowRight size={16} aria-hidden/>}</button></div></div>
  </form>
 }

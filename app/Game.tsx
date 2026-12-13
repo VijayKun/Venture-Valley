@@ -1,4 +1,4 @@
-import {guide} from "./Plaza";import {goTo,travel,startStream} from "./stream";import {spawn} from "./data";import Submit from "./Submit";
+import {guide} from "./Plaza";import {api,goTo,travel,startStream} from "./stream";import {spawn} from "./data";import Submit from "./Submit";
 import { Conversation, Customize } from "./Conversation";
 import { startTalk } from "./data";
 import { useEffect, useMemo, useState, useRef } from "react";
@@ -23,7 +23,7 @@ import {
 import Scene, { Badge } from "./Scene";
 import {
   control as c,
-  demo,
+  visits,
   hubs,
   paths,
   starts,
@@ -44,7 +44,7 @@ import {
   limits,
   save,
 } from "./data";
-import { building } from "./models";
+
 
 function WorldMap({ big = false }) {
   const { products, zone, quality, iso, night } = useWorld();
@@ -222,7 +222,7 @@ function WorldMap({ big = false }) {
             value={quality}
             onChange={(e) => set({ quality: e.target.value })}
           >
-            {["Auto", "Low", "High"].map((q) => (
+            {["Auto", "Low","Medium", "High"].map((q) => (
               <option key={q}>{q}</option>
             ))}
           </select>
@@ -230,7 +230,7 @@ function WorldMap({ big = false }) {
         <button className="row" onClick={() => set({ iso: !iso })}>
           {iso ? "Follow camera" : "Aerial view"}
         </button>
-        <button className="row" onClick={() => set({ night: !night })}>
+        <button className="row" onClick={() => {c.minutes=night?490:1210;set({night:!night})}}>
           {night ? "Daylight" : "Nightfall"}
         </button>
       </section>
@@ -290,9 +290,9 @@ function Find() {
         </select>
       </div>
       <small>
-        Select a product to travel to its door. Demo data is fictional.
+        Select a product to travel to its door.
       </small>
-      {!list.length && <p>No matching products.</p>}
+      {!list.length && <p>{products.length?'No matching products.':'The first plots are open. List your building to join the valley.'}</p>}
       {list.map(({ p, i }) => (
         <button className="row" key={i} onClick={() => goTo(p)}>
           <Badge p={p} />
@@ -397,13 +397,72 @@ function ambience() {
     setTimeout(() => ctx.close(), 130);
   };
 }
+function CheckoutReturn(){
+ const [message,display]=useState('')
+ useEffect(()=>{
+ const params=new URLSearchParams(location.search)
+ const order=params.get('order')
+ if(params.has('cancelled')){history.replaceState(null,'','/');display('Checkout cancelled. Your listing stays saved.');return}
+ if(!order||!/^[-a-f0-9]{36}$/.test(order))return
+ history.replaceState(null,'','/')
+ display('Checking your listing…')
+ let active=true,attempts=0,timer:ReturnType<typeof setTimeout>
+ const check=async()=>{
+ try{
+ const state=await api('retrieve',{id:order})
+ if(!active)return
+ if(state.state==='published'){
+ location.replace('/?product='+encodeURIComponent(order));return
+ }
+ }catch{/* Activity updates are optional when offline. */}
+ if(!active)return
+ if(++attempts<7)timer=setTimeout(check,5000)
+ else display('Publication isn’t confirmed yet. Check Your listings before trying again.')
+ }
+ void check()
+ return()=>{active=false;clearTimeout(timer)}
+ },[])
+ return message?<button className="notice" onClick={()=>display('')}>{message} ×</button>:null
+}
+function Activity(){
+ const enabled=useWorld(s=>s.pendingMode)
+ const [active,update]=useState<number|null>(null)
+ useEffect(()=>{
+ if(!enabled)return
+ let alive=true,last=0
+ async function beat(){
+ if(document.hidden)return
+ const now=Date.now()
+ if(now-last<120000)return
+ last=now
+ try{
+ const saved=localStorage.getItem('vv-activity')
+ const browser=saved&&/^[a-f0-9-]{36}$/.test(saved)?saved:crypto.randomUUID()
+ localStorage.setItem('vv-activity',browser)
+ const data=await api('activity',{browser})
+ if(alive)update(data.active)
+ }catch{if(alive)update(null)}
+ }
+ void beat()
+ const timer=setInterval(beat,150000)
+ document.addEventListener('visibilitychange',beat)
+ return()=>{alive=false;clearInterval(timer);document.removeEventListener('visibilitychange',beat)}
+ },[enabled])
+ return active==null?null:<span className="activity" title="Anonymous browsers active in the last five minutes"><i/>{active.toLocaleString()} {active===1?"visitor":"visitors"} online</span>
+}
 function Time() {
-  const [min, change] = useState(490),
+  const [min, change] = useState(c.minutes),
     night = useWorld((s) => s.night);
   useEffect(() => {
-    const t = setInterval(() => change((v) => (v + 1) % 720), 5000);
+    if(night && c.minutes===490)c.minutes=1210
+    change(c.minutes)
+    const t=setInterval(()=>{
+      c.minutes=(c.minutes+1)%1440
+      change(c.minutes)
+      if(c.minutes===420||c.minutes===1140)set({night:c.minutes===1140})
+    },5000);
     return () => clearInterval(t);
-  }, []);
+  }, [night]);
   return (
     <>
       {night ? (
@@ -411,15 +470,15 @@ function Time() {
       ) : (
         <Sun size={17} color="#d68b16" fill="#ffc54a" />
       )}
-      {Math.floor(min / 60) || 12}:{String(min % 60).padStart(2, "0")}{" "}
-      {night ? "PM" : "AM"}
+      {Math.floor(min / 60)%12 || 12}:{String(min % 60).padStart(2, "0")}{" "}
+      {min>=720 ? "PM" : "AM"}
     </>
   );
 }
 export default function Game() {
   const { panel, products, zone, near, sound,place,owned,total,notice } = useWorld(),
     p = products[near],
-    count = Object.keys(JSON.parse(localStorage.getItem("valley-visits")||"{}")).length;
+    count = Math.min(total,Object.keys(visits()).length);
   const [moving, move] = useState(false);useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>set({notice:""}),2400);return()=>clearTimeout(timer)},[notice]);
   useEffect(() => {
     if (sound) return ambience();
@@ -427,12 +486,12 @@ export default function Game() {
   useEffect(() => {
 
     const saved = localStorage.getItem("valley-lake-view");
-    const prior=saved?JSON.parse(saved):null
-    if(prior&&[prior.x,prior.z,prior.angle,prior.pitch,prior.zoom].every(Number.isFinite)&&!location.search&&Math.abs(prior.x)<680000&&Math.abs(prior.z)<680000){Object.assign(c,prior)}
+    let prior;try{prior=saved?JSON.parse(saved):null}catch{localStorage.removeItem("valley-lake-view")}
+    if(prior&&[prior.x,prior.z,prior.angle,prior.pitch,prior.zoom].every(Number.isFinite)&&!location.search&&Math.abs(prior.x)<680000&&Math.abs(prior.z)<680000){const {x,z,angle,pitch,zoom}=prior;Object.assign(c,{x,z,angle,pitch:Math.max(-1.54,Math.min(1.4,pitch)),zoom:Math.min(205,Math.max(3,zoom))})}
     else if(!location.search){c.intro=2.55}
     const stopStream=startStream()
-    const prefs=JSON.parse(localStorage.getItem('valley-settings')||'{}')
-    set({quality:prefs.quality||'Auto',volume:prefs.volume??.52,night:prefs.night??false,sound:prefs.sound??false})
+    let prefs;try{prefs=JSON.parse(localStorage.getItem('valley-settings')||'{}')||{}}catch{prefs={}}
+    set({quality:['Low','Medium','High'].includes(prefs.quality)?prefs.quality:'Auto',volume:prefs.volume??.52,night:prefs.night??false,sound:prefs.sound??false})
     const unsub=useWorld.subscribe(({quality,volume,night,sound})=>localStorage.setItem('valley-settings',JSON.stringify({quality,volume,night,sound})))
     function persist() {
       const { x, z, angle, zoom, pitch } = c;
@@ -496,12 +555,12 @@ export default function Game() {
             <span>·</span>
             <Compass size={15} />
             <span
-              data-score={count + "/" + total}
+              data-score={total?count + "/" + total:"Open"}
               aria-live="polite"
               key={count}
               className="pop"
             >
-              {count} / {total} discovered
+              {total?count+" / "+total+" discovered":"Open for listings"}
             </span>
           </div>
         </div>
@@ -525,7 +584,12 @@ export default function Game() {
           <span>List your building</span>
         </button>
       </nav>
-      <WorldMap />
+      <WorldMap /><Activity/><CheckoutReturn/>
+      {!panel&&<footer className="valleyLinks">
+      <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy</a>
+      <a href="/terms" target="_blank" rel="noopener noreferrer">Terms</a>
+      <a href="https://x.com/V1jayy" aria-label="Follow the creator on X" target="_blank" rel="noopener noreferrer">Follow<span> the creator</span> ↗</a>
+      </footer>}
       <div
         className="stick"
         onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
@@ -606,7 +670,7 @@ export default function Game() {
             if (e.target === e.currentTarget) set({ panel: "" });
           }}
         >
-          <article className={panel === "World map" ? "mapPanel" : ""}>
+          <article className={panel === "World map" ? "mapPanel" : panel==="Search"?"":"listingPanel"}>
             <div className="flex justify-between items-center mb-3">
               <h2>{panel}</h2>
               <button title="Close" onClick={() => set({ panel: "" })}>

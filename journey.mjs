@@ -6,7 +6,7 @@ try{
  const p=await browser.newPage({viewport:{width:1190,height:755}})
  const errors=[],assets=[]
  p.on('pageerror',e=>errors.push(e.message))
- p.on('response',r=>{if(r.status()>=400)errors.push(r.url());if(r.url().includes('world/'))assets.push(r.url())})
+ p.on('response',r=>{if(r.status()>=400)errors.push(r.url());if(r.url().match(/world\/|[?]chunk=/))assets.push(r.url())})
  const start=Date.now()
  await p.goto(url,{waitUntil:"domcontentloaded"})
  await p.waitForSelector('.scene canvas')

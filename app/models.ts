@@ -1,4 +1,5 @@
-﻿import * as T from "three";
+import {dusk} from './Lighting'
+import * as T from "three";
 import { Product, plot, colors, hubs, paths, site } from "./data";
 export const wood = "#90512e",
   cream = "#fff1cc",
@@ -9,7 +10,7 @@ const geometries = [
   new T.DodecahedronGeometry(0.5),
   new T.CylinderGeometry(0.5, 0.5, 1, 9),
   new T.ConeGeometry(0.5, 1, 8),
-  new T.IcosahedronGeometry(0.55),
+  new T.IcosahedronGeometry(0.55),new T.ConeGeometry(.5,1,4,1,true),new T.IcosahedronGeometry(.5),
 ];
 export type Solid = [number, number, number, number, number];
 export function batch() {
@@ -41,6 +42,7 @@ export function batch() {
     obj.scale.set(w, h, d);
     obj.rotation.set(rx, ry, rz);
     obj.updateMatrix();
+    if(k===3&&h<.5)k=5;if(k===1&&h<.85)k=6;
     (c === "#ffcd66" || c === "#f7bd6a" || c === "#ffc43c" ? glow : data)[
       k
     ].push([origin.matrix.clone().multiply(obj.matrix), new T.Color(c)]);
@@ -82,230 +84,27 @@ export function batch() {
           breeze.value = performance.now() * 0.0016;
         };
       }
-      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.castShadow=i<5;mesh.receiveShadow=true;
       group.add(mesh);
     });
     glow.forEach((list, i) => {
       if (!list.length) return;
       const mesh = new T.InstancedMesh(
         geometries[i],
-        new T.MeshBasicMaterial({ toneMapped: false }),
+        new T.MeshStandardMaterial({emissive:0xffb256}),
         list.length,
       );
       list.forEach(([m, c], j) => {
         mesh.setMatrixAt(j, m);
         mesh.setColorAt(j, c);
       });
+      mesh.onBeforeRender=()=>{mesh.material.emissiveIntensity=dusk.value*1.2}
       group.add(mesh);
     });
     return { group, solids };
   }
   return { at, b, solid, finish };
 }
-export function building(p: Product, night = false, far = false) {
-  const a = batch(),
-    { b } = a,
-    { w, h, t } = plot(p),
-    f = w / 2,
-    i = p.slot % 6;
-  const roof =
-      p.status === "Undisclosed"
-        ? "#627d78"
-        : ["#ce502d", "#247d79", "#db802c", "#485f8c", "#b74238", "#659247"][i],
-    wall =
-      p.status === "Undisclosed"
-        ? "#e8ddc9"
-        : ["#db9152", "#ffe3ad", "#f0b879", "#ffeed1", "#f7caa5", "#ffe8be"][i],
-    pane = night ? "#ffcd66" : glass;
-
-
-  if(i===1){
-    for(const j of [-1,1])b(j*(f-.25),h*.5,f+.14,.29,h,.31,roof)
-    b(-f+.62,h+.64,0,1.25,2.6,1.74,roof)
-    b(-f+.62,h+2.1,0,1.65,.49,2,cream)
-  }else if(i===2){
-    for(const j of [-1,1]){b(j*(f-.28),h*.48,f+.14,.52,h*.96,.64,cream,2);b(j*(f-.28),h,f+.14,.9,1.1,.95,roof,3)}
-    b(0,2.74,f+.65,w,.18,1.33,roof)
-  }
-  if(t===8){
-   for(let k=0;k<4;k++)b(0,h+k*2,0,w-k*1.33,2,w-k*1.33, k%2?cream:'#5698a2',i===2?2:0)
-   b(0,h+10,0,.45,7,.45,cream,3)
-   for(const j of [-1,1])b(j*(f-.5),h/2,f+.21,.53,h,.49,roof)
-  }
-  if (t === 0) {
-    for (let j = 0; j < 10; j++)
-      b(
-        0,
-        0.18 + j * 0.3,
-        0,
-        w + 0.13,
-        0.24,
-        w + 0.13,
-        j % 2 ? "#b97240" : "#cc8649",
-      );
-  }
-  if (t === 1) {
-    for (const j of [-1, 1]) {
-      b(j * 2.2, 1.3, f + 0.84, 0.14, 2.6, 0.14, cream);
-      b(j * 1.85, 0.55, f + 0.84, 0.9, 0.16, 0.16, cream);
-    }
-    b(0, 2.68, f + 0.6, 5.35, 0.19, 1.62, roof, 0, 0, 0, 0.1);
-  }
-  if (t === 3) {
-    b(0, 3.15, f + 0.55, w + 0.32, 0.24, 1.42, cream);
-    b(0, 4, f + 1.18, w, 0.11, 0.12, wood);
-    for (let j = -5; j <= 5; j++)
-      b(j * 0.55, 3.6, f + 1.18, 0.09, 0.85, 0.09, wood);
-  }
-  if (t === 4)
-    for (let j = -2; j <= 2; j++)
-      b(j * 1.3, h + 0.37, 0, 1.18, 0.78, w, "#c97754");
-  if (t === 5) b(-1.7, h + 1, 0, 2.5, 2.6, 3, roof);
-  if (t === 6)
-    for (let j = 0; j < 6; j++)
-      b(0, 3 + j * 3, 0, w + 1.35, 0.24, w + 1.35, cream, 2);
-  if (t === 7)
-    for (let j = 0; j < 3; j++)
-      b(
-        0,
-        h + j * 1.4,
-        0,
-        w - 1 - j,
-        1.6,
-        w - 1 - j,
-        "#467ba0",
-        i === 3 ? 2 : 0,
-      );
-  if (t < 4) {
-    b(0, h / 2, 0, w, h, w, wall);
-    b(0, 0.19, 0, w + 0.18, 0.36, w + 0.18, "#a28a77");
-    if (t === 2) {
-      b(0, h + 0.1, 0, w + 0.8, 0.32, w + 0.8, roof);
-      b(-0.7, h + 0.55, -0.4, w * 0.62, 0.95, w * 0.69, cream);
-      b(-0.7, h + 1, -0.4, w * 0.7, 0.2, w * 0.75, roof);
-    } else {
-      for (let j = -1; j <= 1; j += 2) {
-        b(j * (f - 0.09), h / 2, 0, 0.22, h, w + 0.12, wood);
-        b(j * w * 0.29, h + 0.84, 0, w * 0.74, 0.27, w + 1, roof, 0, -j * 0.54);
-        for (let m = 0; m < 15; m++)
-          b(0, h + 0.05 + m * 0.1, j * f, w * (1 - m / 15), 0.12, 0.1, wall);
-        for (let n = 0; n < 10 && !far; n++)
-          b(
-            j * w * 0.29,
-            h + 0.96,
-            -f - 0.4 + (n * (w + 0.8)) / 9,
-            w * 0.74,
-            0.14,
-            0.085,
-            roof,
-            0,
-            -j * 0.54,
-          );
-      }
-      b(0, h + 1.76, 0, 0.34, w + 1.15, 0.29, roof, 2, 0, 0, Math.PI / 2);
-      b(-1.45, h + 1, -0.8, 0.69, 2.7, 0.74, "#a9503b");
-      b(-1.45, h + 2.35, -0.8, 0.86, 0.23, 0.92, cream);
-    }
-    if (!far) {
-      for (let j = -1; j <= 1; j += 2) {
-        for (let n = 0; n < (t === 3 ? 2 : 1); n++) {
-          const x = j * w * 0.315,
-            y = 1.55 + 2.8 * n;
-          b(x, y, f + 0.08, 1.24, 1.42, 0.12, cream);
-          b(x, y, f + 0.16, 1, 1.16, 0.09, pane);
-          b(x, y, f + 0.22, 0.07, 1.2, 0.05, cream);
-          b(x, y, f + 0.22, 1, 0.07, 0.05, cream);
-          b(x, y - 0.72, f + 0.24, 1.38, 0.23, 0.45, wood);
-          for (let k = -2; k <= 2; k++)
-            b(
-              x + k * 0.22,
-              y - 0.48,
-              f + 0.3,
-              0.3,
-              0.33,
-              0.33,
-              k % 2 ? "#ff6955" : "#739628",
-              1,
-            );
-          for (const z of [-1.3, 1.3]) {
-            b(j * (f + 0.04), y, z, 0.13, 1.6, 1.4, cream);
-            b(j * (f + 0.12), y, z, 0.1, 1.32, 1.18, pane);
-            b(j * (f + 0.2), y, z, 0.07, 1.4, 0.08, cream);
-          }
-        }
-      }
-      for (let k = 1; k < h * 3; k++)
-        b(0, k / 3, f + 0.012, w, 0.025, 0.025, "#bd8857");
-      if (t !== 0 && t !== 2)
-        b(0, h + 0.65, f + 0.1, 0.94, 0.2, 0.94, cream, 2, 0, 0, Math.PI / 2);
-      if (t !== 0 && t !== 2)
-        b(0, h + 0.65, f + 0.21, 0.72, 0.1, 0.72, pane, 2, 0, 0, Math.PI / 2);
-      b(0, 2.56, f + 0.45, 2, 0.18, 1.1, roof, 0, 0, 0, 0.25);
-    }
-  } else {
-    const c = [
-      "#508ca0",
-      "#627cb0",
-      "#2f7894",
-      "#498e88",
-      "#696da2",
-      "#386780",
-    ][i];
-    b(0, h / 2, 0, w, h, w, t < 6 ? "#be7252" : c);
-    const floors = Math.round(h / 2.85);
-    for (let n = 0; n < floors; n++) {
-      const y = ((n + 0.55) * h) / floors;
-      b(
-        0,
-        y,
-        0,
-        w + 0.04,
-        1.9,
-        w + 0.04,
-        night && n % 3 ? "#f7bd6a" : t < 6 ? glass : c,
-      );
-      b(
-        0,
-        ((n + 1) * h) / floors,
-        0,
-        w + 0.32,
-        0.24,
-        w + 0.32,
-        i % 2 ? cream : "#a8cfd3",
-      );
-    }
-    if (!far)
-      for (let j = -2; j <= 2; j++) {
-        b((j * w) / 6, h / 2, 0, 0.16, h, w + 0.24, cream);
-        b(0, h / 2, (j * w) / 6, w + 0.24, h, 0.16, cream);
-      }
-    b(0, h + 0.55, 0, w * 0.69, 1.1, w * 0.69, c);
-    if (t >= 7) {
-      b(0, h + 2, 0, w * 0.48, 2, w * 0.48, "#95cdd4");
-      b(0, h + 4, 0, 0.21, 6, 0.21, cream, 2);
-    } else
-      for (let j = -2; j <= 2; j++)
-        b(j, h + 0.5, f - 0.55, 1.5, 1.45, 1.4, "#75a843", 1);
-    for (let j = -4; j <= 4; j++)
-      b(
-        j * 0.54,
-        2.7,
-        f + 0.58,
-        0.54,
-        0.26,
-        1.35,
-        j % 2 ? cream : colors[i],
-        0,
-        0,
-        0,
-        0.24,
-      );
-  }
-  b(0, 1.16, f + 0.12, 1.56, 2.32, 0.24, trim);
-  b(0, 0.09, f + 0.48, 2, 0.16, 0.96, "#d3bda1");
-  return a.finish().group;
-}
-
 export function landscape(d: number, night: boolean, products: Product[]) {
   const a = batch(),
     { b, solid } = a,
@@ -315,9 +114,9 @@ export function landscape(d: number, night: boolean, products: Product[]) {
   let seed = 71 + d;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   if (!d) {
-    b(0, -0.32, 0, 380, 0.6, 380, "#94c754");
+    b(0,-.32,0,136,.6,136,"#94c754");
     b(0, 0.036, 0, 154, 0.04, 7, "#58c8db");
-    b(0, 0.038, 0, 36, 0.05, 22, "#42b6d4", 2);
+    b(0, 0.042, 0, 36, 0.05, 22, "#42b6d4", 2);
     for(const side of [-1,1]){
  solid(side*21,0,9,7,2);solid(side*50,0,39,7,2)
  for(let i=-8;i<=8;i++){
@@ -346,6 +145,7 @@ export function landscape(d: number, night: boolean, products: Product[]) {
     }
   }
   const segments: number[][] = [];
+  const caps=new Set<string>()
   for (const { width, pts } of paths(d, products)) {
     const c =
       width < 3
@@ -373,7 +173,7 @@ export function landscape(d: number, night: boolean, products: Product[]) {
           [x, z],
           [u, v],
         ])
-          b(xx, y, zz, w, 0.04, w, col, 2);
+          {const id=[xx,zz,w,y].join();if(!caps.has(id)){caps.add(id);b(xx,y,zz,w,.04,w,col,2)}}
       }
       if (d > 1 && width > 3)
         for (let k = 2; k < len - 1; k += 3)
@@ -516,7 +316,7 @@ export function landscape(d: number, night: boolean, products: Product[]) {
   } else if (d === 1) {
     for (let i = -2; i <= 2; i++) tree(X + i * 2.1, Z - 5, 4.5, "#79b64b");
   } else {
-    b(X, 0.005, Z, 15, 0.05, 15, "#dfcfae", 2);
+    b(X, 0.001, Z, 15, 0.04, 15, "#dfcfae", 2);
     if (d === 2) {
       b(X, 0.36, Z, 6, 0.72, 6, cream, 2);
       b(X, 0.74, Z, 5.65, 0.08, 5.65, "#42bada", 2);
@@ -541,7 +341,7 @@ export function landscape(d: number, night: boolean, products: Product[]) {
     solid(X, Z, 5.6, 5.6, 2);
     for (const u of [-1, 1])
       for (const v of [-1, 1]) {
-        const x = X + u * 5,
+        const x = X + u * (d===3?3.85:5),
           z = Z + v * 5;
         b(x, 2, z, 0.14, 4, 0.14, trim, 2);
         b(x, 4, z, 0.61, 0.83, 0.61, night ? "#ffc43c" : cream);
@@ -558,11 +358,11 @@ export function neighborhood(X:number,Z:number,d:number,night:boolean){
  const road=d<2?'#e8c18b':'#748894'
  for(const side of [-1,1]){
  const x=X+side*17
- b(x,.004,Z,7,.04,68,'#e7d5b2')
+ b(x,-.011,Z,7,.04,68,'#e7d5b2')
  b(x,.014,Z,5,.04,68,road)
  for(let j=-32;j<34;j+=4)b(x,.04,Z+j,.12,.02,1.6,cream)
  for(const z of [-28,-18,-8,10,24]){
- b(x,.005,Z+z,16,.04,2.4,'#efcb9d')
+ b(x,-.001,Z+z,16,.04,2.4,'#efcb9d')
  for(const sign of [-1,1]){
  const u=x+sign*3.4
  b(u,1.8,Z+z+2,.15,3.6,.15,trim,2)
@@ -571,8 +371,8 @@ export function neighborhood(X:number,Z:number,d:number,night:boolean){
  }
  }
  }
- b(X,.022,Z,68,.035,5,road)
- b(X,.016,Z,5,.04,68,road)
+ b(X,.021,Z,68,.04,5,road)
+ b(X,.014,Z,5,.04,68,road)
  for(const z of [-28,-21,-14,-7,7,14,21,28])for(const side of [-1,1]){
  const x=X+side*3.9
  b(x,1.5,Z+z,.36,3,.36,wood,2);b(x,3.8,Z+z,3.3,4,3.3,z>0?'#549969':'#a5c453',1);solid(x,Z+z,.4,.4,5)
