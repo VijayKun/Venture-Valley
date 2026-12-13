@@ -20,7 +20,7 @@ POST requires same-origin application/json, a known request length up to 32,000 
 | submit, update | product with UUID, name, category, URL, description, date, founder, optional disclosed statistics, color choices and dialogue. Returns 202 pending. Existing listings require ownership. Published changes go to proposals |
 | mine | Up to 25 listings for the current browser |
 | retrieve, payment | id, owner only. Payment returns status only |
-| review, approve, upgrade, hide | id and server-side admin bearer credential. Disabled unless ADMIN_TOKEN is provisioned. Approval and upgrade require an independently verified payment. See [checkout and signed webhook](PAYMENTS.md) |
+| review, approve, upgrade, hide | id and server-side admin bearer credential. Disabled unless VV_ADMIN_KEY is provisioned. Approval and upgrade require an independently verified payment. See [checkout and signed webhook](PAYMENTS.md) |
 | activity | Random local browser token, counted once per five-minute window. No coordinates, movement or game state |
 
 Public endpoints expose only information intended for publication. The Worker validates payloads, uses bound SQL parameters, canonicalizes websites and rejects file data. The Worker does not fetch submitted URLs. Rate limits are 18 write-path requests and 120 reads per minute per IP per Cloudflare location, plus 12 submissions per ten-minute hashed IP window in D1. These controls reduce abuse but cannot guarantee bot-free counts. Session ownership, URL format and payment eligibility are separate checks. Compare [OWASP session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [Cloudflare rate limits](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/).
@@ -29,4 +29,4 @@ GET /api/world?view=leaderboard returns up to ten published listings with a buil
 
 ## Private dashboard actions
 
-POST to /api/world using the same-origin session. Responses are private and uncached. The dashboard action accepts a nonnegative offset, returning ten owned listings at a time with latest payment status, support references, proposed edits and the recovery expiry. The backup action issues a single-use 90-day code, replacing the previous one. The restore action accepts a code from a browser without an active account and atomically rotates the session and consumes the recovery digest. Never log request or response bodies for these actions.
+POST to /api/world using the same-origin session. Responses are private and uncached. The adminList and adminPayments actions require a bearer key and return pages of up to 15 records. Read [admin instructions](ADMIN.md). The backup action issues a single-use 90-day code, replacing the previous one. The restore action accepts a code from a browser without an active account and atomically rotates the session and consumes the recovery digest. Never log request or response bodies for these actions.

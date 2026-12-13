@@ -1,3 +1,4 @@
+import {ListingAccess} from './ListingAccess'
 import ValleyLinks from './ValleyLinks'
 import {useState,useRef,useEffect} from 'react'
 import {Check,ArrowRight,Store,ChartNoAxesCombined,UserRound,Building2,ClipboardCheck} from 'lucide-react'
@@ -35,15 +36,14 @@ function ListingPostcard({enabled}:{enabled:boolean}){
  </svg></div>
 }
 const steps=['Product','Metrics','Founder','Building','Review']
-export default function Submit({existing,onDashboard}:{existing?:{product:Product,state:string},onDashboard?:()=>void}={}){
- const dashboard=onDashboard??(()=>set({panel:'Founder dashboard'}))
- const [live,isLive]=useState(existing?.state==='published')
+export default function Submit(){
+ const [live,isLive]=useState(false)
  const {panel,products,near,readOnly,pendingMode,checkoutMode}=useWorld()
  const enabled=pendingMode&&checkoutMode!=='off'
  const [receipt,confirm]=useState(''),[omitImages,omit]=useState(false)
  const [saved,history]=useState<{id:string,name:string,status:string,feedback?:string}[]>([])
- useEffect(()=>{if(pendingMode&&!existing)api('mine',{}).then(history).catch(()=>msg('Unable to load your listings.'))},[pendingMode])
- const [original]=useState(()=>existing?.product??(panel==='Edit product'?products[near]:undefined))
+ useEffect(()=>{if(pendingMode)api('mine',{}).then(history).catch(()=>msg('Unable to load your listings.'))},[pendingMode])
+ const [original]=useState(()=>panel==='Edit product'?products[near]:undefined)
  const [p,update]=useState<Product>(()=>({...{name:'',description:'',category:categories[0],founder:'',url:'',id:crypto.randomUUID(),date:new Date().toISOString().slice(0,10),visits:0,slot:0,status:'Undisclosed' as const,primary:'#287860',secondary:'#efb47c'},...original,assigned:undefined,location:undefined}))
  const patch=(v:Partial<Product>)=>update(prev=>({...prev,...v}))
  const [step,next]=useState(0),[loading,busy]=useState(false),[error,msg]=useState(''),[rules,configure]=useState({usd:limits})
@@ -94,13 +94,12 @@ export default function Submit({existing,onDashboard}:{existing?:{product:Produc
  set({notice:result.pending?'Metrics saved · Tier change pending':original&&result.previous!==result.product.assigned?p.name+' moved from '+styles[result.previous]+' to '+kind(result.product):p.name+' · '+kind(result.product)+' published'})
  }catch(e){msg((e as Error).message)}finally{busy(false)}
  }
- if(receipt&&live)return <section className="received"><Check/><h3>Changes saved privately</h3><p>Your published building hasn’t changed. Contact support to request an update. No new payment is required.</p><button onClick={dashboard}>Founder dashboard</button></section>
- if(receipt)return <section className="received" role="status"><Check size={42}/><h3>Listing saved</h3><p><strong>{p.name}</strong> is private. {enabled?'Complete checkout to publish automatically.':'Checkout isn’t open yet. Return to pay the one-time $19 fee when it opens.'}</p><p>Open <strong>Founder dashboard → Protect your listings</strong> to save a recovery code before clearing browser data.</p><small>Reference</small><code>{receipt}</code>{error&&<p role="alert">{error}</p>}{enabled&&<button type="button" disabled={loading} onClick={()=>pay(receipt).catch(e=>msg(e.message))}>Continue to checkout · $19</button>}<button className="primary" onClick={dashboard}>Founder dashboard</button><button onClick={()=>set({panel:''})}>Back to the valley</button></section>
+ if(receipt&&live)return <section className="received"><Check/><h3>Changes saved privately</h3><p>Your published building hasn’t changed. Contact support to request an update. No new payment is required.</p><button onClick={()=>set({panel:''})}>Back to the valley</button></section>
+ if(receipt)return <section className="received" role="status"><Check size={42}/><h3>Listing saved</h3><p><strong>{p.name}</strong> is private. {enabled?'Complete checkout to publish automatically.':'Checkout isn’t open yet. Return to pay the one-time $19 fee when it opens.'}</p><p>Return to <strong>List your building → Your listings</strong> in this browser to edit.</p><small>Reference</small><code>{receipt}</code>{error&&<p role="alert">{error}</p>}{enabled&&<button type="button" disabled={loading} onClick={()=>pay(receipt).catch(e=>msg(e.message))}>Continue to checkout · $19</button>}<button onClick={()=>set({panel:''})}>Back to the valley</button></section>
  return <form className="listing" onSubmit={advance}>
  <div className="stepper">{steps.map((label,i)=>{const Icon=[Store,ChartNoAxesCombined,UserRound,Building2,ClipboardCheck][i];return <span key={i} aria-current={i===step?'step':undefined} className={i===step?'active':i<step?'done':''}>{i<step?<Check size={17}/>:<Icon size={17}/>}{i===4?'Review':label}</span>})}</div>
  <div className="stepTitle"><small>STEP {step+1} OF 5</small><h3>{['Your product','Your building tier','Meet the founder','Choose your architecture','Check your listing'][step]}</h3></div>
- {existing&&step===0&&<button type="button" onClick={dashboard}>← Your listings</button>}
- {!existing&&pendingMode&&step===0&&saved.length>0&&<details className="saved"><summary>Your listings ({saved.length})</summary>{saved.map(row=><div key={row.id}><button type="button" onClick={async()=>{try{const r=await api('retrieve',{id:row.id});isLive(r.state==='published');update({...r.product,assigned:undefined,location:undefined});msg('')}catch{msg('Could not open listing.')}}}><strong>{row.name}</strong> · {row.status.replaceAll("_"," ")} · Edit</button>{enabled&&row.status==='pending'&&<button type="button" onClick={()=>pay(row.id).catch(e=>msg(e.message))}>Continue checkout · $19</button>}</div>)}</details>}
+ {pendingMode&&step===0&&saved.length>0&&<details className="saved"><summary>Your listings ({saved.length})</summary>{saved.map(row=><div key={row.id}><button type="button" onClick={async()=>{try{const r=await api('retrieve',{id:row.id});isLive(r.state==='published');update({...r.product,assigned:undefined,location:undefined});msg('')}catch{msg('Could not open listing.')}}}><strong>{row.name}</strong> · {row.status.replaceAll("_"," ")} · Edit</button>{enabled&&row.status==='pending'&&<button type="button" onClick={()=>pay(row.id).catch(e=>msg(e.message))}>Continue checkout · $19</button>}</div>)}</details>}
  {pendingMode&&!live&&step===0&&<ListingPostcard enabled={!!enabled}/>}
  {live&&step===4&&<p className="pendingInfo">This saves a private change request. Your live listing stays unchanged until updated by support.</p>}
  {pendingMode&&!live&&step===4&&<p className="pendingInfo">{enabled?'One payment of US$19. Your building appears automatically after payment verification.':'Checkout opens soon. Save privately today and return to pay US$19 once. No charge now.'}</p>}
@@ -121,6 +120,7 @@ export default function Submit({existing,onDashboard}:{existing?:{product:Produc
  {text('previewImage','Social preview URL',false,1500,'url')}
  {p.favicon&&text('favicon','Favicon URL',false,1500,'url')}</details>
  </>}
+ {pendingMode&&step===0&&<ListingAccess saved={saved.length>0}/>}
  {step===1&&<>
  <div className="estimate" aria-live="polite"><Building2/><div><strong>{styles[t]}</strong><small>{districts[d]} · Tier {t+1}</small></div></div>
  <p className="listingHint">Start with a Wooden hut. A Cottage starts at $100 MRR. Only monthly recurring revenue affects your tier. House and above require verified revenue. Verification isn’t available yet. Shared figures are public and self-reported.</p>
@@ -145,6 +145,6 @@ export default function Submit({existing,onDashboard}:{existing?:{product:Produc
  {step===4&&<section className="review"><Badge p={p}/><strong>{p.name}</strong><p>{p.description}</p><p>{p.founder} · {p.category}</p><small>{p.url}</small><p>{kind(preview)} · {districts[d]}</p><p>{p.mrr==null?'MRR undisclosed':'USD '+p.mrr+' MRR'} · {p.users==null?'Active users undisclosed':p.users+' MAU'}</p><small>{pendingMode?'You can return to edit from this browser.':readOnly?'Device draft only.':'Publishing shares your profile, branding, avatar and disclosed data. Editing is tied to this browser. No payment is collected.'}</small></section>}
  {step===4&&pendingMode&&hasImages&&<label className="omit"><input type="checkbox" checked={omitImages} onChange={e=>omit(e.target.checked)}/> Submit without images and keep them in my local draft</label>}
  {step===4&&pendingMode&&!draftOnly&&<p className="fine">By submitting, you agree to the Terms of Use and acknowledge the Privacy Policy.</p>}
- <div className="checkout">{error&&<p role="alert">{error}</p>}<div className="flex gap-2">{step>0&&<button type="button" onClick={()=>{next(step-1);msg('');document.querySelector('.listingPanel')?.scrollTo(0,0)}}>Back</button>}<button disabled={loading} className="primary grow">{loading?'Working…':step===4?draftOnly?'Save draft':pendingMode?(live?'Save changes':enabled?'Pay US$19 once':'Save listing'):'Publish listing':step===3?'Review listing':'Continue'}{!loading&&step<4&&<ArrowRight size={16} aria-hidden/>}</button></div><ValleyLinks listing /></div>
+ <div className="checkout">{error&&<p role="alert">{error}</p>}<div className="flex gap-2">{step>0&&<button type="button" onClick={()=>{next(step-1);msg('');document.querySelector('.listingPanel')?.scrollTo(0,0)}}>Back</button>}<button disabled={loading} className="primary grow">{loading?'Working…':step===4?draftOnly?'Save draft':pendingMode?(live?'Save changes':enabled?'Pay US$19 once':'Save listing'):'Publish listing':step===3?'Review listing':'Continue'}{!loading&&step<4&&<ArrowRight size={16} aria-hidden/>}</button></div><ValleyLinks /></div>
  </form>
 }

@@ -1,0 +1,42 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+const url='http://127.0.0.1:8795'
+const token=fs.readFileSync('.dev.vars','utf8').match(/^VV_ADMIN_KEY=([a-f0-9]{64})/m)?.[1]
+assert.ok(token,'Configure a local test key first')
+const browser=await chromium.launch({channel:'chrome'})
+try{
+ const p=await browser.newPage({viewport:{width:1160,height:840}})
+ p.setDefaultTimeout(9500)
+ p.on('response',r=>{if(r.url().endsWith('/api/world'))console.log('Admin response',r.status())})
+ p.on('pageerror',e=>console.log(e.name))
+ await p.goto(url+'/admin')
+ await p.fill('#key','incorrect')
+ await p.click('#login button')
+ await p.waitForSelector('#notice')
+ assert.equal(await p.locator('#workspace').isVisible(),false)
+ await p.fill('#key',token)
+ await p.click('#login button')
+ await p.waitForSelector('#tiles .number')
+ assert.equal(await p.locator('meter').count(),7)
+ await p.screenshot({path:'test-results/admin.jpg'})
+ await p.click('#listings')
+ await p.waitForSelector('.entry')
+ await p.locator('.entry').first().click()
+ await p.waitForSelector('#details dl')
+ await p.click('#close')
+ await p.fill('#query','no-results-'+Date.now())
+ await p.click('#filters button')
+ await p.waitForSelector('.empty')
+ await p.click('#payments')
+ await p.waitForSelector('.empty,.entry')
+ await p.setViewportSize({width:360,height:770})
+ await p.click('#overview')
+ await p.waitForSelector('.entry')
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=360),true)
+ await p.screenshot({path:'test-results/admin-mobile.jpg',fullPage:true})
+ await p.click('#logout')
+ assert.equal(await p.locator('#tiles').innerText(),'')
+ assert.equal(await p.locator('#key').inputValue(),'')
+ console.log('Admin login, unauthorized rejection, overview, listing details, search, payments, mobile and sign-out passed')
+}finally{await browser.close()}

@@ -160,7 +160,7 @@ export function Conversation({ p }: { p: Product }) {
  const script = useMemo(() => guide?{intro:"Welcome, explorer! The valley is open for its first founders. Explore the world, meet the people behind these businesses, and discover something new.",choices:[
  {label:'How does this world work?',answer:'Take a path, find a sign and press E near a founder. Visiting a website marks it discovered.'},
  {label:'Where should I explore first?',answer:'Try the southwest path to Founder’s Village. The northeast bridge leads to SaaS City and the towers beyond.'},
- {label:'How do buildings grow?',answer:'The higher qualifying monthly recurring revenue or monthly active user tier determines the building. Website visits don’t count.'},
+ {label:'How do buildings grow?',answer:'Only recurring monthly revenue counts. Self-reported revenue can earn a Cottage. Higher tiers require verification.'},
  {label:'How can I list my own product?',answer:'Visit the striped booth beside the fountain or select List your building. You can leave metrics private.'}]}:scripted.script(p), [p,guide]);
   const [topic, choose] = useState(-1),
     [shown, reveal] = useState(0);
@@ -194,7 +194,7 @@ export function Conversation({ p }: { p: Product }) {
           <div className="grow">
             <strong>{p.founder}</strong>
             <small>
-              {guide?"Welcome Plaza guide":"Founder of "+p.name+" · "+p.status}
+              {guide?"Welcome Plaza guide":p.status==="Editorial pick"?"Valley guide · Editorial pick":"Founder of "+p.name+" · "+p.status}
             </small>
           </div>
           <button title="Close conversation" onClick={close}>
@@ -223,7 +223,7 @@ export function Conversation({ p }: { p: Product }) {
             </button>
           ))}
           {guide?<button className="primary" onClick={()=>set({panel:"World map",speaking:false})}>Show me the world map</button>:<button className="primary" onClick={visit}>
-            Visit your product <ArrowUpRight size={16} />
+            {p.status==="Editorial pick"?"Visit "+p.name:"Visit your product"} <ArrowUpRight size={16} />
           </button>}
           <button onClick={close}>Goodbye</button>
         </div>

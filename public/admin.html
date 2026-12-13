@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Admin · Venture Valley</title><link rel="stylesheet" href="/admin.css"><script defer src="/admin.js"></script></head>
+<body>
+<header><a href="/">Venture Valley</a><span>Admin</span><button id="logout" hidden>Sign out</button></header>
+<main>
+<form id="login" method="post"><div class="mark">VV</div><h1>Admin sign in</h1><p>Manage Venture Valley listings and payments.</p>
+<label for="key">Private admin key</label><input id="key" type="password" required autocomplete="off" spellcheck="false" placeholder="Enter your key">
+<button class="primary">Open dashboard →</button><small>Access ends on refresh or after 15 minutes of inactivity.</small></form>
+<p id="notice" role="status" hidden></p>
+<div id="workspace" hidden>
+<nav><button id="overview">Overview</button><button id="listings">Listings</button><button id="payments">Payments</button><button id="refresh">↻ Refresh</button></nav>
+<div class="row"><h1 id="title">Overview</h1><span id="mode"></span></div>
+<div id="summary"><div id="tiles"></div>
+<div class="grid"><article><div class="row"><h2>Traffic</h2><small>7 days · IST</small></div><div id="chart"></div>
+<small>Sessions start after a five-minute gap. Repeat visits count. A dash means no data.</small></article>
+<article><h2>Payment activity</h2><div id="money"></div><small>Paid orders exclude refunded orders. Figures are before processing fees.</small></article></div>
+<div class="row"><h2>Recent listings</h2><button id="all">View all →</button></div></div>
+<form id="filters" hidden><input type="search" id="query" aria-label="Search" maxlength="80" placeholder="Product name or reference"><select id="filter" aria-label="Status"></select><button class="primary">Search</button></form>
+<section id="results"></section>
+<div id="pages" hidden><button id="prev">← Previous</button><button id="next">Next →</button></div>
+</div></main>
+<dialog id="review"><div class="row"><h2>Listing details</h2><button id="close">Close</button></div><div id="details"></div><p id="problem" role="alert"></p><div id="actions"></div></dialog>
+</body></html>

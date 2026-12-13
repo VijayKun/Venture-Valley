@@ -1,5 +1,3 @@
-import Dashboard from './Dashboard'
-import ValleyLinks from './ValleyLinks'
 import {guide} from "./Plaza";import {api,goTo,travel,startStream} from "./stream";import {spawn} from "./data";import Submit from "./Submit";
 import { Conversation, Customize } from "./Conversation";
 import { startTalk } from "./data";
@@ -7,7 +5,7 @@ import { useEffect, useMemo, useState, useRef } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import {
-  Plus,LayoutDashboard,
+  Plus,
   Search,
   Volume2,
   VolumeX,
@@ -285,7 +283,7 @@ function Find() {
           ? b.date.localeCompare(a.date)
           : sort === "Most visited"
             ? b.visits - a.visits
-            : tier(b)-tier(a) || a.name.localeCompare(b.name),
+            : (b.status==="Editorial pick"?-1:tier(b))-(a.status==="Editorial pick"?-1:tier(a)) || a.name.localeCompare(b.name),
     );
   return (
     <>
@@ -443,7 +441,7 @@ function CheckoutReturn(){
 }
 function Activity(){
  const enabled=useWorld(s=>s.pendingMode)
- const [active,update]=useState<number|null>(null)
+ const [active,update]=useState<{active:number,visitors:number}|null>(null)
  useEffect(()=>{
  if(!enabled)return
  let alive=true,last=0
@@ -457,7 +455,7 @@ function Activity(){
  const browser=saved&&/^[a-f0-9-]{36}$/.test(saved)?saved:crypto.randomUUID()
  localStorage.setItem('vv-activity',browser)
  const data=await api('activity',{browser})
- if(alive)update(data.active)
+ if(alive)update(data)
  }catch{if(alive)update(null)}
  }
  void beat()
@@ -465,7 +463,10 @@ function Activity(){
  document.addEventListener('visibilitychange',beat)
  return()=>{alive=false;clearInterval(timer);document.removeEventListener('visibilitychange',beat)}
  },[enabled])
- return active==null?null:<span className="activity" title="Anonymous browsers active in the last five minutes"><i/>{active.toLocaleString()} {active===1?"visitor":"visitors"} online</span>
+ return active==null?null:<div className="activity" aria-label="Visitor counts" title="Online in the last 5 minutes · Distinct browsers since 14 December 2026">
+ <div><b><i/>{active.active.toLocaleString()}</b>Online now</div>
+ <div><b>{active.visitors?.toLocaleString()??'—'}</b>Total visitors</div>
+ </div>
 }
 function Time() {
   const [min, change] = useState(c.minutes),
@@ -493,7 +494,7 @@ function Time() {
   );
 }
 export default function Game() {
-  const { panel, products, zone, near, sound,place,owned,total,notice,pendingMode } = useWorld(),
+  const { panel, products, zone, near, sound,place,owned,total,notice } = useWorld(),
     p = products[near],
     count = Math.min(total,Object.keys(visits()).length);
   const [moving, move] = useState(false);useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>set({notice:""}),2400);return()=>clearTimeout(timer)},[notice]);
@@ -583,7 +584,6 @@ export default function Game() {
         </div>
       </header>
       <nav>
-        {pendingMode&&<button title="Founder dashboard" aria-label="Founder dashboard" onClick={()=>set({panel:'Founder dashboard'})}><LayoutDashboard/><span>Dashboard</span></button>}
         <button
           title={sound ? "Mute" : "Enable sound"}
           onClick={() => set({ sound: !sound })}
@@ -603,7 +603,6 @@ export default function Game() {
         </button>
       </nav>
       <WorldMap /><Activity/><CheckoutReturn/>
-      {!panel&&<ValleyLinks />}
       <div
         className="stick"
         onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
@@ -650,7 +649,7 @@ export default function Game() {
           </small>
           <p>{p.description}</p>
           <small>
-            Meet {p.founder} · {p.category}
+            {p.status==="Editorial pick"?"Valley guide · ":"Meet "}{p.founder} · {p.category}
           </small>
           <small>
             {p.mrr != null
@@ -691,7 +690,7 @@ export default function Game() {
                 <X />
               </button>
             </div>
-            {panel==="Founder dashboard"?<Dashboard/>:panel==="Leaderboard"?<Leaderboard/>:panel === "Search" ? (
+            {panel==="Leaderboard"?<Leaderboard/>:panel === "Search" ? (
               <Find />
             ) : panel === "World map" ? (
               <WorldMap big />

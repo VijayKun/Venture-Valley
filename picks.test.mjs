@@ -1,0 +1,29 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+const url=process.argv[2]||'http://127.0.0.1:8795'
+const browser=await chromium.launch({channel:'chrome'})
+try{
+ const p=await browser.newPage()
+ p.setDefaultTimeout(14000)
+ p.on('pageerror',e=>console.log(e.message))
+ for(const [slug,site] of [['excalidraw','https://excalidraw.com/'],['squoosh','https://squoosh.app/'],['photopea','https://www.photopea.com/']]){
+  const id='pick-'+slug
+  const item=await (await p.request.get(url+'/api/world?id='+id)).json()
+  assert.equal(item.url,site)
+  assert.equal(item.status,'Editorial pick')
+  assert.equal(item.mrr,undefined)
+  assert.equal(item.users,undefined)
+  await p.goto(url+'/?product='+id)
+  await p.waitForSelector('aside')
+  await p.waitForTimeout(900)
+  assert.ok((await p.locator('aside').innerText()).includes(item.name))
+  await p.screenshot({path:'test-results/'+slug+'.jpg'})
+  await p.keyboard.press('e')
+  await p.getByText('Valley guide · Editorial pick',{exact:true}).waitFor()
+  await p.context().route(site,route=>route.fulfill({body:'Destination checked'}))
+  const [popup]=await Promise.all([p.waitForEvent('popup'),p.getByText('Visit '+item.name,{exact:true}).click()])
+  await popup.waitForURL(site)
+  await popup.close()
+  console.log('Verified travel, guide and destination',slug)
+ }
+}finally{await browser.close()}

@@ -69,8 +69,6 @@ assert.deepEqual(await ranking(),[])
 sqlite.prepare("UPDATE product_metrics SET verification_source='stripe' WHERE product_id=?").run(id)
 assert.deepEqual(await ranking(),[{id,name:p.name,mrr:1050000}])
 sqlite.prepare("UPDATE product_metrics SET verification_status='Self-reported',verification_source='manual' WHERE product_id=?").run(id)
-assert.equal((await post('dashboard'))[1].items[0].id,id)
-assert.deepEqual((await post('dashboard',{},''))[1].items,[])
 assert.equal((await post('backup',{},''))[0],403)
 const oldCookie=cookie
 const oldBackup=(await post('backup'))[1].code
@@ -78,14 +76,38 @@ const backup=(await post('backup'))[1].code
 assert.equal((await post('restore',{code:oldBackup},''))[0],403)
 assert.equal((await post('restore',{code:backup},''))[0],200)
 assert.equal((await post('restore',{code:backup},''))[0],403)
-assert.deepEqual((await post('dashboard',{},oldCookie))[1].items,[])
 assert.equal((await post('retrieve',{id},oldCookie))[0],403)
-assert.equal((await post('dashboard'))[1].items[0].payment,'paid')
 assert.equal((await post('retrieve',{id}))[0],200)
 const expired=(await post('backup'))[1].code
 sqlite.exec('UPDATE users SET recovery_until=1')
 assert.equal((await post('restore',{code:expired},''))[0],403)
 console.log('Dashboard isolation, recovery replacement, replay, expiration and old session revocation passed')
+const adminKey=randomUUID()
+async function admin(action,args={},key=adminKey){
+ const r=await worker.fetch(new Request(endpoint,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','Content-Length':'1024',Authorization:'Bearer '+key},body:JSON.stringify({action,...args})}),{DB:db,VV_ADMIN_KEY:adminKey})
+ return [r.status,await r.json()]
+}
+for(const action of ['adminList','adminPayments','review','hide','unhide','upgrade','decline'])assert.equal((await admin(action,{id},'bad'))[0],403)
+const browser=randomUUID()
+assert.equal((await post('activity',{browser}))[1].visitors,1)
+assert.equal((await post('activity',{browser}))[1].visitors,1)
+const overview=(await admin('adminList'))[1]
+assert.equal(overview.stats.active,1)
+assert.equal(overview.traffic[0].sessions,1)
+assert.equal(overview.stats.gross,1900)
+assert.equal(overview.stats.visitors,1)
+sqlite.exec('DELETE FROM browser_activity')
+assert.equal((await post('activity',{browser}))[1].visitors,1)
+assert.equal((await post('activity',{browser:randomUUID()}))[1].visitors,2)
+assert.equal(overview.items[0].id,id)
+assert.equal((await admin('adminPayments',{query:id}))[1].items[0].payment,'paid')
+assert.equal((await admin('hide',{id}))[0],200)
+assert.equal((await admin('unhide',{id}))[0],200)
+assert.equal((await post('update',{product:{...p,description:'Proposal'}}))[0],202)
+const info=(await admin('review',{id}))[1]
+assert.equal((await admin('decline',{id,version:'wrong'}))[0],409)
+assert.equal((await admin('decline',{id,version:info.version}))[0],200)
+console.log('Admin authorization, session deduplication, payment lookup, hide, restore and versioned changes passed')
 const add=async()=>{
  const p={...sample(),mrr:1}
  sqlite.exec('DELETE FROM submission_limits')

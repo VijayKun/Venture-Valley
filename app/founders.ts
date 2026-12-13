@@ -65,6 +65,14 @@ export interface DialogueProvider {
 }
 export const scripted: DialogueProvider = {
   script(p) {
+    if(p.status==='Editorial pick')return {
+      intro:"Hi! I’m "+p.founder+", a Valley guide. This is "+p.name+", one of our editorial picks. "+p.description,
+      choices:[
+        {label:"How does it work?",answer:p.explanation||p.description},
+        {label:"Why is it here?",answer:"We picked this tool to show you around the valley. This placement isn’t sponsored. The building style doesn’t represent revenue."},
+        {label:"Are you the founder?",answer:"I’m a fictional guide. I don’t represent "+p.name+" or its creators."}
+      ]
+    }
     const sample =
       p.status === "Demo" ? stories[categories.indexOf(p.category)] : undefined;
     const revenue =

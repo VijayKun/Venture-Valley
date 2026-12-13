@@ -52,7 +52,7 @@ export type Product = Persona & {favicon?:string;id?:string;chunk?:string;plotId
   users?: number;
   logo?: string;
   social?: string;
-  status: "Demo" | "Self-reported" | "Verified" | "Undisclosed";
+  status: "Editorial pick" | "Demo" | "Self-reported" | "Verified" | "Undisclosed";
   slot: number;
   visits: number;
 };
@@ -307,7 +307,7 @@ export const spawn=[0,10.4,0];export const control = { minutes:490,intro:0,
 };
 export function visits(){
  try{const stored=JSON.parse(localStorage.getItem('valley-visits')||'{}')
- return Object.fromEntries(Object.entries(stored).filter(([k,v])=>/^[a-f0-9-]{36}$/.test(k)&&Number.isSafeInteger(v))) as Record<string,number>}catch{return {}}
+ return Object.fromEntries(Object.entries(stored).filter(([k,v])=>/^(?:[a-f0-9-]{36}|pick-[a-z]+)$/.test(k)&&Number.isSafeInteger(v))) as Record<string,number>}catch{return {}}
 }
 export function save(products: Product[]) {
   localStorage.setItem("valley-visits",JSON.stringify({...visits(),...Object.fromEntries(products.filter(p=>p.visits).map(p=>[p.id,p.visits]))}));
