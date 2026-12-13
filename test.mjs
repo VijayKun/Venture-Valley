@@ -1,0 +1,161 @@
+﻿import { chromium } from "playwright";
+const browser = await chromium.launch({
+  channel: "chrome",
+  args: ["--enable-unsafe-swiftshader"],
+});
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1000, height: 625 },
+  });
+  page.on("pageerror", (e) => console.log("error", e.message.slice(0, 300)));
+  page.on("console", (m) => {
+    if (["error", "warning"].includes(m.type()))
+      console.log(m.text().slice(0, 140));
+  });
+  await page.goto("http://127.0.0.1:3101/", { timeout: 100000 });
+  await page.waitForSelector(".scene canvas", {
+    state: "attached",
+    timeout: 45000,
+  });
+  await page.waitForTimeout(2700);
+  await page.screenshot({ path: "test-results/view.jpg" });
+  await page.getByTitle("Enable sound").click();
+  await page.keyboard.press("m");
+  await page.screenshot({ path: "test-results/map.jpg" });
+  await page.getByText("Nightfall").click();
+  await page.keyboard.press("m");
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: "test-results/night.jpg" });
+  await page.keyboard.press("m");
+  await page.getByText("Daylight").click();
+  await page.keyboard.press("m");
+  await page.mouse.move(500, 495);
+  await page.mouse.down();
+  await page.mouse.move(500, 220, { steps: 5 });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: "test-results/sky.jpg" });
+  await page.mouse.move(500, 495, { steps: 5 });
+  await page.mouse.up();
+  await page.keyboard.down("w");
+  await page.waitForTimeout(1200);
+  await page.keyboard.up("w");
+  await page.getByTitle("Search").click();
+  await page.locator("input").fill("Bloomly");
+  await page.locator(".row").first().click();
+  await page.waitForSelector("aside");
+  console.log(await page.locator("aside").innerText());
+  await page.screenshot({ path: "test-results/door.jpg" });
+  await page.keyboard.press("e");
+  await page.waitForSelector(".dialogue");
+  await page.waitForTimeout(680);
+  await page.screenshot({ path: "test-results/conversation.jpg" });
+  await page.getByText("How is your startup doing?").click();
+  await page.locator(".speech").click();
+  console.log(await page.locator(".speech").innerText());
+  await page.getByText("Visit your product").click();
+  await page.waitForTimeout(700);
+  for (const popup of page.context().pages())
+    if (popup !== page) {
+      console.log("Visited", popup.url());
+      await popup.close();
+    }
+  await page.bringToFront();
+  console.log(await page.locator(".meta").innerText());
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.getByTitle("List your building").click();
+  for (const [name, value] of Object.entries({
+    name: "Local Test",
+    url: "https://example.org",
+    founder: "Test",
+    description: "Local sample",
+  }))
+    await page.locator("[name=" + name + "]").fill(value);
+  await page.getByText("Customize your founder").click();
+  await page
+    .locator("textarea")
+    .first()
+    .fill("Welcome to my custom workspace!");
+  await page.locator("details select").first().selectOption("Suit");
+  await page.getByText("Walk", { exact: true }).click();
+  await page
+    .locator(".portrait")
+    .first()
+    .evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const png = await page.locator(".portrait").first().screenshot();
+  await page
+    .locator("details input[type=file]")
+    .setInputFiles({ name: "avatar.png", mimeType: "image/png", buffer: png });
+  if (await page.getByText("Apply crop").isEnabled())
+    throw Error("Consent bypass");
+  await page.locator(".consent input").check();
+  await page.getByText("Apply crop").click();
+  await page.getByText("Wave", { exact: true }).click();
+  await page.locator(".avatarStage").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "test-results/avatar.jpg" });
+  await page.getByText("Review listing").click();
+  await page.getByText("Save locally & visit").click();
+  await page
+    .locator("aside")
+    .getByText("Local Test", { exact: true })
+    .first()
+    .waitFor({ timeout: 8000 });
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: "test-results/mobile.jpg" });
+  console.log("submission OK");
+  await page.keyboard.press("e");
+  await page.locator(".speech").click();
+  console.log(await page.locator(".speech").innerText());
+  await page.getByText("How is your startup doing?").click();
+  await page.locator(".speech").click();
+  console.log(await page.locator(".speech").innerText());
+  await page.getByText("Goodbye").click();
+  await page.getByText("Edit product").click();
+  await page.getByText("Customize your founder").click();
+  await page.getByText("Remove photo").click();
+  if (await page.locator("img.portrait").count()) throw Error("Removal failed");
+  await page
+    .locator("details input[type=file]")
+    .setInputFiles({
+      name: "replacement.png",
+      mimeType: "image/png",
+      buffer: png,
+    });
+  await page.locator(".consent input").check();
+  await page.getByText("Apply crop").click();
+  await page.getByText("Customize your founder").click();
+  await page.locator('input[type="number"]').last().fill("110000");
+  await page.getByText("Review listing").click();
+  await page.getByText("Save locally & visit").click();
+  await page.waitForSelector("aside");
+  await page.keyboard.down("w");
+  await page.waitForTimeout(2200);
+  await page.keyboard.up("w");
+  await page.waitForTimeout(400);
+  if (!(await page.locator("aside").isVisible()))
+    throw Error("Player crossed entrance");
+  await page.reload();
+  await page.waitForSelector("aside");
+  await page.keyboard.press("e");
+  await page.waitForSelector("img.portrait");
+  await page.getByText("Goodbye").click();
+  console.log("Saved photo restored");
+  await page.keyboard.press("m");
+  await page.locator("section button").nth(0).click();
+  await page.waitForTimeout(1200);
+  console.log(await page.locator("header").innerText());
+  await page.setViewportSize({ width: 1000, height: 625 });
+  await page.keyboard.press("m");
+  await page.getByText("Nightfall").click();
+  await page.locator("section button").nth(3).click();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: "test-results/city.jpg" });
+  await page.mouse.move(500, 450);
+  await page.mouse.down();
+  await page.mouse.move(500, 270, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "test-results/towers.jpg" });
+} finally {
+  await browser.close();
+}
