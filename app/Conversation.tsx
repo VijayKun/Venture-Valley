@@ -157,9 +157,9 @@ export function Customize({
 }
 export function Conversation({ p }: { p: Product }) {
   const guide=p.id==='guide'
- const script = useMemo(() => guide?{intro:"Hi, I’m your Venture Guide! Open Featured tools to visit a product, or follow a path from the fountain to explore on foot.",choices:[
+ const script = useMemo(() => guide?{intro:"Hi, I’m your Venture Guide! Open Search to visit a product, or follow a path from the fountain to explore on foot.",choices:[
  {label:'How does this world work?',answer:'Take a path, find a sign and press E near a founder. Visiting a website marks it discovered.'},
- {label:'Where should I explore first?',answer:'Open the map and choose a featured tool. I’ll take you to the entrance, where you can meet its guide and visit the website.'},
+ {label:'Where should I explore first?',answer:'Choose a product in Search. I’ll take you to the entrance, where you can meet its guide and visit the website.'},
  {label:'How do buildings grow?',answer:'Only recurring monthly revenue counts. Self-reported revenue can earn a Cottage. Higher tiers require verification.'},
  {label:'How can I list my own product?',answer:'Visit the red-roofed booth beside the fountain or select List your building. You can leave metrics private.'}]}:scripted.script(p), [p,guide]);
   const [topic, choose] = useState(-1),
@@ -222,7 +222,7 @@ export function Conversation({ p }: { p: Product }) {
               {label}
             </button>
           ))}
-          {guide?<button className="primary" onClick={()=>set({panel:"World map",speaking:false})}>Open featured tools</button>:<button className="primary" onClick={visit}>
+          {guide?<button className="primary" onClick={()=>set({panel:"Search",speaking:false})}>Search products</button>:<button className="primary" onClick={visit}>
             {p.status==="Editorial pick"?"Visit "+p.name:"Visit your product"} <ArrowUpRight size={16} />
           </button>}
           <button onClick={close}>Goodbye</button>

@@ -54,7 +54,6 @@ function WorldMap({ big = false }) {
     const timer = setInterval(() => refresh(Date.now()), 110);
     return () => clearInterval(timer);
   }, []);
-  const picks=big?useWorld.getState().featured:[]
   const svg = (
     <svg
       viewBox={big ? "-69 -138 138 207" : [c.x - 21, c.z - 21, 42, 42].join(" ")}
@@ -172,11 +171,6 @@ function WorldMap({ big = false }) {
   return (
     <div className="flex gap-4">
       <div className="mapColumn">
-        {!!picks.length&&<div className="featuredTravel"><strong>Featured tools</strong>
-          <div>{picks.map(tool=><button key={tool.id} onClick={()=>goTo(tool)} title={'Travel to '+tool.name}>
-            <Badge p={tool}/>{tool.name}<small>{districts[region(tool)]}</small>
-          </button>)}</div>
-        </div>}
         <div className="atlas">{svg}</div>
         <div className="grid grid-cols-2 gap-1 mt-3">
           {styles.map((name, i) => (

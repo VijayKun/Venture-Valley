@@ -6,7 +6,7 @@ export async function api(action:string,body:object){
  return data
 }
 const cache=new Map<string,Product[]>()
-let version='',last='',sequence=0,initialized=false
+let version='',last='',sequence=0,initialized=false,retryAt=0
 export function neighbors(x:number,z:number,extent:number[],retained:string[]=[]){
  const keys:string[]=[]
  for(let d=0;d<5;d++){
@@ -21,25 +21,36 @@ export function neighbors(x:number,z:number,extent:number[],retained:string[]=[]
 async function load(x:number,z:number,force=false){
  const stateNow=useWorld.getState()
  const keys=neighbors(x,z,stateNow.extent,stateNow.loaded)
+ if(!force&&keys.join()===last&&retryAt&&Date.now()>=retryAt)last=''
  if(!keys.length||(keys.join()===last&&(!force||stateNow.loaded.join()===last)))return
  const current=++sequence
  last=keys.join()
  try{
- const lists=await Promise.all(keys.map(async key=>{
+ const lists=await Promise.allSettled(keys.map(async key=>{
+ // The bootstrap already has every building in a featured-only world.
+ if(initialized&&stateNow.featured.length&&stateNow.total===stateNow.featured.length)
+  return stateNow.featured.filter(p=>p.chunk===key)
  if(cache.has(key))return cache.get(key)!
  const url=useWorld.getState().staticMode?'/world/'+key+'.json':'/api/world?chunk='+key+'&v='+version
- const r=await fetch(url)
+ const r=await fetch(url,{signal:AbortSignal.timeout(8000)})
  if(!r.ok)throw Error('Could not load neighborhood '+key)
  const doc=await r.json()
+ if(!Array.isArray(doc.products))throw Error('Invalid neighborhood')
  if(current===sequence)cache.set(key,doc.products)
  return doc.products as Product[]
  }))
  if(current!==sequence)return
  for(const key of cache.keys())if(!keys.includes(key))cache.delete(key)
  const state=useWorld.getState(),visits=savedVisits()
- const products=lists.flat().map(p=>({...p,visits:visits[p.id!]||0}))
+ const products=lists.flatMap((result,i)=>{
+  if(result.status==='fulfilled')return result.value
+  // Keep known listings on screen if this chunk is temporarily unreachable.
+  const known=[...state.featured,...state.products].filter(p=>p.chunk===keys[i])
+  return Array.from(new Map(known.map(p=>[p.id,p])).values())
+ }).map(p=>({...p,visits:visits[p.id!]||0}))
  const remap=(i:number)=>products.findIndex(p=>p.id===state.products[i]?.id)
  set({loaded:keys,products,near:remap(state.near),target:remap(state.target)})
+ retryAt=lists.some(r=>r.status==="rejected")?Date.now()+15000:0
  }catch(e){if(current===sequence)last='';throw e}
 }
 export async function refresh(affected?:string[]){
@@ -63,7 +74,7 @@ async function navigate(label:string,resolve:()=>Promise<void>){
  set({travelling:label,notice:''})
  try{
   await resolve()
-  history.replaceState(null,'','/')
+  if(location.search)try{history.replaceState(null,'','/')}catch{/* Travel works in embedded browsers too. */}
  }catch{
   set({notice:'Could not reach '+label+'. Please try again.'})
  }finally{set({travelling:''})}
@@ -77,24 +88,21 @@ export function travel(x:number,z:number,yaw=0){
 }
 export function goTo(p:Product){
  return navigate(p.name,async()=>{
-  const index=()=>useWorld.getState().products.findIndex(q=>q.id===p.id)
-  // A loaded door is already available. Avoid a network round trip or scene rebuild.
-  if(index()<0){
-   const {x,z}=plot(p)
-   await load(x,z,true)
-   if(index()<0){
-    await refresh()
-    const r=await fetch('/api/world?id='+encodeURIComponent(p.id!),{cache:'no-store'})
-    if(!r.ok)throw Error('Listing unavailable')
-    const current=await r.json()
-    if(current.chunk)cache.delete(current.chunk)
-    const door=plot(current)
-    await load(door.x,door.z,true)
-   }
-  }
-  const i=index()
-  if(i<0)throw Error('Missing building')
-  locate(i)
+  const state=useWorld.getState()
+  const index=state.products.findIndex(q=>q.id===p.id)
+  if(index>=0){locate(index);return}
+  // Public search rows carry the full plot, branding and NPC. Place the door
+  // immediately, then let the stream fill in neighboring buildings after warp.
+  if(!p.id||!p.chunk||!Number.isInteger(p.slot))throw Error('Missing plot')
+  const {x,z}=plot(p)
+  const loaded=neighbors(x,z,state.extent)
+  if(!loaded.includes(p.chunk))loaded.push(p.chunk)
+  const known=[...state.featured,...state.products].filter(q=>q.chunk&&loaded.includes(q.chunk))
+  const rows=new Map(known.map(q=>[q.id,q]))
+  rows.set(p.id,{...p,visits:savedVisits()[p.id]||0})
+  const products=Array.from(rows.values())
+  set({products,loaded,near:-1,target:-1})
+  locate(products.findIndex(q=>q.id===p.id))
  })
 }
 export function startStream(){
