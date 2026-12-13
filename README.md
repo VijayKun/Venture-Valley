@@ -2,7 +2,7 @@
 
 [Enter Welcome Plaza](https://rogor.fun) in a single-player 3D SaaS directory. Move with WASD or arrows, sprint with Shift and jump with Space. Drag to look around, scroll to zoom and press M for the map, quality and time controls. On mobile use the joystick. Press E near the guide or a founder to talk.
 
-The live directory starts empty. Choose List your building to preview an architecture and customize your founder. Text submissions are stored privately in D1 until payment is confirmed. See [checkout setup](PAYMENTS.md) and the [tier guide](docs/tiers.jpg). Reopen the form on the same browser and hostname to edit. Logos and photo avatars currently use local drafts. No checkout is live. The visitor card estimates active browsers in the last five minutes without sharing player positions.
+The live directory starts empty. Choose List your building to preview an architecture and customize your founder. Text submissions are stored privately in D1 until payment is confirmed. See [checkout setup](PAYMENTS.md) and the [tier guide](docs/tiers.jpg). Open Founder dashboard on the same browser and hostname to edit or create a private one-use recovery code. Save the code before clearing browser data. See [dashboard instructions](FOUNDER.md). Logos and photo avatars currently use local drafts. No checkout is live. The visitor card estimates active browsers in the last five minutes without sharing player positions.
 
 ## Development
 

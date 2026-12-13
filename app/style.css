@@ -700,3 +700,34 @@ button:disabled {
 .revenueBoard a{display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid #dedccc}
 .revenueBoard a:hover{background:#f4edd5}.revenueBoard a span{overflow-wrap:anywhere;text-align:left}
 .revenueBoard strong{margin-left:auto}.revenueBoard .primary{margin:14px auto 0}
+
+.founderDesk{padding:22px;color:#254a3b;font-size:14px}
+.deskHead,.deskLine,.deskActions,.backup summary{display:flex;align-items:center;gap:9px}
+.deskHead>div,.deskLine>div:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+.deskHead small{font-size:10px;letter-spacing:1.4px}
+.founderDesk h3{font:bold 23px Georgia}.founderDesk h4{font:bold 19px Georgia}
+.founderDesk button,.deskActions a{padding:10px 12px;border-radius:12px;font-size:13px}
+.founderDesk p{line-height:1.5;margin:10px 0}
+.deskNote,.emptyDesk{background:#eaf0df;border-radius:15px;padding:12px 16px}
+.emptyDesk{text-align:center;background:#f4efdf;padding:24px}
+.emptyDesk svg{margin:0 auto 12px}
+.deskCard{background:#fffef8;border:1px solid #e2dec9;border-radius:18px;margin:14px 0;padding:16px}
+.deskIcon{display:grid;place-items:center;color:white;background:#327358;border-radius:13px;width:42px;height:42px;font:bold 22px Georgia}
+.deskLine>span{border-radius:20px;padding:5px 10px;font-size:12px;background:#eef1d8}
+.deskCard dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:12px 0;gap:8px;border-block:1px solid #ece8da;margin:14px 0}
+.deskCard dd{overflow-wrap:anywhere;font-weight:650}
+.deskCard dt,.deskCard details,.deskCard p{font-size:12px;color:#636653}
+.founderDesk summary{cursor:pointer;font-weight:600}
+.deskActions{margin-top:12px;flex-wrap:wrap}
+.deskActions a{display:flex;align-items:center;color:#1f6742;text-decoration:underline}
+.backup{border:1px solid #dadbc4;border-radius:15px;padding:14px;margin:15px 0}
+.backup summary:after{content:'+';margin-left:auto}.backup[open] summary:after{content:'−'}
+.founderDesk code{display:block;background:#f2eedf;border-radius:9px;padding:10px;overflow-wrap:anywhere;user-select:all;margin:7px 0}
+.backup input{width:100%;padding:11px;border:1px solid #b3bba1;border-radius:11px;margin:6px 0}
+.backup button{display:inline-flex}.founderDesk [role=alert]{color:#973422}
+.listingPanel{scroll-padding-bottom:142px}
+@media(max-width:560px){.founderDesk{padding:14px}.deskHead small{display:none}.deskHead h3{font-size:19px}.founderDesk button{padding:9px}.deskCard{padding:12px}.deskCard dd{font-size:12px}.listingLinks{gap:0 10px}.listingLinks a{min-height:28px}.valleyLinks a{padding-inline:4px}}
+@media(max-width:410px){nav button[title="Founder dashboard"]{position:fixed;top:68px;right:10px}.listingLinks{display:grid;grid-template-columns:1fr 1fr;justify-items:center}.valleyLinks{max-width:55vw;flex-wrap:wrap;justify-content:center}.valleyLinks a{font-size:10px}.mini{bottom:calc(76px + env(safe-area-inset-bottom))}}
+
+@media(max-width:365px){nav button[title="Founder dashboard"]{position:static}}
+@media(min-width:761px) and (max-width:960px){nav button[title="Founder dashboard"] span{display:none}}

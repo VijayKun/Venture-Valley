@@ -1,3 +1,4 @@
+import Dashboard from './Dashboard'
 import ValleyLinks from './ValleyLinks'
 import {guide} from "./Plaza";import {api,goTo,travel,startStream} from "./stream";import {spawn} from "./data";import Submit from "./Submit";
 import { Conversation, Customize } from "./Conversation";
@@ -6,7 +7,7 @@ import { useEffect, useMemo, useState, useRef } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import {
-  Plus,
+  Plus,LayoutDashboard,
   Search,
   Volume2,
   VolumeX,
@@ -492,7 +493,7 @@ function Time() {
   );
 }
 export default function Game() {
-  const { panel, products, zone, near, sound,place,owned,total,notice } = useWorld(),
+  const { panel, products, zone, near, sound,place,owned,total,notice,pendingMode } = useWorld(),
     p = products[near],
     count = Math.min(total,Object.keys(visits()).length);
   const [moving, move] = useState(false);useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>set({notice:""}),2400);return()=>clearTimeout(timer)},[notice]);
@@ -582,6 +583,7 @@ export default function Game() {
         </div>
       </header>
       <nav>
+        {pendingMode&&<button title="Founder dashboard" aria-label="Founder dashboard" onClick={()=>set({panel:'Founder dashboard'})}><LayoutDashboard/><span>Dashboard</span></button>}
         <button
           title={sound ? "Mute" : "Enable sound"}
           onClick={() => set({ sound: !sound })}
@@ -689,7 +691,7 @@ export default function Game() {
                 <X />
               </button>
             </div>
-            {panel==="Leaderboard"?<Leaderboard/>:panel === "Search" ? (
+            {panel==="Founder dashboard"?<Dashboard/>:panel==="Leaderboard"?<Leaderboard/>:panel === "Search" ? (
               <Find />
             ) : panel === "World map" ? (
               <WorldMap big />

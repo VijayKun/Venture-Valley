@@ -161,8 +161,42 @@ async function write(request,env){
  return privateResponse(count.results[0])
  }
  const cookieName=request.url.startsWith('https:')?'__Host-vv_session':'vv_session'
- const token=request.headers.get('cookie')?.match(new RegExp('(?:^|; *)'+cookieName+'=([a-f0-9]{64})(?:;|$)'))?.[1]||crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','')
- const owner=await hash(token)
+ let token=request.headers.get('cookie')?.match(new RegExp('(?:^|; *)'+cookieName+'=([a-f0-9]{64})(?:;|$)'))?.[1]||crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','')
+ const sessionHeaders=()=> ({'Set-Cookie':(request.url.startsWith('https:')?'__Host-vv_session=':'vv_session=')+token+'; HttpOnly; SameSite=Strict; Max-Age=31536000; Path=/'+(request.url.startsWith('https:')?'; Secure':'')})
+ const randomToken=()=>crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','')
+ const digest=await hash(token)
+ const account=await one(db,'SELECT id,session_hash,recovery_until FROM users WHERE session_hash=? OR id=?',digest,digest)
+ const stale=account?.session_hash&&account.session_hash!==digest
+ if(stale)token=randomToken()
+ const owner=stale?await hash(token):account?.id||digest
+ const nowSeconds=Math.floor(Date.now()/1000)
+ if(action==='restore'){
+  check(!account||stale,409,'Use a browser without existing founder listings.')
+  check(typeof data.code==='string'&&/^[a-f0-9]{64}$/.test(data.code),400,'Enter the complete 64-character recovery code.')
+  token=randomToken()
+  const restored=await one(db,"UPDATE users SET session_hash=?,recovery_hash=NULL,recovery_until=NULL WHERE recovery_hash=? AND recovery_until>? AND role='founder' RETURNING id",await hash(token),await hash('backup:'+data.code),nowSeconds)
+  check(restored,403,'This code is invalid, expired or already used.')
+  return privateResponse({restored:true},200,sessionHeaders())
+ }
+ if(action==='backup'){
+  const code=randomToken(),expires=nowSeconds+90*86400
+  const changed=await one(db,"UPDATE users SET recovery_hash=?,recovery_until=? WHERE id=? AND coalesce(session_hash,id)=? AND role='founder' RETURNING id",await hash('backup:'+code),expires,owner,digest)
+  check(changed,403,'Save a listing before creating a recovery code.')
+  return privateResponse({code,expires})
+ }
+ if(action==='dashboard'){
+  const offset=data.offset??0
+  check(Number.isSafeInteger(offset)&&offset>=0&&offset<=100000,400,'Invalid page')
+  const list=await rows(db,`SELECT p.id,p.name,p.website_url url,p.category,p.status,p.updated_at updated,
+   m.monthly_recurring_revenue mrr,m.monthly_active_users users,b.building_tier_id tier,
+   pay.payment_status payment,pay.provider_payment_id reference,
+   EXISTS(SELECT 1 FROM proposals WHERE product_id=p.id) proposed
+   FROM founders f JOIN products p ON p.founder_id=f.id JOIN product_metrics m ON m.product_id=p.id
+   LEFT JOIN product_buildings b ON b.product_id=p.id
+   LEFT JOIN payments pay ON pay.id=(SELECT id FROM payments WHERE product_id=p.id ORDER BY created_at DESC,rowid DESC LIMIT 1)
+   WHERE f.user_id=? ORDER BY p.updated_at DESC,p.id LIMIT 11 OFFSET ?`,owner,offset)
+  return privateResponse({items:list.slice(0,10),more:list.length>10,recoveryUntil:stale?null:account?.recovery_until??null})
+ }
  if(['approve','upgrade','hide','review'].includes(action)){
  check(env.ADMIN_TOKEN?.length>=32&&request.headers.get('Authorization')==='Bearer '+env.ADMIN_TOKEN,403,'Admin access required')
  check(validID(id),400,'Invalid id')
@@ -208,7 +242,7 @@ async function write(request,env){
  if(old?.state==='published'){
  await statement(db,'INSERT INTO proposals(product_id,details) VALUES(?,?) ON CONFLICT(product_id) DO UPDATE SET details=excluded.details,created_at=CURRENT_TIMESTAMP',p.id,json(p)).run()
  }else await db.batch(changes(db,p,owner,old))
- return privateResponse({id:p.id,state:'pending',eligible:t},202,{'Set-Cookie':(request.url.startsWith('https:')?'__Host-vv_session=':'vv_session=')+token+'; HttpOnly; SameSite=Strict; Max-Age=31536000; Path=/'+(request.url.startsWith('https:')?'; Secure':'')})
+ return privateResponse({id:p.id,state:'pending',eligible:t},202,sessionHeaders())
 }
 export default {
  async fetch(request,env,ctx){

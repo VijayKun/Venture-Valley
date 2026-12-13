@@ -69,6 +69,23 @@ assert.deepEqual(await ranking(),[])
 sqlite.prepare("UPDATE product_metrics SET verification_source='stripe' WHERE product_id=?").run(id)
 assert.deepEqual(await ranking(),[{id,name:p.name,mrr:1050000}])
 sqlite.prepare("UPDATE product_metrics SET verification_status='Self-reported',verification_source='manual' WHERE product_id=?").run(id)
+assert.equal((await post('dashboard'))[1].items[0].id,id)
+assert.deepEqual((await post('dashboard',{},''))[1].items,[])
+assert.equal((await post('backup',{},''))[0],403)
+const oldCookie=cookie
+const oldBackup=(await post('backup'))[1].code
+const backup=(await post('backup'))[1].code
+assert.equal((await post('restore',{code:oldBackup},''))[0],403)
+assert.equal((await post('restore',{code:backup},''))[0],200)
+assert.equal((await post('restore',{code:backup},''))[0],403)
+assert.deepEqual((await post('dashboard',{},oldCookie))[1].items,[])
+assert.equal((await post('retrieve',{id},oldCookie))[0],403)
+assert.equal((await post('dashboard'))[1].items[0].payment,'paid')
+assert.equal((await post('retrieve',{id}))[0],200)
+const expired=(await post('backup'))[1].code
+sqlite.exec('UPDATE users SET recovery_until=1')
+assert.equal((await post('restore',{code:expired},''))[0],403)
+console.log('Dashboard isolation, recovery replacement, replay, expiration and old session revocation passed')
 const add=async()=>{
  const p={...sample(),mrr:1}
  sqlite.exec('DELETE FROM submission_limits')
