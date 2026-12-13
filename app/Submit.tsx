@@ -1,3 +1,4 @@
+import ValleyLinks from './ValleyLinks'
 import {useState,useRef,useEffect} from 'react'
 import {Check,ArrowRight,Store,ChartNoAxesCombined,UserRound,Building2,ClipboardCheck} from 'lucide-react'
 import {Canvas} from '@react-three/fiber'
@@ -7,8 +8,8 @@ import {Sign,Badge} from './Scene'
 import Founder from './Founder'
 import {Property} from './Property'
 import {api,refresh,goTo} from './stream'
-import {Product,limits,userLimits,region,tier,styles,variant,districts,categories,useWorld,set,kind} from './data'
-import {assetFor,templates} from './registry'
+import {Product,limits,region,styles,variant,districts,categories,useWorld,set,kind} from './data'
+import {assetFor,templates,classify,metricsFor,manualTierCap} from './registry'
 function ListingPostcard({enabled}:{enabled:boolean}){
  return <div className="postcard">
  <div><strong>$19 <span>one-time listing</span></strong>
@@ -43,7 +44,7 @@ export default function Submit(){
  const [original]=useState(()=>panel==='Edit product'?products[near]:undefined)
  const [p,update]=useState<Product>(()=>({...{name:'',description:'',category:categories[0],founder:'',url:'',id:crypto.randomUUID(),date:new Date().toISOString().slice(0,10),visits:0,slot:0,status:'Undisclosed' as const,primary:'#287860',secondary:'#efb47c'},...original,assigned:undefined,location:undefined}))
  const patch=(v:Partial<Product>)=>update(prev=>({...prev,...v}))
- const [step,next]=useState(0),[loading,busy]=useState(false),[error,msg]=useState(''),[rules,configure]=useState({usd:limits,mau:userLimits})
+ const [step,next]=useState(0),[loading,busy]=useState(false),[error,msg]=useState(''),[rules,configure]=useState({usd:limits})
  const hasImages=!!(p.face||p.logo)
  const draftOnly=readOnly||(pendingMode&&hasImages&&!omitImages)
  async function pay(id:string){
@@ -51,8 +52,10 @@ export default function Submit(){
  location.assign(r.checkout)
  }
  const last=useRef('')
- const t=tier(p),info=assetFor(p),d=region(p),v=variant(p)
- const preview={...p,variant:v,slot:v,status:p.mrr==null&&p.users==null?'Undisclosed':'Self-reported'} as Product
+ const t=classify(metricsFor({...p,status:'Self-reported'}),rules.usd).eligible
+ const estimated={...p,assigned:t}
+ const info=assetFor(estimated),d=region(estimated),v=variant(estimated)
+ const preview={...estimated,variant:v,slot:v,status:p.mrr==null&&p.users==null?'Undisclosed':'Self-reported'} as Product
  function text(key:keyof Product,label:string,required=false,max=360,type='text'){
  return <label>{label}{required&&<span className="required"> *</span>}<input placeholder={({name:'Your product name',url:'https://yourproduct.com',description:'What does your product help people do?',founder:'Your public name',intro:'A friendly hello for visitors',pitch:'Explain your product in one sentence',social:'https://x.com/yourprofile'} as Record<string,string>)[key]} name={key} type={type} required={required} maxLength={max} value={String(p[key]??'')} onChange={e=>patch({[key]:e.target.value})} onBlur={()=>{if(key==='url'&&p.url!==last.current)void lookup()}}/></label>
  }
@@ -115,12 +118,12 @@ export default function Submit(){
  </>}
  {step===1&&<>
  <div className="estimate" aria-live="polite"><Building2/><div><strong>{styles[t]}</strong><small>{districts[d]} · Tier {t+1}</small></div></div>
- <p className="listingHint">The higher of USD monthly recurring revenue and monthly active users sets your tier. Leave both blank for a wooden hut. All numbers are optional and appear publicly as self-reported.</p>
+ <p className="listingHint">Start with a Wooden hut. A Cottage starts at $100 MRR. Only monthly recurring revenue affects your tier. House and above require verified revenue. Verification isn’t available yet. Shared figures are public and self-reported.</p>
  <details className="tierGuide"><summary>View all 9 building tiers</summary>
- <table><thead><tr><th>Building</th><th>MRR</th><th>or active users</th></tr></thead>
- <tbody>{styles.map((style,i)=><tr key={style} aria-current={i===t}><th scope="row">{style}</th><td>&#36;{rules.usd[i].toLocaleString('en-US')}</td><td>{rules.mau[i].toLocaleString('en-US')}</td></tr>)}</tbody></table>
- <small>Each row shows the minimum for either metric. Traffic, registrations and payment do not affect your tier.</small></details>
- {(['mrr','users','visitors','registered','growth'] as const).map((k,i)=><label key={k}>{['MRR in USD · exclude one-time payments','Monthly active product users','Monthly website visitors','Total registered users','Monthly revenue growth (%)'][i]}<input type="number" name={k} placeholder="Undisclosed" min={k==='growth'?-100:0} step={i===0||i===4?.01:1} value={p[k]??''} onChange={e=>patch({assigned:undefined,[k]:e.target.value===''?undefined:+e.target.value})}/></label>)}
+ <table><thead><tr><th>Building</th><th>MRR</th></tr></thead>
+ <tbody>{styles.map((style,i)=><tr key={style} aria-current={i===t}><th scope="row">{style}{i>manualTierCap&&<span aria-label="verification required"> *</span>}</th><td>&#36;{rules.usd[i].toLocaleString('en-US')}</td></tr>)}</tbody></table>
+ <small>* Requires verified MRR. Payment does not verify your numbers.</small></details>
+ {(['mrr','users','visitors','registered','growth'] as const).map((k,i)=><label key={k}>{['MRR in USD · exclude one-time payments','Monthly active users · display only','Monthly website visitors','Total registered users','Monthly revenue growth (%)'][i]}<input type="number" name={k} placeholder="Undisclosed" min={k==='growth'?-100:0} step={i===0||i===4?.01:1} value={p[k]??''} onChange={e=>patch({assigned:undefined,[k]:e.target.value===''?undefined:+e.target.value})}/></label>)}
 </>}
  {step===2&&<>{text('founder','Founder name',true,50)}{text('social','Social profile URL',false,360,'url')}{text('intro','Founder introduction')}{text('pitch','Product pitch')}<Customize p={p} update={patch}/></>}
  {step===3&&<>
@@ -132,11 +135,11 @@ export default function Submit(){
  </Canvas></div>
  <h2>{info.template}</h2><p>{districts[d]} · Tier {t+1} · {info.width} × {info.depth} m · {info.height} m tall</p>
  <div className="poses styles">{templates[d].map((name,i)=><button type="button" key={name} aria-pressed={v===i} onClick={()=>patch({variant:i})}>{name}</button>)}</div>
- <p>{t<8?'Next: '+styles[t+1]+' at $'+rules.usd[t+1].toLocaleString()+' MRR or '+rules.mau[t+1].toLocaleString()+' monthly active users.':'Highest tier reached.'}</p>
+ <p>{t>=manualTierCap?'Cottage is the highest tier available with self-reported numbers.':t<8?'Next: '+styles[t+1]+' at $'+rules.usd[t+1].toLocaleString()+' MRR.':'Highest tier reached.'}</p>
  <small>Drag to rotate · Scroll or pinch to zoom</small></>}
  {step===4&&<section className="review"><Badge p={p}/><strong>{p.name}</strong><p>{p.description}</p><p>{p.founder} · {p.category}</p><small>{p.url}</small><p>{kind(preview)} · {districts[d]}</p><p>{p.mrr==null?'MRR undisclosed':'USD '+p.mrr+' MRR'} · {p.users==null?'Active users undisclosed':p.users+' MAU'}</p><small>{pendingMode?'You can return to edit from this browser.':readOnly?'Device draft only.':'Publishing shares your profile, branding, avatar and disclosed data. Editing is tied to this browser. No payment is collected.'}</small></section>}
  {step===4&&pendingMode&&hasImages&&<label className="omit"><input type="checkbox" checked={omitImages} onChange={e=>omit(e.target.checked)}/> Submit without images and keep them in my local draft</label>}
- {step===4&&pendingMode&&!draftOnly&&<p className="fine">By submitting, you agree to the <a target="_blank" rel="noopener noreferrer" href="/terms">Terms of Use</a> and acknowledge the <a target="_blank" rel="noopener noreferrer" href="/privacy">Privacy Policy</a>.</p>}
- <div className="checkout">{error&&<p role="alert">{error}</p>}<div className="flex gap-2">{step>0&&<button type="button" onClick={()=>{next(step-1);msg('');document.querySelector('.listingPanel')?.scrollTo(0,0)}}>Back</button>}<button disabled={loading} className="primary grow">{loading?'Working…':step===4?draftOnly?'Save draft':pendingMode?(enabled?'Pay US$19 once':'Save listing'):'Publish listing':step===3?'Review listing':'Continue'}{!loading&&step<4&&<ArrowRight size={16} aria-hidden/>}</button></div></div>
+ {step===4&&pendingMode&&!draftOnly&&<p className="fine">By submitting, you agree to the Terms of Use and acknowledge the Privacy Policy.</p>}
+ <div className="checkout">{error&&<p role="alert">{error}</p>}<div className="flex gap-2">{step>0&&<button type="button" onClick={()=>{next(step-1);msg('');document.querySelector('.listingPanel')?.scrollTo(0,0)}}>Back</button>}<button disabled={loading} className="primary grow">{loading?'Working…':step===4?draftOnly?'Save draft':pendingMode?(enabled?'Pay US$19 once':'Save listing'):'Publish listing':step===3?'Review listing':'Continue'}{!loading&&step<4&&<ArrowRight size={16} aria-hidden/>}</button></div><ValleyLinks listing /></div>
  </form>
 }

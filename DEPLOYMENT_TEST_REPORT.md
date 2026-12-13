@@ -2,7 +2,7 @@
 
 Cloudflare version e6565d34-09d4-4ffc-b12e-5103be7689a6 passed Chrome smoke checks on both custom domains. Both returned zero public products, private submissions enabled, checkout off and no captured browser errors. We checked terms, privacy, visitor count, search, travel, mobile controls and the submission UI. No synthetic submissions were made on production.
 
-Local D1 and Chrome verified that 6,300 monthly active users show a small office, $100,000 MRR overrides that result with a skyscraper and clearing revenue restores the office. A private entry could be reopened after reload and stayed out of search. See the [tier guide](docs/tiers.jpg) and [database tests](DATABASE_TEST_REPORT.md). TypeScript, the edge build and 100,000 synthetic plot coordinates passed. Lint reported 47 warnings and zero errors.
+The MRR-only update supersedes the original dual-metric tier guide. User counts no longer qualify a listing. Unverified MRR is capped at Cottage. A private entry could be reopened after reload and stayed out of search. See the [tier guide](docs/tiers.jpg) and [database tests](DATABASE_TEST_REPORT.md). TypeScript, the edge build and 100,000 synthetic plot coordinates passed. Lint reported 47 warnings and zero errors.
 
 ## Rendering measurements
 
@@ -51,3 +51,9 @@ The original 380-unit central terrain overlapped the northern 68-unit patch. The
 [Startup Town](docs/startup-town.jpg) and [mobile listing](docs/listing-mobile.jpg). Two decorative buildings and a vacant plot marker share the existing instance batches in each starting district. No extra server requests, texture files or product records. The scenery clearance test covered all 100 initial slots. The local listing test saved and reopened a private draft. Layout checks covered 320, 390 and 1024 pixel widths.
 
 Local Chrome averaged 60 FPS at spawn and all five travel destinations after the change. Measured draw counts at spawn went from 184 to 185 and across the five districts from 154/153/105/94/70 to 156/155/106/94/70. A resize to 390 × 844 caused transient spikes of 133–167 ms. The following five-second settled sample averaged 60 FPS with a worst frame of 18 ms. These are desktop viewport tests. Run node town-test.mjs sample http://127.0.0.1:8793 against an isolated local preview to repeat.
+
+## Spawn leaderboard and revenue tiers
+
+[Spawn](docs/spawn.jpg) • [Leaderboard](docs/leaderboard.jpg) • [Listing links](docs/listing-mobile.jpg)
+
+The local board test walked up to the board, opened it with E and checked that only one on-demand request was issued. The listing shortcut opened the form. The responsive checks verified all three links inside the panel at widths 320, 390 and 1024. Chrome showed Wooden hut for 6,300 users without MRR and Cottage for $100,000 self-reported MRR. D1 adapter tests submitted forged status and assigned tier data, checked publication and updates against the cap, excluded manual figures from rankings and checked a simulated verified record. No external verification provider is connected. The launch Worker treats form data as manual at every publication.

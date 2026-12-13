@@ -1,7 +1,7 @@
 import {mode,checkout,webhook} from './payments.mjs'
 import {form} from './app/listing.ts'
-import {center,site,variant,limits,userLimits,modelKey,qualify} from './app/data.ts'
-import {metricsFor} from './app/registry.ts'
+import {center,site,variant,limits,modelKey} from './app/data.ts'
+import {classify,metricsFor} from './app/registry.ts'
 
 class Fault extends Error{constructor(status,message){super(message);this.status=status}}
 function check(value,status,message){if(!value)throw new Fault(status,message)}
@@ -50,7 +50,7 @@ function changes(db,p,owner,previous){
  q("INSERT INTO founders(id,user_id,founder_name,biography,social_links) VALUES(?,?,?,?,?)",id,owner,founder,p.intro||'',p.social||''),
  q("INSERT INTO products(id,founder_id,slug,name,website_url,canonical,short_description,full_description,category,launch_date,configuration_json,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,'pending')",id,id,id,...fields)
  ]
- result.push(q("INSERT INTO product_metrics(product_id,monthly_recurring_revenue,monthly_active_users,monthly_visitors,registered,growth,verification_status,verification_source) VALUES(?,?,?,?,?,?,?,'manual') ON CONFLICT(product_id) DO UPDATE SET monthly_recurring_revenue=excluded.monthly_recurring_revenue,monthly_active_users=excluded.monthly_active_users,monthly_visitors=excluded.monthly_visitors,registered=excluded.registered,growth=excluded.growth,verification_status=excluded.verification_status,recorded_at=CURRENT_TIMESTAMP",id,p.mrr??null,p.users??null,p.visitors??null,p.registered??null,p.growth??null,p.mrr==null&&p.users==null?'Undisclosed':'Self-reported'))
+ result.push(q("INSERT INTO product_metrics(product_id,monthly_recurring_revenue,monthly_active_users,monthly_visitors,registered,growth,verification_status,verification_source) VALUES(?,?,?,?,?,?,?,'manual') ON CONFLICT(product_id) DO UPDATE SET monthly_recurring_revenue=excluded.monthly_recurring_revenue,monthly_active_users=excluded.monthly_active_users,monthly_visitors=excluded.monthly_visitors,registered=excluded.registered,growth=excluded.growth,verification_status=excluded.verification_status,verification_source=excluded.verification_source,recorded_at=CURRENT_TIMESTAMP",id,p.mrr??null,p.users??null,p.visitors??null,p.registered??null,p.growth??null,p.mrr==null&&p.users==null?'Undisclosed':'Self-reported'))
  return result
 }
 const freeSQL="SELECT w.* FROM world_plots w WHERE w.district_id=? AND w.status='available' AND w.supported_tier>=? AND NOT EXISTS(SELECT 1 FROM product_buildings b WHERE b.plot_id=w.id) ORDER BY w.chunk_id,w.slot LIMIT 1"
@@ -69,7 +69,7 @@ export async function publish(db,id,upgrade=false,attempt=0){
  const proposal=upgrade?await one(db,'SELECT details FROM proposals WHERE product_id=?',id):null
  check(!upgrade||proposal,409,'No pending change')
  const p=proposal?validated(JSON.parse(proposal.details)):product(old)
- const t=qualify(p),d=Math.floor(t/2)
+ const t=classify(metricsFor({...p,status:'Self-reported'})).eligible,d=Math.floor(t/2)
  const q=(sql,...a)=>statement(db,sql,...a)
  const batch=[q("INSERT INTO publication_guard VALUES(EXISTS(SELECT 1 FROM products WHERE id=? AND revision=? AND status=?))",id,old.revision,old.state)]
  if(proposal){
@@ -124,6 +124,12 @@ async function read(db,params){
  if(kind==='building')return select(p,['id','modelId','plotId','assigned','location','chunk','variant','primary','secondary'])
  return p
  }
+ if(kind==='leaderboard')return rows(db,`SELECT p.id,p.name,m.monthly_recurring_revenue AS mrr
+ FROM product_metrics m JOIN products p ON p.id=m.product_id
+ WHERE m.verification_status='Verified' AND m.verification_source IN ('stripe','paddle','lemonSqueezy')
+ AND m.currency='USD' AND m.monthly_recurring_revenue>0 AND p.status='published'
+ AND EXISTS(SELECT 1 FROM product_buildings b WHERE b.product_id=p.id)
+ ORDER BY m.monthly_recurring_revenue DESC,m.product_id LIMIT 10`)
  if(kind==='districts')return rows(db,'SELECT * FROM districts ORDER BY id')
  if(q!==null||kind==='products'){
  const term=(q||'').trim()
@@ -189,8 +195,8 @@ async function write(request,env){
  }
  check(['preview','submit','update'].includes(action),403,'Direct publication is disabled')
  const p=validated(data.product)
- const t=qualify(p)
- if(action==='preview')return privateResponse({eligible:t,usd:limits,mau:userLimits,modelId:modelKey(t,variant(p))})
+ const t=classify(metricsFor({...p,status:'Self-reported'})).eligible
+ if(action==='preview')return privateResponse({eligible:t,usd:limits,modelId:modelKey(t,variant(p))})
  const ip=await hash(request.headers.get('cf-connecting-ip')||'local')
  const now=Math.floor(Date.now()/1000)
  const rate=await one(db,"INSERT INTO submission_limits VALUES(?,?,1) ON CONFLICT(id) DO UPDATE SET hits=CASE WHEN until_time<=? THEN 1 ELSE hits+1 END,until_time=CASE WHEN until_time<=? THEN excluded.until_time ELSE until_time END RETURNING hits",ip,now+600,now,now)

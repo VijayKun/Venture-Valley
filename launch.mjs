@@ -51,13 +51,15 @@ await shot('phone')
 await page.getByTitle('List your building').click()
 await page.waitForSelector('form.listing')
 await shot('form')
+assert.deepEqual(await page.locator('.listingLinks a').evaluateAll(links=>links.map(a=>[a.getAttribute('href'),a.target])),['/privacy','/terms','https://x.com/V1jayy'].map(url=>[url,'_blank']))
 for(const width of [390,320,1024]){
  await page.setViewportSize({width,height:width===320?620:844})
  await page.waitForTimeout(250)
  const fits=await page.evaluate(()=>{
  const panel=document.querySelector('.listingPanel')
  const box=selector=>panel.querySelector(selector).getBoundingClientRect()
- return panel.scrollWidth<=panel.clientWidth+1&&box('.postcard').top>=box('.stepTitle').bottom&&box('.checkout').bottom<=window.innerHeight
+ const links=[...panel.querySelectorAll('.listingLinks a')]
+ return links.length===3&&links.every(a=>a.getBoundingClientRect().bottom<=panel.getBoundingClientRect().bottom+1&&a.getBoundingClientRect().top>=box('.checkout button').bottom)&&panel.scrollWidth<=panel.clientWidth+1&&box('.postcard').top>=box('.stepTitle').bottom&&box('.checkout').bottom<=window.innerHeight
  })
  assert.ok(fits,'Listing layout at '+width)
 }

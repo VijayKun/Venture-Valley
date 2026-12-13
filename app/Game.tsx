@@ -1,3 +1,4 @@
+import ValleyLinks from './ValleyLinks'
 import {guide} from "./Plaza";import {api,goTo,travel,startStream} from "./stream";import {spawn} from "./data";import Submit from "./Submit";
 import { Conversation, Customize } from "./Conversation";
 import { startTalk } from "./data";
@@ -18,7 +19,7 @@ import {
   ArrowUpRight,
   MapPin,
   Trees,
-  Sparkles,
+  Sparkles,Trophy,
 } from "lucide-react";
 import Scene, { Badge } from "./Scene";
 import {
@@ -237,6 +238,25 @@ function WorldMap({ big = false }) {
     </div>
   );
 }
+function Leaderboard(){
+ const [rows,show]=useState<{id:string,name:string,mrr:number}[]|null>(null)
+ const [failed,fail]=useState(false)
+ useEffect(()=>{
+  const ctrl=new AbortController()
+  fetch('/api/world?view=leaderboard',{signal:ctrl.signal}).then(async r=>{
+   const data=await r.json()
+   if(!r.ok||!Array.isArray(data))throw Error()
+   show(data)
+  }).catch(()=>{if(!ctrl.signal.aborted)fail(true)})
+  return ()=>ctrl.abort()
+ },[])
+ return <div className="revenueBoard">
+ <Trophy aria-hidden size={34}/><h3>Top 10 by verified MRR</h3>
+ <p>Monthly recurring revenue in USD. User counts and self-reported revenue don’t affect this ranking.</p>
+ {failed?<p role="alert">Couldn’t load rankings. Reopen the board to try again.</p>:!rows?<p role="status">Loading rankings…</p>:rows.length?<ol>{rows.map(({id,name,mrr},i)=><li key={id}><a href={'/?product='+encodeURIComponent(id)}><b>{i+1}</b><span>{name}</span><strong>{mrr.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2})}</strong></a></li>)}</ol>:<p className="emptyRank">No verified listings yet. Rankings will open when revenue verification is available.</p>}
+ <button className="primary" onClick={()=>set({panel:'List your building'})}>List your building</button>
+ </div>
+}
 function Find() {
   const products = useWorld((s) => s.products),
     [q, query] = useState(""),
@@ -264,9 +284,7 @@ function Find() {
           ? b.date.localeCompare(a.date)
           : sort === "Most visited"
             ? b.visits - a.visits
-            : sort === "MRR"
-              ? (b.mrr ?? -1) - (a.mrr ?? -1)
-              : (b.users ?? -1) - (a.users ?? -1),
+            : tier(b)-tier(a) || a.name.localeCompare(b.name),
     );
   return (
     <>
@@ -282,7 +300,7 @@ function Find() {
           style={{ width: 135 }}
           onChange={(e) => order(e.target.value)}
         >
-          {["Name", "Newest", "MRR", "Active users", "Most visited"].map(
+          {["Name", "Newest", "MRR tier", "Most visited"].map(
             (x) => (
               <option key={x}>{x}</option>
             ),
@@ -304,13 +322,11 @@ function Find() {
           </span>
           {sort === "Newest"
             ? p.date
-            : sort === "MRR"
+            : sort === "MRR tier"
               ? p.mrr == null
                 ? "—"
                 : "$" + p.mrr.toLocaleString()
-              : sort === "Active users"
-                ? (p.users ?? "—")
-                : sort === "Most visited"
+              : sort === "Most visited"
                   ? p.visits
                   : districts[region(p)]}
           <ArrowUpRight size={16} />
@@ -585,11 +601,7 @@ export default function Game() {
         </button>
       </nav>
       <WorldMap /><Activity/><CheckoutReturn/>
-      {!panel&&<footer className="valleyLinks">
-      <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy</a>
-      <a href="/terms" target="_blank" rel="noopener noreferrer">Terms</a>
-      <a href="https://x.com/V1jayy" aria-label="Follow the creator on X" target="_blank" rel="noopener noreferrer">Follow<span> the creator</span> ↗</a>
-      </footer>}
+      {!panel&&<ValleyLinks />}
       <div
         className="stick"
         onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
@@ -677,7 +689,7 @@ export default function Game() {
                 <X />
               </button>
             </div>
-            {panel === "Search" ? (
+            {panel==="Leaderboard"?<Leaderboard/>:panel === "Search" ? (
               <Find />
             ) : panel === "World map" ? (
               <WorldMap big />

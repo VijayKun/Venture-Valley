@@ -1,6 +1,6 @@
 # One-time listing checkout
 
-Checkout defaults to off. The current release saves private text drafts, tied to the original browser and hostname. No payment credentials are included. The listing fee buys publication. The higher qualifying USD MRR or monthly active user count determines the building. Both are optional self-reports.
+Checkout defaults to off. The current release saves private text drafts, tied to the original browser and hostname. No payment credentials are included. The listing fee buys publication. USD MRR sets the building tier. Manual figures can earn at most a Cottage. User counts are display-only. Higher tiers require independent revenue verification, which is currently unavailable.
 
 ## Test before enabling
 

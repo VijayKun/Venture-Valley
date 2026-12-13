@@ -8,12 +8,21 @@ import {library,classify,metricsFor} from './app/registry'
 import {neighbors} from './app/stream'
 import fs from 'node:fs'
 async function run(){
-for(const [mrr,users,expected] of [[50,40,0],[800,300,2],[0,25000,5],[120000,8000,7],[1000000,0,8]])assert.equal(tier({mrr,users}),expected)
+for(const [mrr,users,expected] of [[50,40,0],[800,300,2],[0,25000,0],[120000,8000,7],[1000000,0,8]])assert.equal(tier({mrr,users}),expected)
 const metrics=metricsFor({visitors:10000000,registered:2000000})
 assert.equal(classify(metrics).neutral,true)
 metrics.users={...metrics.users,value:10000000,status:'Estimated'}
 assert.equal(classify(metrics).eligible,0)
 for(const m of library)assert.ok(fs.existsSync('public'+m.asset))
+const mixed=metricsFor({mrr:500,users:1e12})
+assert.equal(classify(mixed).eligible,1)
+mixed.mrr.status='Verified'
+assert.equal(classify(mixed).eligible,2)
+mixed.users.status='Verified'
+assert.equal(classify(mixed).eligible,2)
+mixed.mrr.value=1000000
+assert.equal(classify(mixed).eligible,8)
+assert.equal(classify(metricsFor({mrr:99,users:99})).eligible,0)
 const seen=new Set<string>()
 for(let d=0;d<5;d++)for(let n=0;n<1000;n++){
  const [x,z]=center(d,n),keys=neighbors(x,z,[999,999,999,999,999])
@@ -38,10 +47,10 @@ assert.equal((await db.query('select * from chunks')).rowCount,2)
 await assert.rejects(transaction(tx=>publish(tx,items[0],owners[1]),db))
 await assert.rejects(transaction(tx=>publish(tx,{...items[0],id:randomUUID()},owners[0]),db))
 const changed=await transaction(tx=>publish(tx,{...items[0],users:1500000},owners[0]),db)
-assert.equal(changed.product.assigned,8)
-assert.equal(changed.affected.length,2)
+assert.equal(changed.product.assigned,results[0].product.assigned)
+assert.equal(changed.affected.length,1)
 assert.equal((await db.query('select count(*)::int n from product_buildings')).rows[0].n,22)
-console.log('Concurrent allocation, expansion, ownership, duplicate protection and relocation passed')
+console.log('Concurrent allocation, expansion, ownership, duplicate protection and user-count isolation passed')
 }finally{await db.end();await admin.query('drop schema '+name+' cascade');await admin.end()}
 }
 run().catch(e=>{console.error(e.message);process.exitCode=1})

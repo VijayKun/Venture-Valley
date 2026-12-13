@@ -39,8 +39,8 @@ export async function publish(db:DB,input:Product,owner:string,seed=false){
  const previous=(await db.query('select p.listing,p.status,f.owner_hash,b.pending from products p join founders f on f.id=p.founder_id join product_buildings b on b.product_id=p.id where p.id=$1 for update of p',[id])).rows[0]
  if(previous&&(previous.owner_hash!==owner||previous.status!=='published'))throw new Problem('Only the owner can edit this listing.',403)
  const old:Product|undefined=previous?.listing
- const {usd,mau}=await thresholds(db),metrics=metricsFor(input)
- const result=classify(metrics,usd,mau),desired=result.eligible
+ const {usd}=await thresholds(db),metrics=metricsFor(input)
+ const result=classify(metrics,usd),desired=result.eligible
  let t=desired,pending=null
  if(old&&desired!==old.assigned){
  const delay=desired>old.assigned!?Number(process.env.UPGRADE_HOURS||0):Number(process.env.DOWNGRADE_HOURS||168)

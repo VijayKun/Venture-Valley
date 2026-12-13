@@ -683,3 +683,20 @@ button:disabled {
 @media(max-width:370px){.listing>.grid{grid-template-columns:1fr;gap:0}.postcard div{width:74%}.postcard svg{width:27%}}
 
 .listing .postcard + .grid label{margin-top:8px}
+
+.listingPanel{scroll-padding-bottom:124px}
+.listing .checkout{padding-bottom:4px}
+.listingLinks{display:flex;align-items:center;justify-content:center;gap:clamp(8px,3vw,22px);flex-wrap:wrap;margin-top:3px}
+.listingLinks a{display:inline-flex;align-items:center;min-height:34px;color:#37634f;font-size:12px;font-weight:600;white-space:pre;text-underline-offset:3px}
+.listingLinks a:hover,.listingLinks a:focus-visible{text-decoration:underline}
+@media(max-width:440px){.listingLinks{gap:9px}.listingLinks a{font-size:11px}}
+@media(max-width:359px){.listingLinks{gap:6px}.listingLinks a{font-size:10px}}
+
+.revenueBoard{padding:24px;text-align:center;color:#215342}
+.revenueBoard>svg{color:#b87521;margin:0 auto 10px}
+.revenueBoard h3{font:bold 23px Georgia}
+.revenueBoard p{font-size:14px;line-height:1.55;margin:10px auto 20px;max-width:390px}
+.revenueBoard .emptyRank{background:#f3edda;padding:16px;border-radius:14px}
+.revenueBoard a{display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid #dedccc}
+.revenueBoard a:hover{background:#f4edd5}.revenueBoard a span{overflow-wrap:anywhere;text-align:left}
+.revenueBoard strong{margin-left:auto}.revenueBoard .primary{margin:14px auto 0}

@@ -31,10 +31,14 @@ async function post(action,args={},cookieOverride=cookie){
 }
 const sample=(id=randomUUID())=>({id,name:'Test '+id.slice(0,5),description:'Test',url:'https://example.org/'+id,category:'Design',date:'2026-02-02',founder:'Fern',mrr:13000,visitors:9000000})
 const p=sample(),id=p.id
-const save=await post('submit',{product:p,paid:true})
+const forged={...p,status:'Verified',assigned:8,users:1e12,mrr:1e12,metrics:{users:{status:'Verified',value:1e12}}}
+assert.equal((await post('preview',{product:forged}))[1].eligible,1)
+assert.equal((await post('preview',{product:{...forged,mrr:0}}))[1].eligible,0)
+assert.equal((await post('preview',{product:{...forged,mrr:100}}))[1].eligible,1)
+const save=await post('submit',{product:forged,paid:true})
 assert.equal(save[0],202,json(save))
 function json(x){return JSON.stringify(x)}
-assert.equal(save[1].eligible,5)
+assert.equal(save[1].eligible,1)
 sqlite.close();sqlite=new DatabaseSync(file)
 assert.equal((await post('retrieve',{id}))[1].product.name,p.name)
 assert.equal((await post('retrieve',{id},''))[0],403)
@@ -50,14 +54,21 @@ function paid(id){
 paid(id)
 assert.throws(()=>paid(id),/UNIQUE/)
 const a=await publish(db,id)
-assert.equal(a.assigned,5)
+assert.equal(a.assigned,1)
 await assert.rejects(publish(db,id))
 assert.equal((await post('update',{product:{...p,founder:'Edited',mrr:1050000,pitch:'Edited pitch'}}))[0],202)
 const b=await publish(db,id,true)
-assert.equal(b.assigned,8)
-assert.equal(b.affected.length,2)
+assert.equal(b.assigned,1)
+assert.equal(b.affected.length,1)
 assert.equal(db.prepare("SELECT founder FROM visible WHERE id=?").bind(id).first().founder,'Edited')
 assert.match(db.prepare('SELECT dialogue_json FROM founder_npcs WHERE id=?').bind(id).first().dialogue_json,/Edited pitch/)
+const ranking=async()=> (await worker.fetch(new Request(endpoint+'?view=leaderboard'),{DB:db})).json()
+assert.deepEqual(await ranking(),[])
+sqlite.prepare("UPDATE product_metrics SET verification_status='Verified' WHERE product_id=?").run(id)
+assert.deepEqual(await ranking(),[])
+sqlite.prepare("UPDATE product_metrics SET verification_source='stripe' WHERE product_id=?").run(id)
+assert.deepEqual(await ranking(),[{id,name:p.name,mrr:1050000}])
+sqlite.prepare("UPDATE product_metrics SET verification_status='Self-reported',verification_source='manual' WHERE product_id=?").run(id)
 const add=async()=>{
  const p={...sample(),mrr:1}
  sqlite.exec('DELETE FROM submission_limits')
@@ -67,7 +78,7 @@ const add=async()=>{
 const pair=[await add(),await add()]
 const allocated=await Promise.all(pair.map(id=>publish(db,id)))
 assert.notEqual(allocated[0].plot,allocated[1].plot)
-for(let i=0;i<13;i++)await publish(db,await add())
+for(let i=0;i<12;i++)await publish(db,await add())
 assert.equal(db.prepare("SELECT count(*) n FROM visible WHERE chunk='0-1'").first().n,1)
 assert.equal((await (await worker.fetch(new Request(endpoint+'?chunk=0-1'),{DB:db})).json()).products.length,1)
 assert.equal(sqlite.prepare('PRAGMA foreign_key_check').all().length,0)

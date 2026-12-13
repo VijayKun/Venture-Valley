@@ -6,7 +6,7 @@ import {batch,wood,cream,trim} from './models'
 import {Product} from './data'
 
 export const guide:Product={category:'Guide',date:'2026-01-01',url:'/',status:'Undisclosed',visits:0,description:'Welcome to Venture Valley',id:'guide',name:'Welcome Plaza',founder:'Piper',accessory:'Scarf',shirt:'#19796a',hair:'#813923',cut:'Bun',slot:1}
-export const places:[string,number,number][]=[['Guide',3,3.55],['World map',-5,3],['List your building',6.7,2]]
+export const places:[string,number,number][]=[['Leaderboard',-3.5,7.6],['Guide',3,3.55],['World map',-5,3],['List your building',6.7,2]]
 export function plazaGround(night:boolean){
  const {b,solid,finish}=batch()
  b(0,.052,0,23,.09,23,'#c0a384',2)
@@ -54,6 +54,15 @@ export function plazaGround(night:boolean){
  for(let j=-5;j<=5;j++)b(6.7+j*.35,3.22,2,.35,.32,2.3,j%2?cream:'#d15537',0,0,0,.15)
  b(6.7,2.55,2,3.5,.77,.21,trim);solid(6.7,2,3.5,1.62,3.5)
  for(const side of [-1,1]){b(side*3.65,1.45,-6,.19,2.9,.19,wood);solid(side*3.65,-6,.25,.25,2)}
+ // Revenue board on the left of the arrival path.
+ for(const side of [-1,1])b(-3.5+side*1.3,1.24,7.6,.19,2.48,.23,wood)
+ b(-3.5,1.8,7.6,3.25,1.5,.25,trim)
+ b(-3.5,2.6,7.6,3.55,.17,.56,'#257362')
+ for(let i=0;i<3;i++){
+ const h=[.32,.52,.22][i]
+ b(-3.5+(i-1)*.45,1.16+h/2,7.76,.38,h,.12,['#c2d6db','#ffcd66','#e39561'][i])
+ }
+ solid(-3.5,7.6,3.25,.4,2.7)
  solid(3,3.55,.6,.6,1.9)
  return finish(true)
 }
@@ -76,6 +85,7 @@ export function Plaza(){
  return <>
  <instancedMesh ref={jets} args={[undefined,undefined,96]}><sphereGeometry args={[.074,6,4]}/><meshBasicMaterial color="#a0ecf8"/></instancedMesh>
  <Board x={0} y={5.18} z={-3.8} w={10} h={1.58} text="Venture Valley"/>
+ <Board x={-3.5} y={2.1} z={7.74} w={3.12} h={.65} text="Leaderboard"/>
  <Board x={-5} y={2} z={3.14} w={3.38} h={1.75} text="World map" map/>
  <Board x={6.7} y={2.55} z={2.12} w={3.45} h={.73} text="Build your place in this world."/>
  {['← Founder’s Village','← Startup Town','Indie Outskirts →','SaaS City →','Unicorn District ↑'].map((name,j)=><Board key={name} x={j<2?-3.65:3.65} y={2.72-(j<2?j:j-2)*.68} z={-5.88} w={3.65} h={.61} text={name}/>)}

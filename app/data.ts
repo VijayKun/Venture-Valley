@@ -60,7 +60,7 @@ export const userLimits = [...limits];
 export const qualify = (p: Partial<Product>) =>
   limits.reduce(
     (t, l, i) =>
-      (p.mrr ?? -1) >= l || (p.users ?? -1) >= userLimits[i] ? i : t,
+      (p.mrr ?? -1) >= l ? i : t,
     0,
   );
 export const tier=(p:Partial<Product>)=>p.assigned??qualify(p); export const region = (p: Partial<Product>) => Math.floor(tier(p) / 2);

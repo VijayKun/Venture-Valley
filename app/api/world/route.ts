@@ -17,6 +17,7 @@ function fail(e:any){
 export async function GET(req:Request){
  try{
  const params=new URL(req.url).searchParams,db=pool(),chunk=params.get('chunk'),asset=params.get('asset'),id=params.get('id'),q=params.get('q')
+ if(params.get('view')==='leaderboard')return Response.json((await db.query(`SELECT id, listing->>'name' AS name, (listing->>'mrr')::numeric AS mrr FROM products WHERE status='published' AND listing->'metrics'->'mrr'->>'status'='Verified' AND (listing->>'mrr')::numeric>0 ORDER BY mrr DESC,id LIMIT 10`)).rows.map(r=>({...r,mrr:Number(r.mrr)})))
  if(asset){
  if(!/^[a-f0-9]{64}$/.test(asset))throw new Problem('Invalid image')
  const row=(await db.query('select content,mime from assets where id=$1',[asset])).rows[0]
@@ -100,7 +101,7 @@ export async function POST(req:Request){
  const p={...parsed.data,status:'Self-reported',visits:0,slot:0} as Product
  p.url=safeURL(p.url).href
  for(const extra of [p.social,p.previewImage,parsed.data.favicon])if(extra)safeURL(extra)
- if(action==='preview'){const {usd,mau}=await thresholds(pool()),r=classify(metricsFor(p),usd,mau);return Response.json({...r,modelId:modelKey(r.eligible,variant(p)),usd,mau})}
+ if(action==='preview'){const {usd}=await thresholds(pool()),r=classify(metricsFor(p),usd);return Response.json({...r,modelId:modelKey(r.eligible,variant(p)),usd})}
  const result=await transaction(async db=>{
  await picture(db,p,'face');await picture(db,p,'logo')
  return publish(db,p,key)
