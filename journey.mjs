@@ -35,7 +35,7 @@ try{
  await move('w',1700)
  assert(await p.locator('aside').isVisible())
  await p.keyboard.press('m')
- await p.getByText(/Return to spawn/).click()
+ await p.getByRole('button',{name:/Spawn Point/}).click()
  await p.getByText('Welcome Plaza',{exact:true}).waitFor()
  await p.setViewportSize({width:390,height:844})
  await p.waitForTimeout(900)

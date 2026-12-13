@@ -49,7 +49,7 @@ await page.waitForSelector('.activity',{timeout:15000}).catch(async e=>{console.
 await page.waitForSelector('.activity')
 await page.keyboard.press('m')
 assert.equal(await page.locator('section select').first().inputValue(),'Medium')
-await page.getByText(/Return to spawn/).click()
+await page.getByRole('button',{name:/Spawn Point/}).click()
 await page.setViewportSize({width:390,height:844})
 await page.waitForTimeout(1200)
 await shot('phone')

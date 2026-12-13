@@ -17,7 +17,7 @@ import {
   Compass,
   X,
   ArrowUpRight,
-  MapPin,
+  MapPin, Flag,
   Trees,
   Sparkles,Trophy,
 } from "lucide-react";
@@ -48,7 +48,7 @@ import {
 
 
 function WorldMap({ big = false }) {
-  const { products, zone, quality, iso, night } = useWorld();
+  const { products, zone, quality, iso, night, travelling } = useWorld();
   const [, refresh] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => refresh(Date.now()), 110);
@@ -190,7 +190,15 @@ function WorldMap({ big = false }) {
         <small>Gold outline = visited · Gray = undisclosed</small>
       </div>
       <section className="flex-1">
-        <strong>Fast travel</strong><button className="row" onClick={()=>{history.replaceState(null,"","/");travel(spawn[0],spawn[1])}}>Welcome Plaza · Return to spawn</button>
+        <div className="travelStart">
+          <strong>Fast travel</strong>
+          <button className="row spawnPoint" disabled={!!travelling}
+            onClick={()=>travel(spawn[0],spawn[1],spawn[2])}>
+            <Flag size={19} aria-hidden="true"/>
+            <span>Spawn Point<small>Welcome Plaza</small></span>
+            <ArrowUpRight size={17} aria-hidden="true"/>
+          </button>
+        </div>
         {districts.map((name, i) => (
           <button
             className="row"
@@ -364,65 +372,71 @@ function ambience() {
     out = ctx.createGain();
   out.gain.value = 0;
   out.connect(ctx.destination);
-  const noise = (freq: number, q: number) => {
-    const buffer = ctx.createBuffer(1, ctx.sampleRate * 7, ctx.sampleRate),
-      data = buffer.getChannelData(0);
-    for (let j = 0; j < data.length; j++) data[j] = Math.random() * 2 - 1;
-    const source = ctx.createBufferSource(),
-      filter = ctx.createBiquadFilter(),
-      level = ctx.createGain();
-    filter.type = "bandpass";
-    filter.frequency.value = freq;
-    filter.Q.value = q;
-    level.gain.value = 0;
-    source.buffer = buffer;
-    source.loop = true;
-    source.connect(filter).connect(level).connect(out);
-    source.start();
-    return level.gain;
-  };
-  const air = noise(380, 0.59),
-    water = noise(1400, 0.75),
-    leaves = noise(3200, 0.8);
-  let next = ctx.currentTime + 1;
+  // Short, separate breezes leave quiet gaps. No continuously looping noise.
+  const random = (a:number,b:number) => a + Math.random() * (b-a);
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * 6, ctx.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i=0;i<samples.length;i++) samples[i]=random(-1,1);
+  function rustle(t:number, duration:number, hz:number, volume:number, side:number) {
+    const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),
+      low=ctx.createBiquadFilter(),level=ctx.createGain(),pan=ctx.createStereoPanner();
+    source.buffer=buffer;
+    filter.type="bandpass";
+    filter.frequency.setValueAtTime(hz,t);
+    filter.frequency.exponentialRampToValueAtTime(hz*random(.78,1.25),t+duration);
+    filter.Q.value=.86;
+    low.type="lowpass";
+    low.frequency.value=2450;
+    pan.pan.value=side;
+    level.gain.setValueAtTime(0,t);
+    level.gain.linearRampToValueAtTime(volume,t+duration*random(.34,.56));
+    level.gain.setTargetAtTime(0,t+duration*.56,duration*.105);
+    level.gain.setValueAtTime(0,t+duration);
+    source.connect(filter).connect(low).connect(level).connect(pan).connect(out);
+    source.onended=()=>pan.disconnect();
+    source.start(t,random(0,6-duration),duration);
+  }
+  let breeze=0,water=0,next=ctx.currentTime+random(1.2,3.5);
   function update() {
-    const { volume, zone, night } = useWorld.getState(),
-      t = ctx.currentTime;
-    const lake = Math.min(
-      Math.abs(c.z),
-      Math.max(0, Math.hypot(c.x * 0.62, c.z) - 10),
-    );
-    const river = Math.exp(-lake * 0.16),
-      gust = 0.76 + 0.18 * Math.sin(t * 0.53) + 0.12 * Math.sin(t * 0.89);
-    out.gain.setTargetAtTime(document.hidden ? 0 : volume, t, 0.14);
-    air.setTargetAtTime(0.18 * gust, t, 0.5);
-    water.setTargetAtTime(0.18 * river, t, 0.45);
-    leaves.setTargetAtTime((zone < 2 ? 0.035 : 0.011) * gust, t, 0.6);
-    if (t < next || night || document.hidden) return;
-    next = t + 4 + Math.random() * 9 + (zone > 1 ? 8 : 0);
-    const hz = 1700 + Math.random() * 1350,
+    const {volume, zone, night}=useWorld.getState(),t=ctx.currentTime;
+    out.gain.setTargetAtTime(document.hidden ? 0 : volume,t,.22);
+    if(document.hidden || !volume)return;
+    if(t>=breeze){
+      const duration=random(3.4,5.8);
+      breeze=t+duration+random(1,6);
+      rustle(t,duration,random(740,1150),night ? .005 : zone<2 ? .014 : .009,random(-.55,.55));
+    }
+    if(t>=water){
+      const distance=Math.min(Math.abs(c.z),Math.abs(Math.hypot(c.x,c.z)-7));
+      water=t+random(1.7,4.8);
+      if(distance<10)rustle(t,random(1.3,2.9),random(1500,2200),.009*(1-distance/10),random(-.32,.32));
+    }
+    if (t < next || night) return;
+    next=t+random(9,21)+(zone>1?3:0);
+    const hz = random(1500,2250),
       pan = ctx.createStereoPanner();
     pan.pan.value = Math.random() * 1.6 - 0.8;
     pan.connect(out);
-    const count = 2 + Math.floor(Math.random() * 3);
+    const count = Math.random()<.65?2:3;
+    let at=t+.03;
     for (let j = 0; j < count; j++) {
       const o = ctx.createOscillator(),
         g = ctx.createGain(),
-        at = t + 0.03 + j * 0.214,
-        len = 0.09 + Math.random() * 0.095,
+        len = random(.115,.215),
         f = hz * (0.93 + 0.14 * Math.random());
       o.frequency.setValueAtTime(f, at);
-      o.frequency.exponentialRampToValueAtTime(f * 1.28, at + len * 0.43);
+      o.frequency.exponentialRampToValueAtTime(f * random(1.12,1.27), at + len * 0.43);
       o.frequency.exponentialRampToValueAtTime(
         f * (j % 2 ? 0.89 : 1.08),
         at + len,
       );
       g.gain.setValueAtTime(0, at);
-      g.gain.linearRampToValueAtTime(0.018, at + 0.025);
+      g.gain.linearRampToValueAtTime(random(.005,.009), at + len*.26);
       g.gain.exponentialRampToValueAtTime(0.00001, at + len);
       o.connect(g).connect(pan);
       o.start(at);
       o.stop(at + len + 0.02);
+      at+=len+random(.045,.15);
       if (j === count - 1) o.onended = () => pan.disconnect();
     }
   }

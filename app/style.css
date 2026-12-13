@@ -737,3 +737,23 @@ body select:focus-visible{outline:3px solid #81b99c66;outline-offset:2px}
 
 
 main > .notice{z-index:32}
+
+.mapPanel .spawnPoint {
+  margin: 8px 0 4px;
+  padding: 10px 12px;
+  gap: 10px;
+  background: #245a46;
+  color: #fffbed;
+  border: 0;
+  border-radius: 14px;
+  font-size: 15px;
+}
+.mapPanel .spawnPoint:hover { background: #184735 }
+.spawnPoint span { flex: 1 }
+.spawnPoint small { display: block; color: #d8efcd; font-weight: 500 }
+.spawnPoint svg:first-child { color: #ffda84 }
+@media (max-width: 620px) {
+  .mapPanel section { display: contents }
+  .mapPanel .travelStart { order: -1 }
+  .mapPanel > .flex.gap-4 { gap: 4px }
+}
