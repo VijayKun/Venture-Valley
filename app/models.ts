@@ -105,7 +105,70 @@ export function batch() {
   }
   return { at, b, solid, finish };
 }
-export function landscape(d: number, night: boolean, products: Product[]) {
+// Only the five original districts have temporary scenery. No new assets or per-frame work.
+export function townScenery(a:ReturnType<typeof batch>, d:number, products:Product[]){
+ const {at,b,solid}=a
+ const slots=[[4,5,1],[2,5,3],[4,5,1],[4,5,0],[7,12,8]][d]
+ slots.forEach((slot,i)=>{
+  if(products.some(p=>p.slot===slot))return
+  const {x,z,yaw}=site(d,slot)
+  at(x,z,yaw)
+  if(i===2){
+   // Open plot frame and a raised green plus on a wooden stake.
+   for(const side of [-1,1]){
+    b(side*2,.09,0,.14,.14,4,wood)
+    b(0,.09,side*2,3.86,.14,.14,wood)
+   }
+   b(0,.67,0,.18,1.34,.18,wood)
+   b(0,1.55,0,1.52,1.24,.22,cream)
+   b(0,1.55,0,1.34,1.06,.25,'#248069')
+   b(0,1.55,0,.18,.74,.28,cream)
+   b(0,1.55,0,.74,.18,.29,cream)
+   solid(x,z,1.5,1.5,2)
+   return
+  }
+  const accent=[['#b94d32','#457564'],['#298780','#cc723e'],['#365976','#bf6038'],['#446079','#34706a'],['#49516c','#336976']][d][i]
+  const levels=[[1,1],[1,2],[2,1],[3,2],[4,3]][d][i],h=levels*2.65
+  solid(x,z,5.2,5.2,h+1)
+  b(0,.12,0,5.5,.22,5.5,'#ae9582')
+  b(0,h/2+.12,0,5,h,5,i?'#ffdfaf':'#f9ecd1')
+  b(0,1.21,2.53,1.03,2,.15,accent)
+  b(0,1.54,2.62,.69,.85,.06,'#ffcd66')
+  for(let floor=0;floor<levels;floor++){
+   const y=1.46+floor*2.65
+   b(0,y+1.15,0,5.26,.19,5.26,accent)
+   for(const side of [-1,1]){
+    b(side*1.55,y,2.54,1.39,1.43,.15,trim)
+    b(side*1.55,y,2.63,1.2,1.23,.06,'#f7bd6a')
+    b(side*1.55,y,2.68,.09,1.27,.05,trim)
+    b(side*2.52,y,0,.13,1.23,3.7,accent)
+    for(const j of [-1,0,1])b(side*2.6,y,j*1.18,.06,1,1,'#ffcd66')
+    b(side*1.3,y,-2.53,1.55,1.12,.09,'#f7bd6a')
+   }
+  }
+  if(d<3){
+   for(let j=-4;j<=4;j++)b(j*.55,2.42,2.83,.55,.16,.93,j%2?cream:accent,0,0,0,.29)
+   b(0,h+.29,0,5.6,.26,5.6,accent)
+   b(0,h+1.2,0,7.85,1.76,7.85,accent,5,0,Math.PI/4)
+   b(-1.57,h+1.17,-1,.57,2,.57,'#a56042')
+   if(d===2&&!i){
+    b(0,h+1.42,0,2,2.9,2,cream)
+    b(0,h+3.62,0,3.8,1.6,3.8,accent,5,0,Math.PI/4)
+    b(0,h+2,1.04,1.28,.14,1.28,trim,2,0,0,Math.PI/2)
+    b(0,h+2,1.13,1.1,.08,1.1,'#ffcd66',2,0,0,Math.PI/2)
+    b(0,h+2.19,1.2,.08,.42,.06,trim)
+    b(.14,h+2,1.2,.34,.08,.06,trim)
+   }
+  }else{
+   b(0,h+.59,0,3.8,.96,3.8,accent)
+   b(0,h+1.13,0,4,.16,4,cream)
+   b(0,2.46,2.82,2.5,.21,1.08,accent)
+  }
+ })
+ at()
+}
+
+export function landscape(d: number, night: boolean, products: Product[], scenery=true) {
   const a = batch(),
     { b, solid } = a,
     [X, Z] = hubs[d],
@@ -349,10 +412,11 @@ export function landscape(d: number, night: boolean, products: Product[]) {
         solid(x, z, 0.22, 0.22, 4);
       }
   }
+  if(scenery)townScenery(a,d,products)
   return a.finish(true);
 }
 
-export function neighborhood(X:number,Z:number,d:number,night:boolean){
+export function neighborhood(X:number,Z:number,d:number,night:boolean,initial?:Product[]){
  const a=batch(),{b,solid}=a
  b(X,-.16,Z,68,.28,68,d===4?'#82ae83':'#91c95a')
  const road=d<2?'#e8c18b':'#748894'
@@ -377,5 +441,6 @@ export function neighborhood(X:number,Z:number,d:number,night:boolean){
  const x=X+side*3.9
  b(x,1.5,Z+z,.36,3,.36,wood,2);b(x,3.8,Z+z,3.3,4,3.3,z>0?'#549969':'#a5c453',1);solid(x,Z+z,.4,.4,5)
  }
+ if(initial)townScenery(a,d,initial)
  return a.finish(true)
 }

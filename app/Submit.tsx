@@ -9,6 +9,30 @@ import {Property} from './Property'
 import {api,refresh,goTo} from './stream'
 import {Product,limits,userLimits,region,tier,styles,variant,districts,categories,useWorld,set,kind} from './data'
 import {assetFor,templates} from './registry'
+function ListingPostcard({enabled}:{enabled:boolean}){
+ return <div className="postcard">
+ <div><strong>$19 <span>one-time listing</span></strong>
+ <p>{enabled?'Preview free. Pay only to publish.':'Save privately for free. Checkout opens soon.'}</p></div>
+ <svg viewBox="0 0 150 100" aria-hidden="true">
+ <circle cx="95" cy="34" r="24" fill="#ffda89"/>
+ <path fill="#a4cdb0" d="M0 98Q75 38 150 53V100H0Z"/>
+ <path fill="#72a989" d="M0 100Q65 73 150 65V100Z"/>
+ {[24,41,130].map((x,i)=><g key={x} transform={'translate('+x+' '+(i===1?43:27)+')'}>
+ <path fill="#356956" d="M0 0L-11 28h6l-10 20h30L5 28h6Z"/>
+ <path stroke="#634839" strokeWidth="4" d="M0 46v11"/></g>)}
+ <path fill="#468367" d="M0 100Q56 67 150 84V100Z"/>
+ <path fill="#f5d699" d="M65 78L45 100H81L76 78Z"/>
+ <path fill="#b15e41" d="M98 20h9v28h-9z"/>
+ <path fill="#f8c382" d="M51 80V48l21-25h29l16 26v31Z"/>
+ <path fill="#fff1cb" d="M51 80V48l21-25 21 25v32Z"/>
+ <path fill="#b95034" d="M72 21h31l22 30H92Z"/>
+ <path fill="none" stroke="#7b412d" strokeWidth="6" strokeLinejoin="round" d="M45 52l27-31 24 31"/>
+ <path fill="#236056" d="M65 80V64a7 7 0 0114 0v16Z"/>
+ <circle fill="#467562" cx="72" cy="46" r="5"/>
+ <path fill="#916043" d="M100 58h11v12h-11z"/>
+ <path fill="#ffd866" d="M102 60h7v8h-7z"/>
+ </svg></div>
+}
 const steps=['Product','Metrics','Founder','Building','Review']
 export default function Submit(){
  const {panel,products,near,readOnly,pendingMode,checkoutMode}=useWorld()
@@ -68,9 +92,9 @@ export default function Submit(){
  if(receipt)return <section className="received" role="status"><Check size={42}/><h3>Listing saved</h3><p><strong>{p.name}</strong> is private. {enabled?'Complete checkout to publish automatically.':'Checkout isn’t open yet. Return to pay the one-time $19 fee when it opens.'}</p><p>Open <strong>List your building → Your listings</strong> in this browser on {location.hostname} to continue your listing.</p><small>Reference</small><code>{receipt}</code>{error&&<p role="alert">{error}</p>}{enabled&&<button type="button" disabled={loading} onClick={()=>pay(receipt).catch(e=>msg(e.message))}>Continue to checkout · $19</button>}<button className="primary" onClick={()=>set({panel:''})}>Back to the valley</button></section>
  return <form className="listing" onSubmit={advance}>
  <div className="stepper">{steps.map((label,i)=>{const Icon=[Store,ChartNoAxesCombined,UserRound,Building2,ClipboardCheck][i];return <span key={i} aria-current={i===step?'step':undefined} className={i===step?'active':i<step?'done':''}>{i<step?<Check size={17}/>:<Icon size={17}/>}{i===4?'Review':label}</span>})}</div>
- <div className="stepTitle"><small>STEP {step+1} OF 5</small><h3>{['Tell us about your product','Choose what to share','Meet the founder','Choose your architecture','Check your listing'][step]}</h3></div>
+ <div className="stepTitle"><small>STEP {step+1} OF 5</small><h3>{['Your product','Your building tier','Meet the founder','Choose your architecture','Check your listing'][step]}</h3></div>
  {pendingMode&&step===0&&saved.length>0&&<details className="saved"><summary>Your listings ({saved.length})</summary>{saved.map(row=><div key={row.id}><button type="button" onClick={async()=>{try{const r=await api('retrieve',{id:row.id});update({...r.product,assigned:undefined,location:undefined});msg('')}catch{msg('Could not open listing.')}}}><strong>{row.name}</strong> · {row.status.replaceAll("_"," ")} · Edit</button>{enabled&&row.status==='pending'&&<button type="button" onClick={()=>pay(row.id).catch(e=>msg(e.message))}>Continue checkout · $19</button>}</div>)}</details>}
- {pendingMode&&step===0&&<p className="listingHint">Preview for free. Publishing costs US$19 once, whichever building you qualify for.</p>}
+ {pendingMode&&step===0&&<ListingPostcard enabled={!!enabled}/>}
  {pendingMode&&step===4&&<p className="pendingInfo">{enabled?'One payment of US$19. Your building appears automatically after payment verification.':'Checkout opens soon. Save privately today and return to pay US$19 once. No charge now.'}</p>}
  {readOnly&&<small>Preview mode · Publishing is disabled on this server. Drafts stay on this device.</small>}
  {step===0&&<>
@@ -79,7 +103,7 @@ export default function Submit(){
  {!readOnly&&!pendingMode&&<small>Leaving this field checks for public metadata. Edit any suggested details below.</small>}
  <div className="grid grid-cols-2 gap-3">{text('name','Product name',true,40)}<label>Category<select value={p.category} onChange={e=>patch({category:e.target.value})}>{categories.map(x=><option key={x}>{x}</option>)}</select></label></div>
  {text('url','Website URL',true,1500,'url')}
- {text('description','Short description',true,140)}<small className="chars">{p.description.length} / 140</small>
+ <label>Short description <span className="required">*</span><textarea name="description" rows={2} required maxLength={140} placeholder="What does your product help people do?" value={p.description} onChange={e=>patch({description:e.target.value})}/></label><small className="chars">{p.description.length} / 140</small>
  <details className="branding"><summary>Brand colors, logo & extra details <small>Optional</small></summary>
  <label>Detailed description<textarea maxLength={1500} value={p.details||''} onChange={e=>patch({details:e.target.value})}/></label>
  <div className="grid grid-cols-2 gap-3">{text('date','Launch date',true,10,'date')}
@@ -113,6 +137,6 @@ export default function Submit(){
  {step===4&&<section className="review"><Badge p={p}/><strong>{p.name}</strong><p>{p.description}</p><p>{p.founder} · {p.category}</p><small>{p.url}</small><p>{kind(preview)} · {districts[d]}</p><p>{p.mrr==null?'MRR undisclosed':'USD '+p.mrr+' MRR'} · {p.users==null?'Active users undisclosed':p.users+' MAU'}</p><small>{pendingMode?'You can return to edit from this browser.':readOnly?'Device draft only.':'Publishing shares your profile, branding, avatar and disclosed data. Editing is tied to this browser. No payment is collected.'}</small></section>}
  {step===4&&pendingMode&&hasImages&&<label className="omit"><input type="checkbox" checked={omitImages} onChange={e=>omit(e.target.checked)}/> Submit without images and keep them in my local draft</label>}
  {step===4&&pendingMode&&!draftOnly&&<p className="fine">By submitting, you agree to the <a target="_blank" rel="noopener noreferrer" href="/terms">Terms of Use</a> and acknowledge the <a target="_blank" rel="noopener noreferrer" href="/privacy">Privacy Policy</a>.</p>}
- <div className="checkout">{error&&<p role="alert">{error}</p>}<div className="flex gap-2">{step>0&&<button type="button" onClick={()=>{next(step-1);msg('')}}>Back</button>}<button disabled={loading} className="primary grow">{loading?'Working…':step===4?draftOnly?'Save draft':pendingMode?(enabled?'Pay US$19 once':'Save listing'):'Publish listing':step===3?'Review listing':'Continue'}{!loading&&step<4&&<ArrowRight size={16} aria-hidden/>}</button></div></div>
+ <div className="checkout">{error&&<p role="alert">{error}</p>}<div className="flex gap-2">{step>0&&<button type="button" onClick={()=>{next(step-1);msg('');document.querySelector('.listingPanel')?.scrollTo(0,0)}}>Back</button>}<button disabled={loading} className="primary grow">{loading?'Working…':step===4?draftOnly?'Save draft':pendingMode?(enabled?'Pay US$19 once':'Save listing'):'Publish listing':step===3?'Review listing':'Continue'}{!loading&&step<4&&<ArrowRight size={16} aria-hidden/>}</button></div></div>
  </form>
 }

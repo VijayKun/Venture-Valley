@@ -454,10 +454,10 @@ const World=memo(function World() {
  const [x,z]=center(d,n)
  return {key,d,n,x,z}
  })
- const active=sets.map(({key,d,n,x,z})=>n||d===4?neighborhood(x,z,d,true):landscape(d,true,products.filter(p=>p.chunk===key)))
+ const active=sets.map(({key,d,n,x,z})=>n||d===4?neighborhood(x,z,d,true,n===0?products.filter(p=>p.chunk===key):undefined):landscape(d,true,products.filter(p=>p.chunk===key)))
  if(sets.some(q=>q.n===0&&q.d<4)||!loaded.length)active.push(plazaGround(true));if(!sets.some(s=>s.key==='0-0')&&sets.some(s=>s.n===0&&s.d<4)){
  // River and central ground are authored with the village.
- active.push(landscape(0,true,[]))
+ active.push(landscape(0,true,[],false))
  }
  for(const {x,z} of sets)for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
  if(sets.some(q=>q.x===x+dx*68&&q.z===z+dz*68))continue

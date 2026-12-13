@@ -45,3 +45,9 @@ The original 380-unit central terrain overlapped the northern 68-unit patch. The
 | SaaS City at night | ![before SaaS City](docs/comparison/before/night3.jpg) | ![after SaaS City](docs/comparison/after/night3.jpg) | 
 | Unicorn District | ![before Unicorn District](docs/comparison/before/district4.jpg) | ![after Unicorn District](docs/comparison/after/district4.jpg) | 
 | Unicorn District at night | ![before Unicorn District](docs/comparison/before/night4.jpg) | ![after Unicorn District](docs/comparison/after/night4.jpg) | 
+
+## Scenery and form update • a58a3c29-f4ce-4e93-8e80-de9af453340e
+
+[Startup Town](docs/startup-town.jpg) and [mobile listing](docs/listing-mobile.jpg). Two decorative buildings and a vacant plot marker share the existing instance batches in each starting district. No extra server requests, texture files or product records. The scenery clearance test covered all 100 initial slots. The local listing test saved and reopened a private draft. Layout checks covered 320, 390 and 1024 pixel widths.
+
+Local Chrome averaged 60 FPS at spawn and all five travel destinations after the change. Measured draw counts at spawn went from 184 to 185 and across the five districts from 154/153/105/94/70 to 156/155/106/94/70. A resize to 390 × 844 caused transient spikes of 133–167 ms. The following five-second settled sample averaged 60 FPS with a worst frame of 18 ms. These are desktop viewport tests. Run node town-test.mjs sample http://127.0.0.1:8793 against an isolated local preview to repeat.

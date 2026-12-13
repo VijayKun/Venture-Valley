@@ -51,6 +51,16 @@ await shot('phone')
 await page.getByTitle('List your building').click()
 await page.waitForSelector('form.listing')
 await shot('form')
+for(const width of [390,320,1024]){
+ await page.setViewportSize({width,height:width===320?620:844})
+ await page.waitForTimeout(250)
+ const fits=await page.evaluate(()=>{
+ const panel=document.querySelector('.listingPanel')
+ const box=selector=>panel.querySelector(selector).getBoundingClientRect()
+ return panel.scrollWidth<=panel.clientWidth+1&&box('.postcard').top>=box('.stepTitle').bottom&&box('.checkout').bottom<=window.innerHeight
+ })
+ assert.ok(fits,'Listing layout at '+width)
+}
 console.log('errors',errors)
 assert.equal(errors.length,0)
 }finally{await browser.close()}
