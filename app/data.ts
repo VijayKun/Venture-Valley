@@ -282,12 +282,13 @@ export const plot = (p: Product) => {
   };
 };
 export const useWorld = create(() => ({
-  products: [] as Product[],staticMode:false,checkoutMode:"off",pendingMode:false,readOnly:false,owned:[] as string[],total:0,loaded:[] as string[],extent:[0,0,0,0,0],notice:"",
+  products: [] as Product[],featured: [] as Product[],staticMode:false,checkoutMode:"off",pendingMode:false,readOnly:false,owned:[] as string[],total:0,loaded:[] as string[],extent:[0,0,0,0,0],notice:"",
   place:"",panel: "",
   near: -1,
   speaking: false,
+  travelling: "",
   target: -1,
-  zone: 0,
+  zone: 5, // Welcome Plaza, before the first physics frame
   quality: "Auto",
   night: false,
   sound: false,
@@ -315,6 +316,7 @@ export function save(products: Product[]) {
 }
 export function locate(i: number) {
   const { nx, nz, yaw, x, z, w } = plot(useWorld.getState().products[i]);
+  control.intro=0;control.keys.clear();control.joy=[0,0];
   control.warp = [x + nx * (w / 2 + 2.5), z + nz * (w / 2 + 2.5), yaw];
   set({ target: i, panel: "" });
 }

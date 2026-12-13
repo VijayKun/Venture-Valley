@@ -57,3 +57,11 @@ Local Chrome averaged 60 FPS at spawn and all five travel destinations after the
 [Spawn](docs/spawn.jpg) • [Leaderboard](docs/leaderboard.jpg) • [Listing links](docs/listing-mobile.jpg)
 
 The local board test walked up to the board, opened it with E and checked that only one on-demand request was issued. The listing shortcut opened the form. The responsive checks verified all three links inside the panel at widths 320, 390 and 1024. Chrome showed Wooden hut for 6,300 users without MRR and Cottage for $100,000 self-reported MRR. D1 adapter tests submitted forged status and assigned tier data, checked publication and updates against the cap, excluded manual figures from rankings and checked a simulated verified record. No external verification provider is connected. The launch Worker treats form data as manual at every publication.
+
+## Welcome Plaza • 14 December 2026
+
+[Arrival](docs/spawn.jpg) · [Mobile](docs/spawn-mobile.jpg) · [Featured tools](docs/featured.jpg) · [Search](docs/search.jpg)
+
+The plaza opens onto the fountain with a map stand, side kiosks and Venture Guide. Chrome verified the guide’s name and map prompt, leaderboard approach, travel from a distant district and three unique search results. The search menu and category, graphics and appearance controls use native selects with enhanced styling in browsers supporting base-select. Other browsers keep native option menus. The editorial picks each have a fictional guide. The local browser tests checked all three icons, conversations and outbound URL targets. No founder participation, payment, endorsement or business statistics are implied.
+
+Brand icons were obtained from the official websites for [Excalidraw](https://excalidraw.com/apple-touch-icon.png), [Squoosh](https://squoosh.app/c/icon-large-maskable-c2078ced.png) and [Photopea](https://www.photopea.com/promo/icon512.png).

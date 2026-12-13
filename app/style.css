@@ -706,3 +706,39 @@ button:disabled {
 .activity>div+div{border-left:1px solid #d6d9c7}
 .activity b{display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;color:#204b39;font-variant-numeric:tabular-nums}
 @media(max-width:900px),(pointer:coarse){.activity{left:10px;bottom:calc(6px + env(safe-area-inset-bottom));padding:6px 0;border-radius:14px}.activity>div{font-size:10px;padding:0 10px;gap:1px}.activity b{font-size:14px}.stick{bottom:calc(60px + env(safe-area-inset-bottom))}}
+
+.featuredTravel{margin-bottom:12px}.featuredTravel strong{font-size:18px}
+.featuredTravel>div{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.featuredTravel button{flex:1;display:block;padding:9px 4px;border-radius:12px;color:#225541;background:#e7f0dd;font-size:13px}
+.featuredTravel button:hover{background:#d4e7c5}.featuredTravel small{display:block;font-size:10px;margin-top:3px}
+
+body select,body .listing select{appearance:none;background:#fffef8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%2326614b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 12px center no-repeat;border:1px solid #cdd9c8;border-radius:13px;color:#24533f;padding:11px 34px 11px 13px;font:600 14px/1.4 system-ui,sans-serif;cursor:pointer;text-overflow:ellipsis;box-shadow:0 2px 4px #284b3b08}
+body select:hover,body .listing select:hover{border-color:#7d9f86;background-color:#f7f9ef}
+body select:focus-visible{outline:3px solid #81b99c66;outline-offset:2px}
+@supports (appearance:base-select){
+ body select,body .listing select,select::picker(select){appearance:base-select}
+ body select,body .listing select{background-image:none;padding-right:13px;align-items:center;gap:8px;white-space:nowrap}
+ select::picker-icon{content:"";width:8px;height:8px;border-right:2px solid #397156;border-bottom:2px solid #397156;transform:rotate(45deg);align-self:center;margin:0 3px 4px auto;flex-shrink:0}
+ select:open::picker-icon{transform:rotate(225deg);margin:4px 3px 0 auto}
+ select::picker(select){padding:6px;margin-block:5px;min-width:min(185px,84vw);max-height:min(330px,48dvh);border-radius:16px;border:1px solid #cdd8c6;background:#fffdf5;box-shadow:0 12px 32px #183d322b;color:#254b3b}
+ select option{padding:11px 13px;border-radius:10px;font:500 14px/1.35 system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;gap:12px}
+ select option::checkmark{order:1;margin-left:auto;color:#196342;font-weight:700}
+ select option:hover,select option:focus-visible{background:#f0eedc;outline:none}
+ select option:checked{font-weight:650;background:#e0efdf;color:#195038}
+}
+
+.searchPanel{width:min(94vw,590px)}
+.searchTools{display:grid;grid-template-columns:minmax(0,1fr) 148px;gap:10px;margin:16px 0 10px}
+.searchBox{position:relative;display:flex;align-items:center}
+.searchBox svg{position:absolute;left:13px;color:#59765f}
+.searchTools input,.searchTools select{height:46px;margin:0}
+.searchTools input{padding-left:39px;border-radius:13px;border-color:#ccd7c5;background:#fffef9;color:#234637;font:15px system-ui}
+.searchTools input:focus{outline:2px solid #719e82;outline-offset:1px}
+.searchPanel .row{margin-top:5px;border-radius:14px;padding:12px;gap:11px}
+.searchPanel .row:hover{background:#ecf2df}
+.searchPanel .row .grow{font-weight:700;font-size:15px}
+@media(max-width:520px){.searchTools{grid-template-columns:1fr}.searchTools input,.searchTools select{font-size:16px}.searchPanel .row{font-size:11px;gap:6px;padding:10px 4px}.searchPanel .row .grow{font-size:13px}.listing>.grid:has(select){grid-template-columns:1fr;gap:0}}
+
+.featuredTravel button .badge{display:block;margin:0 auto 5px;width:24px;height:24px;border-radius:7px}
+
+main > .notice{z-index:32}

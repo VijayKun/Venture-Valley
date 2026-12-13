@@ -196,7 +196,7 @@ export default function Founder({
     const dx = control.x - x,
       dz = control.z - z,
       r = Math.hypot(dx, dz);
-    root.visible = !!preview || r < (useWorld.getState().quality==="Low"?19:31)+(root.visible?4:0);
+    root.visible = !!preview || r < (useWorld.getState().quality==="Low"?24:38)+(root.visible?4:0);
     if (photo) photo.visible = !!preview || r < 15;
     if (!root.visible) {
       inside.current = false;

@@ -53,7 +53,9 @@ export function Sign({ p, w, s }: { p: Product; w: number; s: number }) {
     ctx.font = "bold 64px Georgia";
     ctx.fillText(mark(p), 70, 74);
     ctx.fillStyle = "#4a3127";
-    ctx.font = "bold 78px Georgia";
+    ctx.font = "bold 78px Trebuchet MS, sans-serif";
+    const fontSize=Math.floor(Math.min(78,78*350/ctx.measureText(p.name).width))
+    ctx.font = "bold "+fontSize+"px Trebuchet MS, sans-serif";
     ctx.fillText(p.name, 309, 74, 354);
     const tex = new T.CanvasTexture(el);
     tex.colorSpace = T.SRGBColorSpace;
@@ -62,7 +64,7 @@ export function Sign({ p, w, s }: { p: Product; w: number; s: number }) {
       img.onload = () => {
         ctx.fillStyle = "#fff1c8";
         ctx.fillRect(0, 0, 125, 144);
-        ctx.drawImage(img, 10, 16, 108, 108);
+        ctx.save();ctx.beginPath();ctx.roundRect(16,18,108,108,23);ctx.clip();ctx.drawImage(img,16,18,108,108);ctx.restore();
         tex.needsUpdate = true;
       };
       img.src = p.logo;
@@ -71,7 +73,7 @@ export function Sign({ p, w, s }: { p: Product; w: number; s: number }) {
   }, [p.name, p.slot, p.logo, p.status]);
   useEffect(() => () => map.dispose(), [map]);
   const { t } = plot(p),
-    size = t < 4 ? 2.45 : t < 6 ? 4.7 : 6.4;
+    size = t < 4 ? 3.08 : t < 6 ? 4.7 : 6.4;
   return (
     <group position={[0, t >= 4 ? 4.25 : t === 3 ? 5.68 : 3.22, w / 2 + 0.47]}>
       <mesh>
@@ -94,7 +96,7 @@ function House({ p, i }: { p: Product; i: number }) {
   const door = useRef<T.Group>(null!);
   useFrame(({ camera }, dt) => {
     const distance=camera.position.distanceToSquared(detail.current.parent!.position)
-    const limit=useWorld.getState().quality==='Low'?27:48
+    const limit=useWorld.getState().quality==='Low'?40:58
     detail.current.visible=distance<(limit+(detail.current.visible?5:0))**2
     if(!detail.current.visible)return
     pane.current.emissiveIntensity=dusk.value*.86
@@ -331,7 +333,7 @@ useEffect(()=>{const sh=sun.current.shadow
       />
       <RigidBody
         ref={body}
-        position={[c.x, 0.88, c.z]}
+        position={[spawn[0], 0.88, spawn[1]]}
         colliders={false}
         enabledRotations={[false, false, false]}
         friction={0}

@@ -1,6 +1,6 @@
 # Venture Valley administration
 
-Open /admin directly on the production domain. Only the sign-in page is public. Sign in using the Worker secret VV_ADMIN_KEY. Keep it outside Git, screenshots and logs. The key stays in page memory until refresh, sign-out or 15 minutes without keyboard or pointer input. Rotate it via Wrangler secret put if disclosed. Anyone with the key can view private submissions and manage publication.
+Open the assigned admin URL directly on the production domain. Only the sign-in page is public. Sign in using the Worker secret VV_ADMIN_KEY. Keep it outside Git, screenshots and logs. The key stays in page memory until refresh, sign-out or 15 minutes without keyboard or pointer input. Rotate it via Wrangler secret put if disclosed. Anyone with the key can view private submissions and manage publication.
 
 Overview shows active browsers in five minutes, distinct browser hashes since counter activation, sessions grouped by India date, listings and payment activity. The seven-day chart shows a dash before measurement began. Visits from different browsers, hostnames and cleared browser storage can count separately. Traffic includes tests and automated browsers. Paid volume sums USD orders in paid state before fees and excludes refunded orders. It is not payout accounting.
 

@@ -114,7 +114,7 @@ const picks=[
  ['squoosh','Squoosh','https://squoosh.app/',1,2,3,'#d7526c','Robin','Compress images and compare the results in your browser.','Drop in an image, choose a format and adjust quality. Compare both sides before downloading.'],
  ['photopea','Photopea','https://www.photopea.com/',2,4,0,'#167e72','Sage','Edit photos and layered designs in your browser.','Open an image, use the layers and selection tools, then export your work.']
 ].map(([slug,name,url,d,slot,variant,primary,founder,description,explanation])=>({
- id:'pick-'+slug,name,url,chunk:d+'-0',slot,variant,primary,founder,description,explanation,
+ id:'pick-'+slug,logo:'/brands/'+slug+'.png',name,url,chunk:d+'-0',slot,variant,primary,founder,description,explanation,
  category:'Design',date:'2026-12-14',status:'Editorial pick',visits:0,assigned:2*d,shirt:primary,
  modelId:modelKey(2*d,variant)
 }))
@@ -165,7 +165,7 @@ async function read(db,params){
  }
  const [state,extent]=await db.batch([db.prepare('SELECT revision,total FROM world_state WHERE id=1'),db.prepare("SELECT district_id,max(seq) n FROM world_chunks WHERE status='active' GROUP BY district_id ORDER BY district_id")])
  const featured=await editorial(db)
- return {...state.results[0],total:state.results[0].total+featured.length,extent:extent.results.map(r=>r.n),owned:[],pendingMode:true,staticMode:false,readOnly:false}
+ return {...state.results[0],total:state.results[0].total+featured.length,featured,extent:extent.results.map(r=>r.n),owned:[],pendingMode:true,staticMode:false,readOnly:false}
 }
 async function hash(value){
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('')
@@ -325,7 +325,8 @@ export default {
  if(request.method==='POST')return await write(request,env)
  check(request.method==='GET',405,'Invalid method')
  check(url.search.length<=256&&[...url.searchParams.keys()].every(k=>['q','id','view','chunk','offset','v'].includes(k)),400,'Invalid query')
- const key=new Request(url.toString()),cache=globalThis.caches?.default
+ const cacheUrl=new URL(url);cacheUrl.searchParams.set('_build','featured3')
+ const key=new Request(cacheUrl.toString()),cache=globalThis.caches?.default
  const hit=await cache?.match(key)
  if(hit)return hit
  const value=await read(env.DB,url.searchParams)

@@ -1,4 +1,5 @@
-import {guide} from "./Plaza";import {api,goTo,travel,startStream} from "./stream";import {spawn} from "./data";import Submit from "./Submit";
+import {guide} from "./Plaza";
+import {api,goTo,travel,startStream} from "./stream";import {spawn} from "./data";import Submit from "./Submit";
 import { Conversation, Customize } from "./Conversation";
 import { startTalk } from "./data";
 import { useEffect, useMemo, useState, useRef } from "react";
@@ -53,6 +54,7 @@ function WorldMap({ big = false }) {
     const timer = setInterval(() => refresh(Date.now()), 110);
     return () => clearInterval(timer);
   }, []);
+  const picks=big?useWorld.getState().featured:[]
   const svg = (
     <svg
       viewBox={big ? "-69 -138 138 207" : [c.x - 21, c.z - 21, 42, 42].join(" ")}
@@ -170,6 +172,11 @@ function WorldMap({ big = false }) {
   return (
     <div className="flex gap-4">
       <div className="mapColumn">
+        {!!picks.length&&<div className="featuredTravel"><strong>Featured tools</strong>
+          <div>{picks.map(tool=><button key={tool.id} onClick={()=>goTo(tool)} title={'Travel to '+tool.name}>
+            <Badge p={tool}/>{tool.name}<small>{districts[region(tool)]}</small>
+          </button>)}</div>
+        </div>}
         <div className="atlas">{svg}</div>
         <div className="grid grid-cols-2 gap-1 mt-3">
           {styles.map((name, i) => (
@@ -257,16 +264,34 @@ function Leaderboard(){
  </div>
 }
 function Find() {
-  const products = useWorld((s) => s.products),
+  const {products,featured,travelling}=useWorld(),
     [q, query] = useState(""),
     [sort, order] = useState("Name");
-  const [remote,found]=useState<Product[]>([]);useEffect(()=>{const ctrl=new AbortController();const timer=setTimeout(()=>{if(q)fetch("/api/world?q="+encodeURIComponent(q),{signal:ctrl.signal}).then(r=>r.json()).then(r=>{if(Array.isArray(r))found(r)}).catch(()=>{});else found([])},340);return()=>{clearTimeout(timer);ctrl.abort()}},[q]);const list = [...products,...remote.filter(p=>!products.some(x=>x.id===p.id))]
-    .map((p, i) => ({ p, i }))
+  const [remote,found]=useState<Product[]>([])
+  const [pending,waiting]=useState(false)
+  useEffect(()=>{
+    const ctrl=new AbortController()
+    const term=q.trim()
+    waiting(true)
+    const timer=setTimeout(async()=>{
+      try{
+        const r=await fetch('/api/world?q='+encodeURIComponent(term),{signal:ctrl.signal})
+        const data=await r.json()
+        if(!ctrl.signal.aborted)found(Array.isArray(data)?data:[])
+      }catch{if(!ctrl.signal.aborted)found([])}
+      finally{if(!ctrl.signal.aborted)waiting(false)}
+    },term?250:0)
+    return()=>{clearTimeout(timer);ctrl.abort()}
+  },[q])
+  const places=["Welcome Plaza",...districts].filter(name=>q.trim()&&name.toLowerCase().includes(q.trim().toLowerCase()))
+  const list=Array.from(new Map([...remote,...featured,...products].map(p=>[p.id,p])).values())
+    .map(p => ({ p }))
     .filter(({ p }) =>
       [
         p.name,
         p.category,
         p.founder,
+        p.url, p.status, p.status==="Editorial pick"?"featured demo example":"",
         p.status === "Undisclosed" ? "Neutral lodge" : styles[tier(p)],
         districts[region(p)],
         p.mrr,
@@ -287,16 +312,18 @@ function Find() {
     );
   return (
     <>
-      <div className="flex gap-2">
-        <input
+      <div className="searchTools">
+        <div className="searchBox"><Search size={18}/><input
+          type="search" aria-label="Search products"
           autoFocus
-          placeholder="Product, founder, category or tier"
+          placeholder="Search products, founders or places"
           value={q}
           onChange={(e) => query(e.target.value)}
-        />
+          onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing)e.currentTarget.closest('article')?.querySelector<HTMLButtonElement>('button.row')?.click()}}
+        /></div>
         <select
           aria-label="Rank by"
-          style={{ width: 135 }}
+          value={sort}
           onChange={(e) => order(e.target.value)}
         >
           {["Name", "Newest", "MRR tier", "Most visited"].map(
@@ -307,11 +334,15 @@ function Find() {
         </select>
       </div>
       <small>
-        Select a product to travel to its door.
+        {travelling?'Travelling to '+travelling+'…':'Select a product to travel to its door.'}
       </small>
-      {!list.length && <p>{products.length?'No matching products.':'The first plots are open. List your building to join the valley.'}</p>}
-      {list.map(({ p, i }) => (
-        <button className="row" key={i} onClick={() => goTo(p)}>
+      {!list.length && !places.length && <p>{pending?'Searching…':'No matches. Try another product or founder.'}</p>}
+      {places.map(name=>{
+        const [x,z]=name==='Welcome Plaza'?spawn:starts[districts.indexOf(name)]
+        return <button className="row" key={name} disabled={!!travelling} onClick={()=>travel(x,z)}><MapPin size={18}/>{name}</button>
+      })}
+      {list.map(({ p }) => (
+        <button className="row" key={p.id} disabled={!!travelling} onClick={() => goTo(p)}>
           <Badge p={p} />
           <span className="grow">
             {p.name}
@@ -503,26 +534,18 @@ export default function Game() {
   }, [sound]);
   useEffect(() => {
 
-    const saved = localStorage.getItem("valley-lake-view");
-    let prior;try{prior=saved?JSON.parse(saved):null}catch{localStorage.removeItem("valley-lake-view")}
-    if(prior&&[prior.x,prior.z,prior.angle,prior.pitch,prior.zoom].every(Number.isFinite)&&!location.search&&Math.abs(prior.x)<680000&&Math.abs(prior.z)<680000){const {x,z,angle,pitch,zoom}=prior;Object.assign(c,{x,z,angle,pitch:Math.max(-1.54,Math.min(1.4,pitch)),zoom:Math.min(205,Math.max(3,zoom))})}
-    else if(!location.search){c.intro=2.55}
+    // Every new session starts at the plaza. Only explicit product links travel on boot.
+    try { localStorage.removeItem("valley-lake-view") } catch {}
+    Object.assign(c,{x:spawn[0],z:spawn[1],angle:spawn[2],pitch:.32,zoom:8.4,warp:null,
+      intro:new URLSearchParams(location.search).get('product') ? 0 : 2.55})
     const stopStream=startStream()
     let prefs;try{prefs=JSON.parse(localStorage.getItem('valley-settings')||'{}')||{}}catch{prefs={}}
     set({quality:['Low','Medium','High'].includes(prefs.quality)?prefs.quality:'Auto',volume:prefs.volume??.52,night:prefs.night??false,sound:prefs.sound??false})
     const unsub=useWorld.subscribe(({quality,volume,night,sound})=>localStorage.setItem('valley-settings',JSON.stringify({quality,volume,night,sound})))
-    function persist() {
-      const { x, z, angle, zoom, pitch } = c;
-      localStorage.setItem(
-        "valley-lake-view",
-        JSON.stringify({ x, z, angle, zoom, pitch }),
-      );
-    }
     function stop() {
       c.keys.clear();
       c.joy = [0, 0];
       move(false);
-      persist();
     }
     function key(e: KeyboardEvent) {
       const k = e.key.toLowerCase(),
@@ -550,17 +573,17 @@ export default function Game() {
     window.addEventListener("keydown", key);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", stop);
-    window.addEventListener("pagehide", persist);
+    window.addEventListener("pagehide", stop);
     return () => {
       unsub();stopStream();window.removeEventListener("keydown", key);
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", stop);
-      window.removeEventListener("pagehide", persist);
+      window.removeEventListener("pagehide", stop);
     };
   }, []);
   return (
     <main>
-      <Scene /><Welcome/>
+      <Scene />
       <header className="glass">
         <div className="seal">
           <Trees size={28} />
@@ -683,7 +706,7 @@ export default function Game() {
             if (e.target === e.currentTarget) set({ panel: "" });
           }}
         >
-          <article className={panel === "World map" ? "mapPanel" : panel==="Search"?"":"listingPanel"}>
+          <article className={panel === "World map" ? "mapPanel" : panel==="Search"?"searchPanel":"listingPanel"}>
             <div className="flex justify-between items-center mb-3">
               <h2>{panel}</h2>
               <button title="Close" onClick={() => set({ panel: "" })}>
@@ -702,10 +725,4 @@ export default function Game() {
       )}
     </main>
   );
-}
-
-function Welcome(){
- const [visible,show]=useState(()=>!location.search&&!localStorage.getItem('valley-lake-view'))
- useEffect(()=>{const t=setTimeout(()=>show(false),3100);return()=>clearTimeout(t)},[])
- return visible?<button className="welcome" onClick={()=>{show(false);c.intro=0}}>Every great company starts somewhere.</button>:null
 }
