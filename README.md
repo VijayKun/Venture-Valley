@@ -1,6 +1,6 @@
 # Venture Valley
 
-[Enter Welcome Plaza](https://rogor.fun) in a single-player 3D SaaS directory. Move with WASD or arrows, sprint with Shift and jump with Space. Drag to look around, scroll to zoom and press M for the map, quality and time controls. On mobile use the joystick. Press E near the guide or a founder to talk.
+[Enter Welcome Plaza](https://rogor.fun) in a single-player 3D SaaS directory. Move with WASD or arrows, sprint with Shift and jump with Space. Drag to look around, scroll to zoom and press M for the map and fast travel. The clock follows the browser’s local time with dawn from 5 to 7 AM and dusk from 5 to 7 PM. Graphics adapt automatically while exploring. On mobile use the joystick. Press E near the guide or a founder to talk.
 
 The directory features three clearly identified editorial picks on spare plots. Choose List your building to preview an architecture and customize your founder. Text submissions are stored privately in D1 until payment is confirmed. See [checkout setup](PAYMENTS.md) and the [tier guide](docs/tiers.jpg). Return to List your building → Your listings to edit. See [admin setup](ADMIN.md). Logos and photo avatars currently use local drafts. No checkout is live. The visitor card estimates active browsers in the last five minutes without sharing player positions.
 

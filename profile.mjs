@@ -47,7 +47,8 @@ async function sample(label,ms=3400,shot=true){
 }
 const key=k=>page.keyboard.press(k)
 async function travel(i){await key('m');await page.locator('section button').nth(i+1).click();await wait(1700)}
-async function night(){await key('m');await page.getByText(/Nightfall|Daylight/).click();await key('m');await wait(2400)}
+let dark=false
+async function night(){dark=!dark;await page.clock.setFixedTime(await page.evaluate(d=>new Date().setHours(d?22:12,0,0,0),dark));await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await wait(2400)}
 if(+duration){
 const end=Date.now()+duration*1000
 let n=0
@@ -67,7 +68,6 @@ await sample('spawn')
 for(let i=0;i<5;i++){await travel(i);await sample('district'+i);await night();await sample('night'+i);await night()}
 await page.mouse.move(505,350);await page.mouse.down()
 await Promise.all([sample('rotation',3300,false),page.mouse.move(1020,330,{steps:32})]);await page.mouse.up()
-for(const q of ['High','Low']){await key('m');await page.locator('section select').first().selectOption(q);await key('m');await wait(1500);await sample(q)}
 await page.setViewportSize({width:390,height:844});await sample('mobile')
 }
 }finally{await browser.close()}

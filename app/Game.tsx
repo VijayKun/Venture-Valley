@@ -48,7 +48,7 @@ import {
 
 
 function WorldMap({ big = false }) {
-  const { products, zone, quality, iso, night, travelling } = useWorld();
+  const { products, zone, iso, travelling } = useWorld();
   const [, refresh] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => refresh(Date.now()), 110);
@@ -225,22 +225,8 @@ function WorldMap({ big = false }) {
             }
           />
         </label>
-        <label>
-          Graphics
-          <select
-            value={quality}
-            onChange={(e) => set({ quality: e.target.value })}
-          >
-            {["Auto", "Low","Medium", "High"].map((q) => (
-              <option key={q}>{q}</option>
-            ))}
-          </select>
-        </label>
         <button className="row" onClick={() => set({ iso: !iso })}>
           {iso ? "Follow camera" : "Aerial view"}
-        </button>
-        <button className="row" onClick={() => {c.minutes=night?490:1210;set({night:!night})}}>
-          {night ? "Daylight" : "Nightfall"}
         </button>
       </section>
     </div>
@@ -507,19 +493,31 @@ function Activity(){
  <div><b>{active.visitors?.toLocaleString()??'—'}</b>Total visitors</div>
  </div>
 }
+function syncClock() {
+  const now=new Date()
+  const minutes=now.getHours()*60+now.getMinutes()
+  const night=minutes<360||minutes>=1080
+  const state=useWorld.getState()
+  if(state.minutes!==minutes||state.night!==night)set({minutes,night})
+}
 function Time() {
-  const [min, change] = useState(c.minutes),
-    night = useWorld((s) => s.night);
-  useEffect(() => {
-    if(night && c.minutes===490)c.minutes=1210
-    change(c.minutes)
-    const t=setInterval(()=>{
-      c.minutes=(c.minutes+1)%1440
-      change(c.minutes)
-      if(c.minutes===420||c.minutes===1140)set({night:c.minutes===1140})
-    },5000);
-    return () => clearInterval(t);
-  }, [night]);
+  const min=useWorld(s=>s.minutes),night=useWorld(s=>s.night)
+  useEffect(()=>{
+    let timer:number
+    const update=()=>{
+      window.clearTimeout(timer)
+      syncClock()
+      timer=window.setTimeout(update,60000-Date.now()%60000+25)
+    }
+    update()
+    window.addEventListener('focus',update)
+    document.addEventListener('visibilitychange',update)
+    return ()=>{
+      window.clearTimeout(timer)
+      window.removeEventListener('focus',update)
+      document.removeEventListener('visibilitychange',update)
+    }
+  },[])
   return (
     <>
       {night ? (
@@ -548,8 +546,8 @@ export default function Game() {
       intro:new URLSearchParams(location.search).get('product') ? 0 : 2.55})
     const stopStream=startStream()
     let prefs;try{prefs=JSON.parse(localStorage.getItem('valley-settings')||'{}')||{}}catch{prefs={}}
-    set({quality:['Low','Medium','High'].includes(prefs.quality)?prefs.quality:'Auto',volume:prefs.volume??.52,night:prefs.night??false,sound:prefs.sound??false})
-    const unsub=useWorld.subscribe(({quality,volume,night,sound})=>localStorage.setItem('valley-settings',JSON.stringify({quality,volume,night,sound})))
+    set({volume:prefs.volume??.52,sound:prefs.sound??false})
+    const unsub=useWorld.subscribe(({volume,sound})=>localStorage.setItem('valley-settings',JSON.stringify({volume,sound})))
     function stop() {
       c.keys.clear();
       c.joy = [0, 0];

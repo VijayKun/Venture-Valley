@@ -218,9 +218,9 @@ p {
   }
 }
 .shade {
-  background: #162a264f;
+  background: #122a2675;
   z-index: 20;
-  backdrop-filter: blur(5px);
+  backdrop-filter: none;
 }
 article {
   border-radius: 25px;
@@ -757,3 +757,4 @@ main > .notice{z-index:32}
   .mapPanel .travelStart { order: -1 }
   .mapPanel > .flex.gap-4 { gap: 4px }
 }
+.shade article, .shade button { backdrop-filter: none }

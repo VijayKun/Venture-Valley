@@ -30,12 +30,12 @@ try {
   await page.getByTitle("Enable sound").click();
   await page.keyboard.press("m");
   await page.screenshot({ path: "test-results/map.jpg" });
-  await page.getByText("Nightfall").click();
+  await page.clock.setFixedTime(await page.evaluate(()=>new Date().setHours(22,0,0,0)));await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await page.keyboard.press("m");
   await page.waitForTimeout(900);
   await page.screenshot({ path: "test-results/night.jpg" });
   await page.keyboard.press("m");
-  await page.getByText("Daylight").click();
+  await page.clock.setFixedTime(await page.evaluate(()=>new Date().setHours(12,0,0,0)));await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await page.keyboard.press("m");
   await page.mouse.move(500, 495);
   await page.mouse.down();
@@ -164,7 +164,7 @@ try {
   console.log(await page.locator("header").innerText());
   await page.setViewportSize({ width: 1000, height: 625 });
   await page.keyboard.press("m");
-  await page.getByText("Nightfall").click();
+  await page.clock.setFixedTime(await page.evaluate(()=>new Date().setHours(22,0,0,0)));await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await page.locator("section button").nth(3).click();
   await page.waitForTimeout(1500);
   await page.screenshot({ path: "test-results/city.jpg" });

@@ -6,7 +6,7 @@ import { doorstep } from "./data";
 import { memo,useEffect, useMemo, useRef } from "react";
 import * as T from "three";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useGLTF, Detailed, AdaptiveDpr } from "@react-three/drei";
+import { useGLTF, Detailed } from "@react-three/drei";
 import {
   Physics,
   RigidBody,
@@ -167,7 +167,7 @@ function Player({ walls }: { walls: Solid[] }) {
 useEffect(()=>{const sh=sun.current.shadow
  if(sh.map&&sh.map.width!==size){sh.map.dispose();sh.map=null;sh.needsUpdate=true}
  },[size])
-   useFrame(({ camera, clock, performance }, delta) => {
+   useFrame(({ camera, clock }, delta) => {
     const dt = Math.min(delta, 0.06),
       rb = body.current,
       state = useWorld.getState(),
@@ -314,7 +314,6 @@ useEffect(()=>{const sh=sun.current.shadow
     if (state.target >= 0 && near === -1) set({ target: -1 });
     const zone = Math.hypot(c.x,c.z)<13?5:district(c.x,c.z);const place=places.find(([name,x,z])=>Math.hypot(c.x-x,c.z-z)<(name==="Guide"?2.5:2.75))?.[0]||"";if(place!==state.place)set({place});
     if (zone !== state.zone || near !== state.near) set({ zone, near });
-    if (delta > 0.038 && state.quality === "Auto") performance.regress();
   });
   return (
     <>
@@ -514,7 +513,30 @@ const World=memo(function World() {
     </>
   );
 })
-export default function Scene() {
+// Resizing a WebGL buffer clears it. Hold its size through menus and isolated
+// stalls, and step only after several seconds of consistent frame timings.
+function StableResolution() {
+  const sample=useRef({elapsed:0,frames:0,cooldown:2})
+  useFrame(({viewport,setDpr},dt)=>{
+    const s=sample.current
+    if(useWorld.getState().panel||document.hidden||dt>.5){
+      s.frames=s.elapsed=0
+      s.cooldown=1
+      return
+    }
+    if(s.cooldown>0){s.cooldown-=dt;return}
+    s.elapsed+=dt
+    s.frames++
+    if(s.elapsed<3)return
+    const fps=s.frames/s.elapsed
+    s.elapsed=s.frames=0
+    const dpr=viewport.dpr
+    const next=fps<29?Math.max(.75,dpr-.25):fps>54?Math.min(1.25,dpr+.25):dpr
+    if(next!==dpr){setDpr(next);s.cooldown=8}
+  })
+  return null
+}
+export default memo(function Scene() {
   const q = useWorld(v=>v.quality);
   const drag = useRef<number[] | null>(null);
   return (
@@ -557,8 +579,8 @@ export default function Scene() {
         gl={{ alpha: true, antialias: true }}
       >
         <World />
-        {q === "Auto" && <AdaptiveDpr />}
+        {q === "Auto" && <StableResolution />}
       </Canvas>
     </div>
   );
-}
+})

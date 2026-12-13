@@ -290,13 +290,14 @@ export const useWorld = create(() => ({
   target: -1,
   zone: 5, // Welcome Plaza, before the first physics frame
   quality: "Auto",
+  minutes: 0,
   night: false,
   sound: false,
   volume: 0.52,
   iso: false,
 }));
 export const set = useWorld.setState;
-export const spawn=[0,10.4,0];export const control = { minutes:490,intro:0,
+export const spawn=[0,10.4,0];export const control = { intro:0,
   keys: new Set<string>(),
   joy: [0, 0],
   angle: 0,

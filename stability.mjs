@@ -28,7 +28,7 @@ for(const i of [0,5,1,2,3,4]){
  await p.mouse.wheel(0,730);await wait(700)
  await shot('wide'+i)
  await p.keyboard.down('Shift');await p.keyboard.down('w');await wait(600);await p.keyboard.up('Shift');await wait(530);await p.keyboard.up('w')
- await m();await p.getByText(/Daylight|Nightfall/).click();await p.locator('section select').first().selectOption(i%2?'Low':'High');await m()
+ await m();await wait(900);await m()
  await wait(520);await shot('transition'+i)
  await p.setViewportSize({width:410,height:830});await wait(510);await shot('phone'+i);await p.setViewportSize({width:1100,height:680})
 }

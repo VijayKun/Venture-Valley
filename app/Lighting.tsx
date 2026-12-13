@@ -22,10 +22,9 @@ export function Atmosphere(){
  const [top,bottom]=useMemo(()=>[new T.Color(),new T.Color()],[])
  const previous=useRef(-1)
  useFrame(({scene,gl},delta)=>{
- const {night,quality}=useWorld.getState()
- const m=control.minutes
- const target=night?(m>720?1:1-T.MathUtils.smoothstep(m,300,420)):T.MathUtils.smoothstep(m,1020,1140)
- const n=dusk.value=T.MathUtils.damp(dusk.value,target,2.45,Math.min(.1,delta))
+ const {quality,minutes:m}=useWorld.getState()
+ const target=m<720?1-T.MathUtils.smoothstep(m,300,420):T.MathUtils.smoothstep(m,1020,1140)
+ const n=dusk.value=previous.current<0?target:T.MathUtils.damp(dusk.value,target,2.45,Math.min(.1,delta))
  const sunset=4*n*(1-n)
  const fog=scene.fog as T.Fog
  const [sky,horizon,dark,blue,day,moon,gold,ice,rose,apricot,soil,bounce]=palette
