@@ -18,8 +18,8 @@ The Worker limits metadata requests to six per minute per IP in addition to the 
 
 ## District layout
 
-The first five chunks form concentric districts around Welcome Plaza, with 20 plots each. From the plaza outward the districts are Unicorn District ($1M+), SaaS City ($50K+), Startup Town ($5K+), Indie Outskirts ($500+) and Founder's Village. Eligibility uses assigned building tiers. Unverified submissions stay in the village. Editorial picks illustrate different districts without claiming revenue.
+The first five chunks follow winding streets around Welcome Plaza, with 20 plots each. The central avenues, eastern and western riverbanks, foothills and coastal village correspond respectively to Unicorn District ($1M+), SaaS City ($50K+), Startup Town ($5K+), Indie Outskirts ($500+) and Founder's Village. Eligibility uses assigned building tiers. Unverified submissions stay in the village. Editorial picks illustrate different districts without claiming revenue.
 
-Plot IDs remain stable. The Worker and client use site() in app/data.ts to derive positions from district, chunk sequence and slot. Old D1 coordinates are retained for compatibility. Use the projected location for travel. When a ring fills, additional 20-plot neighborhoods extend beyond the central town. Buildings are not reordered by daily MRR.
+Plot IDs remain stable. The Worker and client use site() in app/data.ts to derive positions from district, chunk sequence and slot. Old D1 coordinates are retained for compatibility. Use the projected location for travel. When a district fills, additional 20-plot neighborhoods extend beyond the central town. Buildings are not reordered by daily MRR.
 
 Run node --import tsx rings.test.ts to check full occupancy and node districts.test.mjs <preview-url> to test travel. Add --touch for phone emulation.

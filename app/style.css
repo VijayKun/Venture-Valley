@@ -760,7 +760,7 @@ main > .notice{z-index:32}
 .valleyAtlas{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(272px,1fr);gap:22px}
 .valleyAtlas .mapColumn{width:100%}
 .valleyAtlas .atlas{border-radius:22px;border:3px solid #fff;box-shadow:0 0 0 1px #c7d7ba;cursor:default}
-.ringHit,.atlasPin{cursor:pointer}
+.mapStop,.atlasPin{cursor:pointer}
 .atlasPin:hover circle,.atlasPin:focus circle{stroke:#25473a;stroke-width:1.7}
 .valleyAtlas section{display:block}
 .valleyAtlas .spawnPoint{margin:0;padding:10px 14px;border-radius:15px;font-size:15px}

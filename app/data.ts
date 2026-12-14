@@ -65,20 +65,71 @@ export const qualify = (p: Partial<Product>) =>
   );
 export const tier=(p:Partial<Product>)=>p.assigned??qualify(p); export const region = (p: Partial<Product>) => Math.floor(tier(p) / 2);
 
-// The five original chunks share a single town. District IDs and slot IDs stay stable.
-export const radius=[94,80,66,52,38]
+// Each lane has two junctions and five addresses with plots on both sides.
 export const edge=102
-export const ringRoad=(d:number)=>radius[d]-6
+type Point=[number,number]
+const lanes:Point[][][]=[
+ [
+  [[0,61],[-14,65],[-32,79],[-51,83],[-70,72],[-89,78],[-99,89]],
+  [[0,61],[15,62],[32,74],[52,82],[72,79],[88,63],[98,59]]
+ ],[
+  [[0,-54],[-14,-60],[-32,-66],[-49,-69],[-67,-60],[-85,-63],[-97,-76]],
+  [[0,-54],[14,-59],[30,-60],[48,-56],[66,-63],[83,-76],[97,-79]]
+ ],[
+  [[-21,-17],[-42,-17],[-52,-20],[-67,-20],[-78,-16],[-90,-16],[-98,-21]],
+  [[-22,19],[-42,20],[-54,17],[-66,16],[-78,20],[-90,23],[-100,21]]
+ ],[
+  [[21,-17],[39,-17],[51,-16],[63,-17],[75,-22],[87,-21],[97,-16]],
+  [[22,19],[39,16],[49,18],[65,22],[75,21],[87,18],[97,16]]
+ ],[
+  [[-24,-43],[-23,-35],[-22,-25],[-21,-11],[-21,11],[-24,28],[-26,37]],
+  [[25,-43],[24,-35],[22,-25],[21,-11],[21,11],[23,28],[24,38]]
+ ]
+]
+export const bridges=[-60,-21,21,57]
+// Sample a Catmull-Rom curve once for both the road mesh and the maps.
+function curve(path:Point[]){
+ const points:Point[]=[]
+ for(let i=0;i<path.length-1;i++){
+  const a=path[i-1]??path[i],b=path[i],c=path[i+1],e=path[i+2]??c
+  for(let j=0;j<8;j++){
+   const t=j/8
+   const coord=(k:number)=>b[k]+.5*t*(c[k]-a[k]+t*(2*a[k]-5*b[k]+4*c[k]-e[k]+t*(3*(b[k]-c[k])+e[k]-a[k])))
+   points.push([coord(0),coord(1)])
+  }
+ }
+ return points.concat([path[path.length-1]])
+}
+const road=(path:Point[],width=3.5,d=-1)=>({points:curve(path),width,d})
+export const streets=[
+ road([[0,-102],[0,-54],[0,61],[0,102]],5),
+ road([[-24,-43],[0,-47],[25,-43]],4),
+ road([[-26,37],[0,48],[24,38]],4),
+ road([[-97,-76],[-95,-52],[-85,-37],[-98,-21],[-100,21],[-92,44],[-99,68],[-99,89]]),
+ road([[97,-79],[95,-55],[95,-40],[97,-16],[97,16],[98,39],[98,59]]),
+ road([[-60,-21],[-60,-12],[-60,0],[-60,17]]),road([[57,-17],[57,0],[57,11],[57,21]]),
+ road([[-102,-4.6],[102,-4.6]],3.4),road([[-102,4.6],[102,4.6]],3.4),
+ ...lanes.flatMap((pair,d)=>pair.map(path=>road(path,d===4?5:4,d)))
+]
+const lots=lanes.map((pair,d)=>Array.from({length:20},(_,i)=>{
+ const path=pair[Math.floor(i/10)],k=1+(d===4?[1,2,3,0,4][i%5]:i%5)
+ const [x,z]=path[k],dx=path[k+1][0]-path[k-1][0],dz=path[k+1][1]-path[k-1][1]
+ const scale=(i%10<5?-1:1)/Math.hypot(dx,dz),nx=dz*scale,nz=-dx*scale
+ return {x:x-6.6*nx,z:z-6.6*nz,nx,nz,yaw:Math.atan2(nx,nz)}
+}))
 export const district=(x:number,z:number)=>{
  if(z< -edge)return 4
  if(Math.abs(x)>edge)return (x>0?1:0)+(z<0?2:0)
- return Math.max(0,Math.min(4,Math.floor((101-Math.hypot(x,z))/14)))
+ let nearest=Infinity,id=4
+ for(let d=0;d<5;d++)for(const p of lots[d]){
+  const dist=(p.x-x)**2+(p.z-z)**2
+  if(dist<nearest){nearest=dist;id=d}
+ }
+ return id
 }
-// Arrive on the promenade facing the district landmark, clear of its entrance.
-export const starts=radius.map((_,d)=>{
- const target=site(d,[4,2,4,4,5][d])
- const road=ringRoad(d),a=Math.atan2(target.x,-target.z)+(d>=3?16:9)/road
- const x=road*Math.sin(a),z=-road*Math.cos(a)
+export const starts=lots.map((plots,d)=>{
+ const target=plots[[4,2,4,4,5][d]]
+ const [x,z]=d===4?lanes[4][0][3]:[target.x+target.nx*8,target.z+target.nz*8]
  return [x,z,Math.atan2(x-target.x,z-target.z)]
 })
 export const tierColors = [
@@ -105,12 +156,7 @@ export function site(d:number,i:number,n=0){
   const x=X+[-25,-9,9,25][row],z=Z+[-28,-18,-8,10,24][i%5]
   return {x,z,nx,nz:0,yaw:nx*Math.PI/2}
  }
- // Alternate which avenues receive the first bookings. The north vista stays open.
- const order=[2,17,6,13,7,18,8,12,3,16,1,11,4,15,9,10,0,19,5,14]
- const k=(order[i]+5*d)%20
- const angle=(Math.floor(k/5)*90+[11,28,45,62,79][k%5])*Math.PI/180
- const nx=-Math.sin(angle),nz=Math.cos(angle)
- return {x:-nx*radius[d],z:-nz*radius[d],nx,nz,yaw:Math.atan2(nx,nz)}
+ return lots[d][i]
 }
 export const colors = [
   "#ee6434",

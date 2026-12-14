@@ -3,7 +3,7 @@ import {canopy} from './Canopy'
 import {finishSurface} from './Surfaces'
 import {dusk} from './Lighting'
 import * as T from "three";
-import { Product, region, colors, edge, ringRoad, site } from "./data";
+import { Product, region, colors, edge, streets, bridges, site } from "./data";
 export const wood = "#90512e",
   cream = "#fff1cc",
   trim = "#563937",
@@ -188,7 +188,7 @@ export function townScenery(a:ReturnType<typeof batch>, d:number, products:Produ
     b(side*1.3,y,-2.53,1.55,1.12,.09,'#f7bd6a')
    }
   }
-  if(d<3){
+  if(d<4){
    for(let j=-4;j<=4;j++)b(j*.55,2.42,2.83,.55,.16,.93,j%2?cream:accent,0,0,0,.29)
    b(0,h+.29,0,5.6,.26,5.6,accent)
    b(0,h+1.2,0,7.85,1.76,7.85,accent,5,0,Math.PI/4)
@@ -215,44 +215,49 @@ export function town(products:Product[]){
  const a=batch(),{b,solid,at}=a
  b(0,-.32,0,edge*2,.6,edge*2,'#94c85f')
  const roads:T.BufferGeometry[]=[]
- const street=['#e6bc82','#e8cb99','#cfb89c','#90a1a6','#788c96']
- function band(inner:number,outer:number,y:number,color:string){
-  const g=new T.RingGeometry(inner,outer,128).rotateX(-Math.PI/2).translate(0,y,0)
-  const rgb=new T.Color(color),arr=new Float32Array(g.attributes.position.count*3)
-  for(let i=0;i<arr.length;i+=3)rgb.toArray(arr,i)
-  g.setAttribute('color',new T.BufferAttribute(arr,3))
+ const street=['#e2b879','#e8cb99','#d8a887','#c69478','#778996']
+ // Shared, indexed strips follow the same samples as the atlas.
+ function strip(points:number[][],width:number,y:number,color:string){
+  const vertices:number[]=[],indices:number[]=[],rgb:number[]=[],tint=new T.Color(color)
+  points.forEach(([x,z],i)=>{
+   const prev=points[i-1]??points[i],next=points[i+1]??points[i]
+   const dx=next[0]-prev[0],dz=next[1]-prev[1],r=width/(2*Math.hypot(dx,dz))
+   for(const s of [r,-r]){
+    vertices.push(x+s*dz,y,z-s*dx)
+    rgb.push(tint.r,tint.g,tint.b)
+   }
+   const k=i*2
+   if(i)indices.push(k-2,k-1,k,k,k-1,k+1)
+  })
+  const g=new T.BufferGeometry()
+  g.setIndex(indices)
+  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+  g.computeVertexNormals()
   roads.push(g)
  }
- for(const side of [-1,1]){
-  b(0,.012,side*56,5,.04,92,'#efd49e')
-  for(const bank of [-1,1])b(side*56,.009,bank*4.57,92,.04,3.42,'#efd49e')
- }
+ streets.forEach(({points,width,d},i)=>{
+  strip(points,width+.65,.008+i*.0012,'#fff0c9')
+  strip(points,width,.035+i*.0012,street[d]??'#ebcd99')
+  if(d===4)strip(points,.13,.061,'#f8d886')
+ })
  b(0,.046,0,edge*2,.04,5.6,'#52c4d5')
  b(0,.047,0,31,.055,19,'#45bed6',2)
+ for(const x of bridges){
+  for(let j=-7;j<=7;j++)b(x,.072,j*.45,5.3,.09,.423,j%2?'#b87649':'#ce8852')
+  for(const dx of [-2.57,2.57]){
+   b(x+dx,.88,0,.13,.14,6.7,trim)
+   for(let j=-3;j<=3;j+=2)b(x+dx,.48,j,.2,.96,.2,wood)
+   solid(x+dx,0,.2,6.3,1)
+   for(const z of [-3,3]){
+    b(x+dx,1.68,z,.13,3.36,.13,trim,2)
+    b(x+dx,3.59,z,.49,.69,.49,'#ffc43c')
+    b(x+dx,4,z,.75,.29,.75,trim,3)
+   }
+  }
+ }
  const occupied=new Set(products.filter(p=>!p.chunk||p.chunk.endsWith('-0')).map(p=>region(p)+':'+p.slot))
  for(let d=0;d<5;d++){
-  const r=ringRoad(d),wide=d>2?2.15:1.94
-  band(r-wide-.45,r+wide+.45,.037,'#fff0c9')
-  band(r-wide,r+wide,.05,street[d])
-  if(d>=3){
-   for(const line of [-.09,.09])band(r+line-.037,r+line+.037,.058,'#f3cc7a')
-  }
-  for(const side of [-1,1]){
-   const x=side*r
-   for(let j=-7;j<=7;j++)b(x,.072,j*.45,5.3,.09,.423,j%2?'#b87649':'#ce8852')
-   for(const dx of [-2.57,2.57]){
-    b(x+dx,.88,0,.13,.14,6.7,trim)
-    for(let j=-3;j<=3;j+=2)b(x+dx,.48,j,.2,.96,.2,wood)
-    solid(x+dx,0,.2,6.3,1)
-   }
-   for(const z of [-1,1]){
-    const u=side*(r-3.5)
-    b(u,1.68,z*6.8,.13,3.36,.13,trim,2)
-    b(u,3.59,z*6.8,.49,.69,.49,'#ffc43c')
-    b(u,4,z*6.8,.75,.29,.75,trim,3)
-    solid(u,z*6.8,.22,.22,4)
-   }
-  }
   for(let i=0;i<20;i++){
    const {x,z,yaw}=site(d,i)
    const busy=occupied.has(d+':'+i)||[[4,5,1],[2,5,3],[4,5,1],[4,5,0],[5,10,7,12,8]][d].includes(i)
@@ -282,28 +287,23 @@ export function town(products:Product[]){
   at()
   townScenery(a,d,products.filter(p=>p.chunk===d+'-0'))
  }
- // Formal tree avenues, with short hedges between intersections.
- for(const s of [-1,1])for(const side of [-1,1]){
-  for(const r of [26,43,56,70,84,98]){
-   const x=s*4.8,z=side*r
-   b(x,1.44,z,.38,2.87,.38,wood,2)
-   solid(x,z,.43,.43,4)
-   for(let k=0;k<3;k++)b(x,2.75+k*.92,z,3.32-.59*k,2.76,3.32-.59*k,k===0?'#307257':k===1?'#418c60':'#73b453',3)
-   b(x,.38,z,1.78,.72,1.78,'#b39067',2)
-   b(x,.8,z,1.71,.27,1.71,'#6ba039',2)
-  }
-  for(let k=0;k<14;k++){
-   const x=side*(49+(k*31)%50),z=s*(64+(k*13)%35)
-   if(Math.hypot(x,z)<103)continue
-   b(x,1.38,z,.49,2.76,.49,wood,2)
-   b(x,4,z,4.8,5.5,4.8,k%3?'#63a741':'#f1ad59',1)
-   solid(x,z,.48,.48,4)
-  }
+ // Keep the central sightline open. Cluster trees in the meadows between lanes.
+ const parcels=Array.from({length:100},(_,i)=>site(Math.floor(i/20),i%20))
+ for(let i=0;i<270;i++){
+  const x=96*Math.sin(i*8.43),z=96*Math.cos(i*1.27)
+  if(Math.abs(x)<9||Math.abs(z)<11||Math.hypot(x,z)<22)continue
+  if(parcels.some(p=>(x-p.x)**2+(z-p.z)**2<64))continue
+  if(streets.some(r=>r.points.some(([u,v])=>(x-u)**2+(z-v)**2<32)))continue
+  const h=2.5+.7*Math.cos(i)
+  b(x,h/2,z,.43,h,.43,wood,2)
+  solid(x,z,.43,.43,4)
+  if(z<0)for(let k=0;k<3;k++)b(x,h+k*.92,z,3.32-.59*k,2.76,3.32-.59*k,['#307257','#418c60','#73b453'][k],3)
+  else b(x,h+1,z,4.8,5,4.8,i%3?'#63a741':'#ffaeb0',1)
+  for(let k=-1;k<=1;k++)b(x+k*.7,.28,z+1,.75,.64,.78,k?'#649c44':'#ffcf72',1)
  }
- // Keep the canal passable at all five bridges and around the plaza island.
  for(const sign of [-1,1]){
   let from=10.7
-  for(const to of [32,46,60,74,88,edge+2.65]){
+  for(const to of [...bridges.map(x=>x*sign).filter(x=>x>0).sort((a,b)=>a-b),edge+2.65]){
    const end=to-2.65
    solid(sign*(from+end)/2,0,end-from,5.6,1)
    from=to+2.65
@@ -312,21 +312,6 @@ export function town(products:Product[]){
    const z=i*1.6,start=Math.sqrt(119-z*z),end=15.2*Math.sqrt(1-z*z/90)
    solid(sign*(start+end)/2,z,end-start,1.6,1)
   }
- }
- // Gardens between the gate and the inner promenade.
- for(let i=0;i<16;i++){
-  const t=i*Math.PI/8
-  if(i%4===0)continue
-  const x=21*Math.sin(t),z=21*Math.cos(t)
-  b(x,.22,z,4.8,.42,4.8,'#c89569',2)
-  b(x,.52,z,4.5,.26,4.5,'#69a946',2)
-  solid(x,z,3.8,3.8,.86)
-  for(let k=0;k<12;k++)b(x+1.77*Math.sin(k*.524),.89,z+1.77*Math.cos(k*.524),.64,.58,.64,k%2?'#f6b845':'#fff6dd',1)
-  if(i%2===0){
-   b(x,1.92,z,.52,3.28,.52,wood,2)
-   for(let j=0;j<3;j++)b(x+Math.sin(j*2),4+j*.58,z+Math.cos(j*2),4.3,4.2,4.3,'#ffaeb0',1)
-   solid(x,z,.68,.68,5)
-  }else b(x,1.15,z,2.7,1.67,2.7,'#448960',1)
  }
  const result=a.finish(true)
  const mesh=new T.Mesh(mergeGeometries(roads),new T.MeshStandardMaterial({vertexColors:true}))

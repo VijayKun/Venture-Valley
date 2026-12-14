@@ -1,3 +1,4 @@
+import {streets,bridges} from './data'
 import Founder from './Founder'
 import {Product} from './data'
 import * as T from 'three'
@@ -90,11 +91,14 @@ function Board({x,y,z,w,h,text,map=false}:{x:number;y:number;z:number;w:number;h
  g.fillText(text,512,(map?87:canvas.height/2)+(bounds.actualBoundingBoxAscent-bounds.actualBoundingBoxDescent)/2)
  if(map){
   g.fillStyle='#91bd6a';g.fillRect(44,155,936,326)
-  for(const [i,shade] of ['#b8d78c','#93cfad','#ebc686','#a4c8df','#c5acd9'].entries()){
-   g.beginPath();g.arc(512,318,155-i*27,0,Math.PI*2)
-   g.fillStyle=shade;g.fill();g.strokeStyle=cream;g.lineWidth=5;g.stroke()
+  for(const {points,d} of streets){
+   g.beginPath()
+   points.forEach(([x,z],i)=>i?g.lineTo(512+x*4.5,318+z*1.58):g.moveTo(512+x*4.5,318+z*1.58))
+   g.strokeStyle=d===4?'#777996':cream;g.lineWidth=d<0?5:9;g.stroke()
   }
   g.fillStyle='#57bfde';g.fillRect(44,307,936,21)
+  g.fillStyle='#b97846'
+  for(const x of bridges)g.fillRect(502+x*4.5,305,20,26)
   g.beginPath();g.arc(512,318,24,0,Math.PI*2);g.fillStyle=cream;g.fill()
  }
  const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;return t

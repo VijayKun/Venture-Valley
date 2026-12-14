@@ -1,5 +1,5 @@
 import {strict as assert} from 'node:assert'
-import {type Product,plot,doorstep,starts,region,district,radius} from './app/data'
+import {type Product,plot,doorstep,starts,region,district,bridges,streets} from './app/data'
 import {town,type Solid} from './app/models'
 const products=Array.from({length:100},(_,i)=>({
  id:String(i),assigned:Math.floor(i/20)*2,slot:i%20,chunk:Math.floor(i/20)+'-0'
@@ -17,8 +17,10 @@ function free(x:number,z:number,label:string){
 for(const [i,p] of products.entries()){
  const {x,z,nx,nz,w}=plots[i],d=region(p)
  assert.equal(district(x,z),d)
- assert.ok(Math.abs(Math.hypot(x,z)-radius[d])<.001)
- if(d>0)assert.ok(radius[d]<radius[d-1])
+ for(const road of streets)for(const [u,v] of road.points){
+  const across=Math.abs((u-x)*nx+(v-z)*nz),along=Math.abs((u-x)*nz-(v-z)*nx)
+  assert.ok(Math.max(across,along)>=(w+road.width)/2,'street overlaps plot '+i)
+ }
  const ax=x+nx*(w/2+2.5),az=z+nz*(w/2+2.5)
  free(ax,az,'visitor at '+i)
  assert.equal(district(ax,az),d)
@@ -35,6 +37,9 @@ for(const [i,p] of products.entries()){
   }), 'overlap at '+i)
  }
 }
+const means=starts.map((_,d)=>plots.slice(20*d,20*d+20).reduce((sum,p)=>sum+Math.hypot(p.x,p.z),0)/20)
+for(let d=1;d<5;d++)assert.ok(means[d]<means[d-1],means.join(','))
+for(const x of bridges)for(let z=-4;z<=4;z++)free(x,z,'bridge')
 for(const [d,[x,z]] of starts.entries()){
  free(x,z,'fast travel '+d)
  assert.equal(district(x,z),d)

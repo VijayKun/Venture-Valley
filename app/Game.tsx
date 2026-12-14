@@ -25,7 +25,7 @@ import Scene, { Badge } from "./Scene";
 import {
   control as c,
   visits,
-  radius,ringRoad,edge,
+  streets,bridges,edge,
   starts,
   tierColors,
   kind,
@@ -70,15 +70,14 @@ function WorldMap({ big = false }) {
     <svg ref={atlas} viewBox={big?[-outer,-outer,outer*2,outer*2].join(' '):[c.x-21,c.z-21,42,42].join(' ')}
       style={{background:'#a9cf8e',height:'100%',width:'100%'}} aria-label="Valley districts and product locations">
       <rect x="-102" y="-102" width="204" height="204" fill="#b5d992"/>
-      {radius.map((r,d)=><g key={d}>
-        <circle r={r+6.7} fill={['#b8d78c','#93cfad','#ebc686','#a4c8df','#c5acd9'][d]}/>
-        <circle r={ringRoad(d)} fill="none" stroke="#fff6d8" strokeWidth={3.4}/>
+      {streets.map(({points,width,d},i)=><g key={i} fill="none" strokeLinejoin="round" strokeLinecap="round">
+        {d>=0&&<polyline points={points.join(' ')} stroke={palette[d]} strokeOpacity={highlight===d ? .68 : .32} strokeWidth="21"/>}
+        <polyline points={points.join(' ')} stroke={d===4?'#fff9ee':'#fff3cf'} strokeWidth={width}/>
+        {d===4&&<polyline points={points.join(' ')} stroke="#908eae" strokeWidth="3"/>}
       </g>)}
-      <circle r="24" fill="#97c782"/>
-      <path d="M0 -102V102 M-102 4.6H102 M-102 -4.6H102" stroke="#fff2cb" strokeWidth="3"/>
       <path d="M-120 0H125" stroke="#50b5cc" strokeWidth="5.6"/>
       <ellipse rx={15} ry={9} fill="#50b5cc"/>
-      {radius.map((_,d)=>[-1,1].map(side=><path key={d+':'+side} d={'M'+side*ringRoad(d)+' -4v8'} stroke="#b97846" strokeWidth={4}/>))}
+      {bridges.map(x=><path key={x} d={'M'+x+' -4v8'} stroke="#b97846" strokeWidth="5"/>)}
       <rect x="-125" y={edge} width="250" height="25" fill="#66c6d6"/>
       {big&&<>
        {[-89,-53,-21,14,44,77].map(x=><path key={x} transform={'translate('+x+' 108)'} d="M0 0q3 2 6 0t6 0" stroke="#dbfffa" strokeWidth="1.3" fill="none"/>)}
@@ -93,14 +92,15 @@ function WorldMap({ big = false }) {
        {[-6,0,6].map(i=><path key={i} d={'M-116 '+i+'h9q5 0 5 5'} fill="none" stroke="#89e4fa" strokeWidth="3"/>)}
        {[0,1,2].map(i=><rect key={i} x={99+i*5.5} y={-8-(i===1?7:0)} width={5} height={18+(i===1?7:0)} rx={1} fill="#55789a"/>)}
        <g transform="translate(94 -91)" fill="#244f43" textAnchor="middle"><circle r="12" fill="#fffae8"/><text y="-1" fontWeight="900" fontSize="8">N</text><path d="M0 0L-4 8 0 6 4 8Z"/></g>
-       {radius.map((r,d)=><g key={d} className="ringHit" onMouseEnter={()=>hover(d)} onMouseLeave={()=>hover(-1)} onClick={()=>travel(starts[d][0],starts[d][1],starts[d][2])}>
+       {[[0,89],[0,-84],[-68,-40],[64,38],[0,-33]].map(([x,y],d)=><g key={d} transform={'translate('+x+' '+y+')'} className="mapStop" onMouseEnter={()=>hover(d)} onMouseLeave={()=>hover(-1)} onClick={()=>travel(starts[d][0],starts[d][1],starts[d][2])}>
         <title>{districts[d]}</title>
-        <circle r={r} fill="none" stroke={palette[d]} strokeWidth="13" strokeOpacity={highlight===d ? .42 : .001}/>
-        <circle cx={0} cy={-r} r={5.9} fill={palette[d]} stroke="white" strokeWidth=".9"/>
-        <text y={-r+2.5} fill="white" textAnchor="middle" fontWeight="900" fontSize="7">{5-d}</text>
+        <rect x="-32" y="-6.5" width="64" height="13" rx="6.5" fill={highlight===d?palette[d]:'#fffbea'} stroke={palette[d]} strokeWidth=".75"/>
+        <circle cx="-25" r="5.3" fill={palette[d]}/>
+        <text x="-25" y="2.2" fill="white" textAnchor="middle" fontWeight="900" fontSize="6.2">{5-d}</text>
+        <text x="5" y="1.9" fill={highlight===d?'white':'#254435'} textAnchor="middle" fontWeight="800" fontSize="5.4">{districts[d]}</text>
        </g>)}
       </>}
-      <g onClick={()=>big&&travel(spawn[0],spawn[1])} className="ringHit">
+      <g onClick={()=>big&&travel(spawn[0],spawn[1])} className="mapStop">
         <title>Welcome Plaza</title>
         <circle r="11" fill="#f4ce8f" stroke="#fff"/><circle r="5.1" fill="#54b9d2" stroke="#fdf6e3" strokeWidth="1.4"/>
       </g>
@@ -139,7 +139,7 @@ function WorldMap({ big = false }) {
       <div className="mapColumn">
         <div className="atlas">{svg}</div>
         <p className="atlasKey"><span>➤ You</span><span>● Product</span><span>◉ Visited</span></p>
-        <p className="atlasNote">Select a ring or a product to travel there. Verified MRR unlocks inner districts. Self-reported listings start in the village.</p>
+        <p className="atlasNote">Tap a district or product to travel. Verified MRR unlocks locations closer to Welcome Plaza.</p>
       </div>
       <section>
         <button className="row spawnPoint" disabled={!!travelling} onClick={()=>travel(spawn[0],spawn[1],spawn[2])}>

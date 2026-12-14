@@ -19,7 +19,7 @@ try{
 
  async function capture(name){await p.screenshot({path:'test-results/'+name+(process.argv.includes('--touch')?'-phone':'')+'.jpg'})}
 
- await capture('plaza-rings')
+ await capture('plaza-town')
  const open=async()=>{
   await p.getByTitle('World map (M)').click()
   await p.waitForSelector('.mapPanel')
@@ -37,7 +37,7 @@ try{
  await p.locator('.mapPanel .atlasPin').filter({hasText:'Excalidraw'}).first().click({timeout:5000})
  await p.locator('aside').filter({hasText:'Excalidraw'}).waitFor({timeout:6000})
  await p.waitForTimeout(1000)
- await capture('ring-listing')
+ await capture('town-listing')
  assert.deepEqual(errors,[])
  console.log("All districts and Excalidraw marker passed")
 }finally{await browser.close()}
