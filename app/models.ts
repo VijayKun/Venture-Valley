@@ -201,15 +201,8 @@ export function landscape(d: number, night: boolean, products: Product[], scener
           b(x + side * 2.42, 0.65, j, 0.26, 1.35, 0.26, wood);
       }
     }
-    for (let i = 0; i < 58; i++) {if(Math.sin(i*2.4)>-.2 || Math.cos(i*2.4)<.72)continue;
-      const u = i * 2.4,
-        x = Math.sin(u),
-        z = Math.cos(u);
-      b(x * 93, -2, z * 93, 39, 23 + rand() * 22, 37, "#75ac62", 1);
-      const height = 35 + rand() * 60;
-      b(x * 126, 0, z * 126, 58, height, 54, "#83a3b5", 3);
-      b(x * 126, height * 0.405, z * 126, 11.6, height * 0.2, 11, "#fffafa", 3);
-    }
+    // Preserve the original scatter seed after moving peaks to Coast.
+    for (let i=0;i<10;i++) rand();
   }
   const segments: number[][] = [];
   const caps=new Set<string>()

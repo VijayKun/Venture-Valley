@@ -1,3 +1,4 @@
+import {Coast} from './Coast'
 import {trailRig} from './TrailRig'
 import {assetFor} from './registry'
 import {ValleyDetails} from './ValleyDetails'
@@ -164,7 +165,7 @@ function Player({ walls }: { walls: Solid[] }) {
  const mobile=useMemo(()=>window.matchMedia('(pointer:coarse)').matches,[])
  const shadowTime=useRef(-1)
  const size=q==='Low'||mobile?512:q==='High'?2048:1024
- const followPitch = 0.19, followRange = 7.05, focusHeight = 2.08
+ const followPitch = 0.165, followRange = 5.25, focusHeight = 1.84
  const scratch=useMemo(()=>({dir:new T.Vector3(),ray:new T.Ray(),pt:new T.Vector3(),dest:new T.Vector3(),prev:new T.Vector3(),rotation:new T.Quaternion(),zoom:c.zoom,pitch:c.pitch,range:c.zoom,mix:0,lastX:c.x,lastZ:c.z}),[])
  const points=useMemo(()=>useWorld.getState().products.map(p=>({...plot(p),foot:doorstep(p)})),[walls])
  const focus = useMemo(() => new T.Vector3(c.x, 1.55, c.z), []),
@@ -191,7 +192,7 @@ useEffect(()=>{const sh=sun.current.shadow
       c.angle = a;
       c.pitch = followPitch;
       c.zoom = followRange;
-      Object.assign(scratch,{lastX:x,lastZ:z,range:c.zoom+portrait*2.4,pitch:c.pitch,zoom:c.zoom+portrait*2.4,mix:0})
+      Object.assign(scratch,{lastX:x,lastZ:z,range:c.zoom+portrait*2.05,pitch:c.pitch,zoom:c.zoom+portrait*2.05,mix:0})
       focus.set(x, focusHeight, z);
       model.rotation.y = a;
       c.warp = null;
@@ -262,11 +263,11 @@ useEffect(()=>{const sh=sun.current.shadow
     );
     if(c.intro>0){
      if(len||state.panel||c.warp){c.intro=0;c.pitch=followPitch;c.zoom=followRange}
-     else {c.intro=Math.max(0,c.intro-dt);const t=c.intro/2.55;c.pitch=followPitch+t*t*.18;c.zoom=followRange+t*t*4.2}
+     else {c.intro=Math.max(0,c.intro-dt);const t=c.intro/2.55;c.pitch=followPitch+t*t*.18;c.zoom=followRange+t*t*3.15}
     }
     const {dir,ray,pt}=scratch
     scratch.prev.copy(camera.position);scratch.rotation.copy(camera.quaternion)
-    scratch.zoom=T.MathUtils.damp(scratch.zoom,state.iso?22:c.zoom+portrait*2.4*T.MathUtils.smoothstep(c.zoom,3,7),11,dt)
+    scratch.zoom=T.MathUtils.damp(scratch.zoom,state.iso?22:c.zoom+portrait*2.05*T.MathUtils.smoothstep(c.zoom,3,followRange),11,dt)
     const zoom=scratch.zoom
     const desiredPitch = state.iso
         ? 0.87
@@ -466,7 +467,7 @@ const World=memo(function World() {
   );
   return (
     <>
-      <Atmosphere/><mesh rotation-x={-Math.PI/2} position-y={-.45}><planeGeometry args={[1200,1200]}/><meshStandardMaterial color="#88ba56"/></mesh>
+      <Atmosphere/><Coast/>
       {regions.map(({ group }, i) => (
         <primitive key={group.uuid} object={group} />
       ))}
@@ -551,11 +552,10 @@ export default memo(function Scene() {
       }}
       onLostPointerCapture={() => (drag.current = null)}
       onWheel={(e) => {
-        c.intro=0;c.zoom = T.MathUtils.clamp(
-          c.zoom * Math.exp(e.deltaY * 0.0015),
-          3,
-          205,
-        );
+        if(useWorld.getState().panel || e.ctrlKey) return
+        const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?window.innerHeight:1)
+        c.intro=0
+        c.zoom=T.MathUtils.clamp(c.zoom*Math.exp(T.MathUtils.clamp(pixels*.001,-.18,.18)),3,10)
         set({ iso: false });
       }}
     >

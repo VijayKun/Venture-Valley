@@ -57,6 +57,11 @@ try{
    document.fonts.check('650 16px "Nunito Variable"')))
 
  await p.screenshot({scale:'css',path:'test-results/scenery-'+process.argv[3]+'-founder.jpg'})
+ const card=await p.locator('.dialogue section').boundingBox()
+ const answers=await p.locator('.choices button').evaluateAll(items=>items.map(b=>[b.offsetWidth,b.offsetHeight]))
+ console.log('Conversation size',card.width,card.height,'choices',answers)
+ assert.ok(card.width<=514 && card.height<(touch?290:260))
+ assert.ok(answers.every(([w,h])=>w<=200 && h<=44))
  const first=p.locator('.choices button').first()
  await first.click()
  assert.equal(await first.getAttribute('aria-pressed'),'true')

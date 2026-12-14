@@ -471,41 +471,42 @@ label {
   color:#382c44;
 }
 .dialogue section {
-  width:min(636px,100%); max-height:72dvh; overflow:auto;
+  width:min(514px,100%); max-height:72dvh; overflow:auto;
   overscroll-behavior:contain;
-  padding:17px 21px 20px;
+  padding:11px 15px 13px;
   background:linear-gradient(115deg,#fff4da, #fffaf1 58%, #fff0e2);
-  border:3px solid #fffdf6; border-radius:28px;
+  border:3px solid #fffdf6; border-radius:21px;
   box-shadow:0 4px 0 #dfb883,0 12px 42px #20153359;
 }
 .dialogue .grow {min-width:0;overflow-wrap:anywhere}
-.dialogue strong {display:block;font:950 26px/1.1 "Nunito Variable",sans-serif;color:#532f57;letter-spacing:-.5px}
-.dialogue small {display:block;font-size:13px;color:#895035;font-weight:800;margin-top:3px}
-.dialogue button[title="Close conversation"] {color:#614567;background:#f5e8e2;padding:10px;box-shadow:none}
+.dialogue strong {display:block;font:900 21px/1.1 "Nunito Variable",sans-serif;color:#532f57;letter-spacing:-.5px}
+.dialogue small {display:block;font-size:12px;color:#895035;font-weight:800;margin-top:3px}
+.dialogue button[title="Close conversation"] {color:#614567;background:#f5e8e2;padding:7px;box-shadow:none}
 .portrait {
   width:58px;height:58px;flex:none;border-radius:50%;background:#fbd89f;
 }
-.dialogue .portrait {box-shadow:0 0 0 2px ivory,0 0 0 4px #e4a44d;margin:3px}
+.dialogue .portrait {width:40px;height:40px;box-shadow:0 0 0 2px ivory,0 0 0 4px #e4a44d;margin:3px}
 .speech,.choices button,.poses button {box-shadow:none;border:0;backdrop-filter:none}
 .dialogue .speech {
   text-align:left;justify-content:flex-start; background:transparent;
-  width:100%;padding:11px 0 13px; font:650 18px/1.38 "Nunito Variable",sans-serif;
-  min-height:74px;overflow-wrap:anywhere;transform:none;scale:1;filter:none;
+  width:100%;padding:7px 0 9px; font:650 15px/1.36 "Nunito Variable",sans-serif;
+  min-height:57px;overflow-wrap:anywhere;transform:none;scale:1;filter:none;
 }
-.choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.choices {display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
 .poses button {font-size:13px;background:#efe6cd;padding:10px 12px;overflow-wrap:anywhere}
 .poses button[aria-pressed=true] {background:#28694f}
 .choices button {
-  border-radius:14px;background:#f4eaf6;color:#51345f;
+  border-radius:10px;background:#f4eaf6;color:#51345f;
   box-shadow:inset 0 -2px #d9c5df;
-  font-size:14px;font-weight:850;line-height:1.22;min-height:42px;
-  padding:10px 12px;overflow-wrap:anywhere;
+  font-size:13px;font-weight:800;line-height:1.22;min-height:32px;max-width:100%;
+  padding:6px 10px;overflow-wrap:anywhere;
 }
-.choices button[aria-pressed] {justify-content:flex-start;text-align:left;gap:5px}
+.choices button[aria-pressed] {justify-content:flex-start;text-align:left;gap:2px}
 .choices svg {flex:none}
 .choices button.primary {background:#216952;color:white;box-shadow:inset 0 -3px #154c40}
 .choices button:last-child {color:#864628;background:#ffe4bd;box-shadow:inset 0 -2px #e4be90}
-.choices button:last-child:nth-child(odd) {grid-column:1/-1}
+.choices svg {width:14px;height:14px}
+@media(pointer:coarse){.choices button{min-height:36px}}
 .choices button:hover,.choices button.current {background:#684576;color:white;filter:none;box-shadow:inset 0 -2px #432957}
 .dialogue button:focus-visible {outline:3px solid #9d4b20;outline-offset:2px}
 .avatarStage {
@@ -575,15 +576,16 @@ button:disabled {
     padding: 8px;
   }
   .dialogue section {
-    padding: 12px;
+    padding: 10px;
     max-height: 65dvh;
   }
   .choices button {
     font-size: 12px;
-    padding: 9px 5px;
+    padding: 6px 8px;
+    max-width:calc(50% - 3px);
   }
   .dialogue .speech {
-    font-size: 16px;
+    font-size: 14px;
   }
   .portrait {
     width: 48px;
