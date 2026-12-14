@@ -1,3 +1,4 @@
+import {Emotes} from './Emotes'
 import {guide} from "./Plaza";
 import {api,goTo,travel,startStream} from "./stream";import {spawn} from "./data";import Submit from "./Submit";
 import { Conversation, Customize } from "./Conversation";
@@ -584,7 +585,7 @@ export default function Game() {
           <span>List your building</span>
         </button>
       </nav>
-      <WorldMap /><Activity/><CheckoutReturn/>
+      <WorldMap />{!panel&&<Emotes/>}<Activity/><CheckoutReturn/>
       <div
         className="stick"
         onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}

@@ -792,3 +792,18 @@ main > .notice{z-index:32}
  .valleyAtlas .districtLink{padding:6px}
  .valleyAtlas .atlasHeading{margin-top:8px}
 }
+
+.emotes{position:fixed;right:30px;bottom:195px;z-index:13;color:#235643}
+.emotes>button{width:46px;height:46px;background:#fffbee}
+.emotes>button[aria-expanded=true]{background:#265e49;color:white}
+.gestures{position:absolute;right:55px;bottom:0;display:flex;border-radius:20px;padding:6px;background:#fffbee}
+.gestures button{flex-direction:column;gap:4px;width:56px;padding:8px 0;border:0;background:transparent;box-shadow:none;backdrop-filter:none;border-radius:14px;font-size:12px}
+.gestures button:hover,.gestures button:focus-visible{background:#e0eed4}
+.gestures svg{color:#b36038}
+.gestures kbd{font:600 11px system-ui;background:#ecead9;border-radius:5px;padding:1px 5px}
+@media(max-width:900px),(pointer:coarse){
+ .emotes{right:15px;bottom:134px}
+ .emotes>button{width:42px;height:42px;padding:9px}
+ .gestures{right:0;bottom:50px;max-width:calc(100vw - 30px)}
+ .gestures kbd{display:none}
+}

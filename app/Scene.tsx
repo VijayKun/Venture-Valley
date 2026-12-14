@@ -1,3 +1,4 @@
+import {pose} from './Emotes'
 import {Coast} from './Coast'
 import {trailRig} from './TrailRig'
 import {assetFor} from './registry'
@@ -219,6 +220,7 @@ useEffect(()=>{const sh=sun.current.shadow
       },
       true,
     );
+    const jumping=k.has(" ")||pos.y>1.08
     k.delete(" ");
     if (len && speed) {
       let da = Math.atan2(-dx, -dz) - model.rotation.y;
@@ -239,6 +241,7 @@ useEffect(()=>{const sh=sun.current.shadow
     scout.torso.rotation.z=.03*Math.sin(phase.current)*run
     scout.left.rotation.z=-.12
     scout.right.rotation.z=.12
+    pose(scout,warped||jumping||len>0||!!state.panel,c.angle,model.rotation.y)
     model.position.set(
       c.x,
       pos.y - 0.86 + 0.035 * Math.abs(Math.sin(phase.current)) * run,
