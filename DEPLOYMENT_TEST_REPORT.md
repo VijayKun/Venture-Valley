@@ -77,3 +77,9 @@ The optional website importer reads public HTTPS metadata only. Chrome tests use
 In local Chrome at 1200 × 760 with a stationary player, median daytime WebGL draw calls went from 195 to 85, and night from 196 to 86. Chrome touch emulation at 390 × 844 measured 80 and 81 calls. These short samples include throttled idle shadows and do not measure moving frame rates or physical phone performance. The map stress test recorded zero canvas size changes.
 
 The simulated browser clock test checks a heartbeat each minute, hidden tab pause, refocus, and reuse of the visitor identifier. A continuously visible visit now generates about 60 counter requests per hour, up from 24. The activity window remains five minutes.
+
+## Textures and restricted websites
+
+Stone paving, grass, wood and shingles use one 256 × 256 texture generated on the client, with a pattern per channel. The stationary plaza test measured the same 85 daytime and 86 nighttime median draw calls after the change. Sampling the texture still uses some GPU time and memory. No additional texture downloads are required.
+
+The public outbid.lol request returned a 429 checkpoint during testing. The form offers Outbid as a domain suggestion and leaves the description blank. The parser also rejects checkpoint titles. Public metadata for Excalidraw and Photopea imported successfully.

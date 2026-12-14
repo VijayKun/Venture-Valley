@@ -16,9 +16,16 @@ try{
  const load=async url=>{
   await input('url').fill(url)
   await p.getByRole('button',{name:'Auto-fill details'}).click()
-  await p.locator('.importHint').filter({hasText:/Suggestions added|couldn’t read|kept|wait a minute/i}).waitFor()
+  await p.locator('.importHint').filter({hasText:/Suggestions added|couldn’t read|kept|wait a minute|site restricts|No public product/i}).waitFor()
   console.log(await p.locator('.importHint').innerText())
  }
+ await load('outbid.lol')
+ assert.match(await input('name').inputValue(),/outbid/i)
+ if((await p.locator('.importHint').innerText()).includes('restricts')){
+  assert.equal(await input('description').inputValue(),'')
+  assert.equal(await input('name').inputValue(),'Outbid')
+ }
+ await p.screenshot({path:'test-results/outbid.jpg'})
  await load('excalidraw.com')
  console.log('Imported',await input('name').inputValue(),await input('description').inputValue(),await input('favicon').inputValue())
  assert.match(await input('name').inputValue(),/excalidraw/i)

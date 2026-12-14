@@ -96,8 +96,16 @@ export default function Submit(){
    }
    imported.current=changes
    update(old=>old.url===website?{...old,...changes}:old)
+   if(found.source==='domain'){
+    const why=found.reason==='restricted'?'This site restricts automatic access.':'No public product details were found.'
+    report({note:why+(changes.name?' Name suggested from the domain.':'')+' Add your description below.',icon:''})
+    return
+   }
    report({note:Object.keys(changes).length?'Suggestions added. Review the details and branding before continuing.':'Your existing details were kept.',icon:found.iconPreview||found.logo||''})
-  }catch(e){report({note:(e as Error).message.includes('minute')?'Please wait a minute before trying again.':'Couldn’t read this website. You can still fill in the details manually.',icon:''})}
+  }catch(e){
+   const message=(e as Error).message
+   report({note:/^(The site |Page not found|We couldn’t reach|This site |Enter a public|Please wait|Too many requests)/.test(message)?message:'Couldn’t read this website. You can still fill in the details manually.',icon:''})
+  }
   finally{startImport(false)}
  }
  async function advance(e:React.FormEvent<HTMLFormElement>){

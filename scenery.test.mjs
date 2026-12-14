@@ -5,6 +5,7 @@ try{
  const touch=process.argv.includes('--touch')
  const p=await browser.newPage({viewport:touch?{width:390,height:844}:{width:1200,height:760},hasTouch:touch,isMobile:touch,deviceScaleFactor:touch?3:1,timezoneId:'UTC'})
  const errors=[]
+ p.on('console',m=>{if(m.type()==='error'&&/shader|webgl|texture/i.test(m.text()))errors.push(m.text().slice(0,650))})
  p.on('pageerror',e=>errors.push(e.message))
  await p.addInitScript(()=>{
   const proto=WebGL2RenderingContext.prototype
@@ -39,6 +40,13 @@ try{
   assert.ok(calls.length)
   await p.screenshot({path:'test-results/scenery-'+process.argv[3]+'-'+phase+'.jpg',quality:93})
  }
+ await p.getByTitle('Search',{exact:true}).click()
+ await p.locator('.searchPanel .row').filter({hasText:'Excalidraw'}).click()
+ await p.waitForSelector('aside')
+ await p.clock.setFixedTime(new Date('2026-12-15T12:00:00Z'))
+ await p.evaluate(()=>window.dispatchEvent(new Event('focus')))
+ await p.waitForTimeout(2300)
+ await p.screenshot({path:'test-results/scenery-'+process.argv[3]+'-building.jpg'})
  const width=await p.locator('.scene canvas').evaluate(el=>el.width)
  console.log('Canvas width',width)
  if(touch)assert.ok(width<=390)

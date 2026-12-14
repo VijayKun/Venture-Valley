@@ -1,3 +1,4 @@
+import {finishSurface} from './Surfaces'
 import {useGLTF,Detailed} from '@react-three/drei'
 import {useMemo,Suspense} from 'react'
 import * as T from 'three'
@@ -5,11 +6,13 @@ import {Product,variant,useWorld} from './data'
 import {assetFor} from './registry'
 import {windows} from './Lighting'
 const materials=new Map<string,T.Material>()
-function shared(color:string){
+function shared(color:string,slot:string){
  const h={h:0,s:0,l:0}
  new T.Color(color).getHSL(h)
- const key=color==='#ffffff'?color:'#'+new T.Color().setHSL(Math.round(h.h*24)/24,Math.min(.62,Math.round(h.s*4)/4),Math.max(.22,Math.min(.74,Math.round(h.l*6)/6))).getHexString()
- if(!materials.has(key))materials.set(key,new T.MeshStandardMaterial({color:key,flatShading:true,vertexColors:true}))
+ const tint=color==='#ffffff'?color:'#'+new T.Color().setHSL(Math.round(h.h*24)/24,Math.min(.62,Math.round(h.s*4)/4),Math.max(.22,Math.min(.74,Math.round(h.l*6)/6))).getHexString()
+ const kind=slot==='roof'||slot==='wall'?slot:'details'
+ const key=kind+tint
+ if(!materials.has(key))materials.set(key,finishSurface(new T.MeshStandardMaterial({color:tint,flatShading:true,vertexColors:true}),kind))
  return materials.get(key)!
 }
 function Asset({p}:{p:Product}){
@@ -23,7 +26,7 @@ function Asset({p}:{p:Product}){
  const g=scene.getObjectByName(k)!.clone()
  g.traverse(o=>{if(o instanceof T.Mesh){
  const slot=o.material.name
- o.material=slot==='glass'?windows:shared(slot==='roof'?accent:slot==='wall'?wall:'#ffffff')
+ o.material=slot==='glass'?windows:shared(slot==='roof'?accent:slot==='wall'?wall:'#ffffff',slot)
  o.castShadow=k==='near'&&slot!=='glass'
  o.receiveShadow=true
  }})

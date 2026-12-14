@@ -182,7 +182,10 @@ async function write(request,env){
   try{publicPage(data.url)}catch{return privateResponse({error:'Enter a public HTTPS website.'},400)}
   if(env.METADATA_LIMIT)check((await env.METADATA_LIMIT.limit({key:request.headers.get('cf-connecting-ip')||'local'})).success,429,'Please wait a minute before importing again.')
   try{return privateResponse(await websiteMetadata(data.url))}
-  catch{return privateResponse({error:'We couldn’t read this site. Enter your details manually or try another public page.'},422)}
+  catch(e){
+   const errors={timeout:'The site took too long to respond. Try again or enter the details manually.',missing:'Page not found. Try the homepage URL.',restricted:'This site restricts automatic access. Enter the product details manually.'}
+   return privateResponse({error:errors[e.code]||'We couldn’t reach this site. Check the public HTTPS address or enter details manually.'},422)
+  }
  }
  if(action==='activity'){
  check(typeof data.browser==='string'&&/^[a-f0-9-]{36}$/.test(data.browser),400,'Invalid browser token')

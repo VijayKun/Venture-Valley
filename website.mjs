@@ -1,7 +1,7 @@
 import ipaddr from 'ipaddr.js'
 import {Parser} from 'htmlparser2'
 
-const fail=()=>{throw Error('Public website metadata unavailable')}
+const fail=(code='unavailable')=>{throw Object.assign(Error('Public website metadata unavailable'),{code})}
 export function publicPage(raw,base){
  if(typeof raw!=='string'||!raw.trim()||raw.length>1500)fail()
  const url=new URL(raw,base)
@@ -39,6 +39,8 @@ async function download(url,signal,hosts,image=false){
   const type=r.headers.get('content-type')?.split(';')[0].trim().toLowerCase()||''
   if(r.status!==200){
    await r.body?.cancel()
+   if([401,403,429].includes(r.status))fail('restricted')
+   if(r.status===404)fail('missing')
    if(![301,302,303,307,308].includes(r.status))fail()
    url=publicPage(r.headers.get('location'),url)
    continue
@@ -101,12 +103,12 @@ export function extractPage(html,url){
  }).end(html)
  const pick=(...keys)=>keys.map(k=>meta.get(k)).find(Boolean)||''
  const headline=pick('og:title','twitter:title')||clean(title,512)
- if(/^(just a moment|access denied|attention required|checking your browser|verify you are human)/i.test(headline))fail()
+ if(/^(just a moment|access denied|attention required|checking your browser|verify you are human|vercel security checkpoint)/i.test(headline))fail('restricted')
  const name=clean(pick('og:site_name','application-name')||headline.split(/\s+[|–—-]\s+|:\s+/)[0],40)
  const details=pick('og:description','description','twitter:description')
  const primary=pick('theme-color','msapplication-tilecolor')
  const category=topics.find(([,re])=>re.test([name,headline,details].join(' ')))?.[0]
- if(!name&&!details)fail()
+ if(!name&&!details)fail('empty')
  const brief=details.slice(0,140)
  const sentence=brief.match(/^(.{35,}?[.!?])(?:\s|$)/)?.[1]
  const description=details.length<=140?details:sentence||brief.slice(0,139).replace(/\s+\S*$/,'').trimEnd()+'…'
@@ -119,8 +121,21 @@ export async function websiteMetadata(raw){
  const url=publicPage(raw)
  url.search=''
  const hosts=new Set()
- const page=await download(url,AbortSignal.timeout(5500),hosts)
- const result=extractPage(new TextDecoder().decode(page.bytes),page.url)
+ let result
+ const signal=AbortSignal.timeout(7500)
+ try{
+  const page=await download(url,signal,hosts)
+  result=extractPage(new TextDecoder().decode(page.bytes),page.url)
+ }catch(e){
+  if(signal.aborted)fail('timeout')
+  if(!['restricted','empty'].includes(e.code))throw e
+  // A domain suggestion is never presented as verified page metadata.
+  const host=url.hostname.replace(/^www\./,'')
+  const label=host.split('.')[0]
+  if(label.startsWith('xn--'))throw e
+  const name=label.replace(/-+/g,' ').replace(/\b[a-z]/g,ch=>ch.toUpperCase()).slice(0,40).trim()
+  return {name,source:'domain',reason:e.code}
+ }
  try{
   const icon=await download(publicPage(result.favicon),AbortSignal.timeout(2000),hosts,true)
   let str=''

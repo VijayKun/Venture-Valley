@@ -1,3 +1,4 @@
+import {finishSurface} from './Surfaces'
 import {dusk} from './Lighting'
 import * as T from "three";
 import { Product, plot, colors, hubs, paths, site } from "./data";
@@ -62,6 +63,7 @@ export function batch() {
         mesh.setMatrixAt(j, m);
         mesh.setColorAt(j, c);
       });
+      if(i===0||i===2)finishSurface(mesh.material,'terrain')
       if (wind && i === 1) {
         const breeze = { value: 0 };
         mesh.material.onBeforeCompile = (shader) => {
