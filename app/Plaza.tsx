@@ -38,9 +38,11 @@ export function plazaGround(night:boolean){
  b(0,2.93,0,.73,.84,.73,'#ed9f22',1);solid(0,0,4.65,4.65,2)
  // Set the welcome arch behind the fountain, with two small matching kiosks.
  for(const side of [-1,1]){
-  b(side*3,2.56,-7,.26,5.12,.26,wood)
+  b(side*3,2.28,-7,.33,4.56,.33,wood)
+  b(side*2.53,3.93,-7,1.42,.19,.24,wood,0,-side*Math.PI/4)
+  b(side*3,4.23,-7,.49,.19,.46,trim)
   b(side*3,.49,-7,.54,.8,.54,stone)
-  solid(side*3,-7,.54,.54,5.5)
+  solid(side*3,-7,.54,.54,4.87)
   const x=side*6.7
   for(const dx of [-1,1])b(x+dx*1.22,1.48,2,.15,2.96,.18,wood)
   b(x,.61,2,2.72,1,1.15,'#af6b40')
@@ -60,8 +62,8 @@ export function plazaGround(night:boolean){
    solid(x,2,.9,.9,1)
   }
  }
- b(0,4.62,-7,6.85,1.27,.32,trim)
- b(0,5.31,-7,7.15,.17,.68,'#267662')
+ b(0,4.55,-7,7.12,.36,.48,wood)
+ b(0,4.8,-7,7.34,.14,.72,trim)
  // A low, angled map behind the left kiosk.
  b(-5.6,.68,-3.9,.55,1.14,.55,wood)
  b(-5.6,1.29,-3.9,2.75,.17,1.52,wood,0,0,0,.32)
@@ -75,15 +77,14 @@ function Board({x,y,z,w,h,text,map=false}:{x:number;y:number;z:number;w:number;h
  canvas.width=1024
  canvas.height=Math.round(1024*h/w)
  const g=canvas.getContext('2d')!
- const main=text==='Venture Valley'
- g.fillStyle=main?'#184f43':text==='List a product'?'#853e2e':'#265749'
+ g.fillStyle=text==='List a product'?'#853e2e':'#265749'
  g.fillRect(0,0,1024,canvas.height)
  g.strokeStyle='#f2cb84';g.lineWidth=5
  g.beginPath();g.roundRect(12,12,1000,canvas.height-24,16);g.stroke()
  g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff9df'
- const face=main?'Georgia, serif':'"Trebuchet MS", "Segoe UI", sans-serif'
+ const face='"Trebuchet MS", "Segoe UI", sans-serif'
  g.font='bold 120px '+face
- const size=Math.floor(Math.min(main?118:147,120*885/g.measureText(text).width))
+ const size=Math.floor(Math.min(147,120*885/g.measureText(text).width))
  g.font='bold '+size+'px '+face
  const bounds=g.measureText(text)
  g.fillText(text,512,(map?87:canvas.height/2)+(bounds.actualBoundingBoxAscent-bounds.actualBoundingBoxDescent)/2)
@@ -98,7 +99,6 @@ export function Plaza(){
  useFrame(({clock})=>{for(let i=0;i<96;i++){const a=(i%8)*Math.PI*.25,t=(Math.floor(i/8)/12+clock.elapsedTime*.8)%1,r=.85+t*.99;m.makeTranslation(Math.sin(a)*r,2.16+t*.66-2*t*t,Math.cos(a)*r);jets.current.setMatrixAt(i,m)}jets.current.instanceMatrix.needsUpdate=true})
  return <>
  <instancedMesh ref={jets} args={[undefined,undefined,96]}><sphereGeometry args={[.074,6,4]}/><meshBasicMaterial color="#a0ecf8"/></instancedMesh>
- <Board x={0} y={4.62} z={-6.82} w={6.68} h={1.15} text="Venture Valley"/>
  <Board x={-6.7} y={2.28} z={2.12} w={2.9} h={.69} text="Leaderboard"/>
  <Board x={-5.6} y={1.385} z={-3.869} w={2.6} h={1.38} text="World map" map/>
  <Board x={6.7} y={2.28} z={2.12} w={2.9} h={.69} text="List a product"/>

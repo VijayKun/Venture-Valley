@@ -15,19 +15,24 @@ function skyline(){
   }
  }
  const palette=['#91a8c8','#75a9ba','#d6a694','#af9bb7','#6e92ad','#84b9ba']
- for(let row=0;row<2;row++)for(let i=-10;i<=10;i++){
-  const z=i*19+row*8,x=226-row*49
-  const h=(row?19:45)+Math.sin(i*13.8+row*8)*13+(i%4===0?18:0)
-  const w=12+4*Math.cos(i*2.6)
-  const c=palette[(i+10+row*3)%6]
+ // Three small clusters with open sky between them. The canal looks toward the central spire.
+ // Lateral offset, depth, height, width, palette index, crown height.
+ const towers=[
+  [-168,229,26,15,1,0],[-143,221,42,17,4,5],[-98,181,21,14,2,0],
+  [-42,211,28,16,3,0],[-19,232,44,17,0,5],[6,222,52,18,1,14],
+  [23,179,20,13,2,0],[51,226,31,14,5,5],
+  [104,192,23,14,0,0],[145,231,43,18,4,5],[173,225,27,16,3,0]
+ ]
+ for(const [z,x,h,w,color,crown] of towers){
+  const c=palette[color]
   const block=(y:number,width:number,height:number,tint:string)=>{
    panel(z-width*.5,x,y,width*.72,-3,height,tint,1)
    panel(z+width*.22,x-3,y,width*.28,3,height,tint,.62)
   }
   block(-2,w,h+2,c)
   block(h,w+.7,1.2,'#d4d9dc')
-  if(i%2===0)block(h+1,w*.62,5,c)
-  if(i%4===0)block(h+6,.9,11,'#657692')
+  if(crown)block(h+1,w*.62,5,c)
+  if(crown>5)block(h+6,.9,crown-5,'#657692')
  }
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))

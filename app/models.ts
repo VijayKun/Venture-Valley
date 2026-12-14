@@ -112,6 +112,43 @@ export function batch() {
 // Only the five original districts have temporary scenery. No new assets or per-frame work.
 export function townScenery(a:ReturnType<typeof batch>, d:number, products:Product[]){
  const {at,b,solid}=a
+ // The two skyline landmarks use vacant northern plots in the first Unicorn block.
+ if(d===4)for(const slot of [5,10]){
+  if(products.some(p=>p.slot===slot))continue
+  const {x,z,yaw}=site(d,slot)
+  const tall=slot===5, floors=tall?8:7, height=floors*2.32
+  const frame=tall?'#446589':'#456f77',body=tall?'#9dbcd5':'#99cbc2'
+  solid(x,z,6.2,6.2,height+2.5)
+  at(x,z,yaw)
+  b(0,height/2,0,6,height,6,body)
+  b(0,.18,0,6.45,.36,6.45,frame)
+  for(let side=0;side<4;side++){
+   at(x,z,yaw+side*Math.PI/2)
+   b(-2.88,height/2,3,.23,height,.21,frame)
+   for(let level=0;level<floors;level++){
+    const y=1.32+level*2.32
+    if(level===0&&side===0){
+     b(0,1.32,3.08,2.6,2.2,.15,frame)
+     for(const sign of [-1,1])b(sign*.56,1.34,3.17,1.04,1.98,.07,glass)
+     b(0,2.59,3.37,4,.19,1.17,cream)
+     continue
+    }
+    for(let col=-1;col<=1;col++){
+     const lit=(level*7+side*3+col*2+slot)%5<2
+     b(col*1.75,y,3.04,1.37,1.48,.09,lit?'#f7bd6a':frame)
+    }
+   }
+  }
+  at(x,z,yaw)
+  b(0,height,0,6.42,.36,6.42,cream)
+  b(0,height+.92,0,4.5,1.54,4.5,frame)
+  b(0,height+1.78,0,4.78,.21,4.78,body)
+  if(tall){
+   b(0,height+2.3,0,2.82,1,2.82,cream)
+   b(0,height+3.91,0,.17,2.4,.17,frame)
+   b(0,height+5.15,0,.29,.29,.29,'#ffcd66',1)
+  }else for(const y of [4.7,9.3,13.94])b(0,y,0,6.34,.19,6.34,cream)
+ }
  const slots=[[4,5,1],[2,5,3],[4,5,1],[4,5,0],[7,12,8]][d]
  slots.forEach((slot,i)=>{
   if(products.some(p=>p.slot===slot))return
