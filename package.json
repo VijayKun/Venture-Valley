@@ -26,6 +26,7 @@
   "type": "commonjs",
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "@fontsource-variable/nunito": "^5.3.1",
     "@neondatabase/serverless": "^1.2.2",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",

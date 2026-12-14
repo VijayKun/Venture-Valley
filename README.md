@@ -6,7 +6,7 @@ The directory features three clearly identified editorial picks on spare plots. 
 
 ## Development
 
-Use Node 24, npm ci and a WebGL 2 browser. Follow [Deployment](DEPLOYMENT.md) to run the empty launch environment. The primary backend is worker.mjs and Cloudflare D1. The older Node/PostgreSQL edition is an isolated development tool. To regenerate buildings run npm run models. For the explorer run node character.mjs.
+Use Node 24, npm ci and a WebGL 2 browser. Follow [Deployment](DEPLOYMENT.md) to run the empty launch environment. The primary backend is worker.mjs and Cloudflare D1. The older Node/PostgreSQL edition is an isolated development tool. To regenerate buildings run npm run models. The explorer and NPCs share the procedural character rig in app/TrailRig.ts.
 
 See [Infrastructure](INFRASTRUCTURE.md), [cost estimates](COST_ESTIMATION.md), [schema](DATABASE_SCHEMA.md), [migration and recovery](DATABASE_MIGRATION.md), [API](DATABASE_API.md), [database tests](DATABASE_TEST_REPORT.md) and [rendering measurements and screenshots](DEPLOYMENT_TEST_REPORT.md).
 

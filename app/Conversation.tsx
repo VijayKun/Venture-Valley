@@ -2,7 +2,7 @@ import { AvatarEditor } from "./AvatarEditor";
 import { useEffect, useState, useMemo } from "react";
 import { Product, Persona, set, visit } from "./data";
 import { look, scripted, extras, cuts } from "./founders";
-import { X, ArrowUpRight, MessageCircle } from "lucide-react";
+import { X, ArrowUpRight, MessageCircle, ChevronRight, Hand } from "lucide-react";
 
 function Portrait({ p }: { p: Partial<Product> }) {
   const { hair, skin, cut, accessory, shirt } = look(p);
@@ -186,7 +186,7 @@ export function Conversation({ p }: { p: Product }) {
       className="dialogue"
       role="dialog"
       aria-modal="true"
-      aria-label="Founder conversation"
+      aria-label={`Talk to ${p.founder}`}
     >
       <section>
         <div className="flex gap-3 items-center">
@@ -212,6 +212,7 @@ export function Conversation({ p }: { p: Product }) {
         <div className="choices">
           {script.choices.map(({ label }, i) => (
             <button
+              aria-pressed={topic === i}
               className={topic === i ? "current" : ""}
               key={i}
               onClick={() => {
@@ -219,13 +220,13 @@ export function Conversation({ p }: { p: Product }) {
                 reveal(0);
               }}
             >
-              {label}
+              <ChevronRight aria-hidden size={16} /><span>{label}</span>
             </button>
           ))}
           {guide?<button className="primary" onClick={()=>set({panel:"Search",speaking:false})}>Search products</button>:<button className="primary" onClick={visit}>
             {p.status==="Editorial pick"?"Visit "+p.name:"Visit your product"} <ArrowUpRight size={16} />
           </button>}
-          <button onClick={close}>Goodbye</button>
+          <button onClick={close}><Hand aria-hidden size={16}/>Goodbye</button>
         </div>
       </section>
     </div>

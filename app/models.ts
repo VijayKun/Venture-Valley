@@ -1,3 +1,4 @@
+import {canopy} from './Canopy'
 import {finishSurface} from './Surfaces'
 import {dusk} from './Lighting'
 import * as T from "three";
@@ -86,6 +87,7 @@ export function batch() {
           breeze.value = performance.now() * 0.0016;
         };
       }
+      if(i===1)canopy(mesh.material,wind)
       mesh.castShadow=i<5;mesh.receiveShadow=true;
       group.add(mesh);
     });

@@ -1,3 +1,4 @@
+import {trailRig} from './TrailRig'
 import {assetFor} from './registry'
 import {ValleyDetails} from './ValleyDetails'
 import {Atmosphere,dusk} from './Lighting'
@@ -7,7 +8,7 @@ import { doorstep } from "./data";
 import { memo,useEffect, useMemo, useRef } from "react";
 import * as T from "three";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useGLTF, Detailed } from "@react-three/drei";
+
 import {
   Physics,
   RigidBody,
@@ -137,13 +138,15 @@ function House({ p, i }: { p: Product; i: number }) {
 }
 function Player({ walls }: { walls: Solid[] }) {
   const body = useRef<RapierRigidBody>(null!),
-    model = useGLTF("/scout.glb").scene;
-  const limbs = useMemo(() => {
-    model.traverse((m) => (m.castShadow = true));
-    return ["leg0", "leg2", "arm2", "arm0"].map((n) =>
-      model.getObjectByName(n)!,
-    );
-  }, [model]);
+    scout = useMemo(()=>trailRig({hair:'#422534',skin:'#ffbf88',outfit:'Jacket',cut:'Crop',accessory:'Backpack',shirt:'#177f80'},true),[])
+  const model=useMemo(()=>{
+    const pivot=new T.Group()
+    scout.root.rotation.y=Math.PI
+    pivot.add(scout.root)
+    return pivot
+  },[scout])
+  useEffect(()=>()=>scout.dispose(),[scout])
+  const limbs=useMemo(()=>[...scout.legs,scout.right,scout.left],[scout])
   const boxes = useMemo(
     () =>
       walls
@@ -161,6 +164,7 @@ function Player({ walls }: { walls: Solid[] }) {
  const mobile=useMemo(()=>window.matchMedia('(pointer:coarse)').matches,[])
  const shadowTime=useRef(-1)
  const size=q==='Low'||mobile?512:q==='High'?2048:1024
+ const followPitch = 0.19, followRange = 7.05, focusHeight = 2.08
  const scratch=useMemo(()=>({dir:new T.Vector3(),ray:new T.Ray(),pt:new T.Vector3(),dest:new T.Vector3(),prev:new T.Vector3(),rotation:new T.Quaternion(),zoom:c.zoom,pitch:c.pitch,range:c.zoom,mix:0,lastX:c.x,lastZ:c.z}),[])
  const points=useMemo(()=>useWorld.getState().products.map(p=>({...plot(p),foot:doorstep(p)})),[walls])
  const focus = useMemo(() => new T.Vector3(c.x, 1.55, c.z), []),
@@ -170,7 +174,9 @@ function Player({ walls }: { walls: Solid[] }) {
 useEffect(()=>{const sh=sun.current.shadow
  if(sh.map&&sh.map.width!==size){sh.map.dispose();sh.map=null;sh.needsUpdate=true}
  },[size])
-   useFrame(({ camera, clock }, delta) => {
+   useFrame(({ camera, clock, size: screen }, delta) => {
+    // Preserve horizontal breathing room on portrait displays.
+    const portrait = 1 - T.MathUtils.smoothstep(screen.width / screen.height, .48, 1.05)
     const dt = Math.min(delta, 0.06),
       rb = body.current,
       state = useWorld.getState(),
@@ -183,10 +189,10 @@ useEffect(()=>{const sh=sun.current.shadow
       rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
       if (state.iso) set({ iso: false });
       c.angle = a;
-      c.pitch = 0.24;
-      c.zoom = 7.4;
-      Object.assign(scratch,{lastX:x,lastZ:z,range:c.zoom,pitch:c.pitch,zoom:c.zoom,mix:0})
-      focus.set(x, 2.13, z);
+      c.pitch = followPitch;
+      c.zoom = followRange;
+      Object.assign(scratch,{lastX:x,lastZ:z,range:c.zoom+portrait*2.4,pitch:c.pitch,zoom:c.zoom+portrait*2.4,mix:0})
+      focus.set(x, focusHeight, z);
       model.rotation.y = a;
       c.warp = null;
     }
@@ -226,6 +232,12 @@ useEffect(()=>{const sh=sun.current.shadow
         (l.rotation.x =
           Math.sin(phase.current) * run * (i % 2 ? 1 : -1) * 0.86),
     );
+    scout.blink(clock.elapsedTime)
+    scout.head.rotation.y=.07*Math.sin(clock.elapsedTime*1.32)*(1-run)
+    scout.head.rotation.z=.035*Math.sin(phase.current)*run
+    scout.torso.rotation.z=.03*Math.sin(phase.current)*run
+    scout.left.rotation.z=-.12
+    scout.right.rotation.z=.12
     model.position.set(
       c.x,
       pos.y - 0.86 + 0.035 * Math.abs(Math.sin(phase.current)) * run,
@@ -245,16 +257,16 @@ useEffect(()=>{const sh=sun.current.shadow
     sun.current.target.position.set(sx,0,sz)
     sun.current.target.updateMatrixWorld();
     focus.lerp(
-      scratch.dest.set(c.x, 2.13 + (pos.y - 0.86) * 0.45, c.z),
+      scratch.dest.set(c.x, focusHeight + (pos.y - 0.86) * 0.45, c.z),
       1 - Math.exp(-12 * dt),
     );
     if(c.intro>0){
-     if(len||state.panel||c.warp){c.intro=0;c.pitch=.245;c.zoom=7.8}
-     else {c.intro=Math.max(0,c.intro-dt);const t=c.intro/2.55;c.pitch=.245+t*t*.18;c.zoom=7.8+t*t*4.2}
+     if(len||state.panel||c.warp){c.intro=0;c.pitch=followPitch;c.zoom=followRange}
+     else {c.intro=Math.max(0,c.intro-dt);const t=c.intro/2.55;c.pitch=followPitch+t*t*.18;c.zoom=followRange+t*t*4.2}
     }
     const {dir,ray,pt}=scratch
     scratch.prev.copy(camera.position);scratch.rotation.copy(camera.quaternion)
-    scratch.zoom=T.MathUtils.damp(scratch.zoom,state.iso?22:c.zoom,11,dt)
+    scratch.zoom=T.MathUtils.damp(scratch.zoom,state.iso?22:c.zoom+portrait*2.4*T.MathUtils.smoothstep(c.zoom,3,7),11,dt)
     const zoom=scratch.zoom
     const desiredPitch = state.iso
         ? 0.87
@@ -289,13 +301,13 @@ useEffect(()=>{const sh=sun.current.shadow
       const [x, z] = doorstep(product),
         { yaw } = plot(product);
       const angle = yaw - 0.38,
-        range = 3.25;
+        range = 3.25 + portrait * .55;
       camera.position.set(
         x + Math.sin(angle) * range,
         1.52,
         z + Math.cos(angle) * range,
       );
-      camera.rotation.set(-0.23, angle, 0, "YXZ");
+      camera.rotation.set(-0.20, angle, 0, "YXZ");
     }
     if(state.panel==='Guide'){
      model.visible=shadow.current.visible=false

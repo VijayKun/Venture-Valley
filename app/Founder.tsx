@@ -4,7 +4,7 @@ import { useMemo, useRef, useEffect } from "react";
 import { control, Product, plot, doorstep, useWorld } from "./data";
 import { look } from "./founders";
 import { Html } from "@react-three/drei";
-import { batch } from "./models";
+import {trailRig} from "./TrailRig"
 
 // The same curved UV surface fits every avatar. Only the cropped texture varies.
 const faceSurface = new T.PlaneGeometry(0.76, 0.72, 14, 12);
@@ -40,121 +40,16 @@ const swing = new T.NumberKeyframeTrack(
   [0, 0.54, 0, -0.54, 0],
 );
 const stepClip = new T.AnimationClip("Step", 0.8, [swing]);
-// One shared set of primitive geometries. Each joint batches its static parts.
-function character(p: Product) {
-  const { hair, skin, shirt, cut, accessory, outfit } = look(p),
-    ink = "#322335",
-    milk = "#fff1cd";
-  const root = new T.Group();
-  function joint(
-    x: number,
-    y: number,
-    z: number,
-    draw: (b: ReturnType<typeof batch>["b"]) => void,
-  ) {
-    const a = batch();
-    draw(a.b);
-    const g = a.finish().group;
-    g.position.set(x, y, z);
-    root.add(g);
-    return g;
-  }
-  const head = joint(0, 1.45, 0, (b) => {
-    b(0, 0, 0, 0.9, 0.89, 0.82, skin, 1);
-    b(0, 0.155, -0.097, 0.975, 0.84, 0.89, hair, 1);
-    b(-0.09, 0.318, 0.23, 0.77, 0.28, 0.36, hair, 1, 0.13);
-    for (const s of [-1, 1]) {
-      b(s * 0.425, -0.012, 0, 0.17, 0.21, 0.15, skin, 1);
-      if (!p.face) b(s * 0.155, 0.005, 0.385, 0.077, 0.125, 0.055, ink, 1);
-      if (!p.face)
-        b(s * 0.244, -0.111, 0.335, 0.098, 0.051, 0.037, "#d76851", 1);
-      if (cut === "Bob")
-        b(s * 0.411, -0.01, -0.055, 0.235, 0.83, 0.57, hair, 1);
-      if (accessory === "Glasses") {
-        for (const k of [-1, 1]) {
-          b(s * 0.16, 0.01 + k * 0.102, 0.453, 0.252, 0.024, 0.04, ink);
-          b(s * 0.16 + k * 0.118, 0.01, 0.453, 0.021, 0.205, 0.038, ink);
-        }
-        b(0, 0.02, 0.453, 0.07, 0.02, 0.034, ink);
-      }
-    }
-    if (cut === "Bun") b(0.06, 0.545, -0.18, 0.47, 0.49, 0.45, hair, 1);
-    if (cut === "Curls")
-      for (let j = 0; j < 9; j++)
-        b(
-          0.35 * Math.cos(j * 0.7),
-          0.32 + 0.084 * Math.sin(j * 3),
-          0.29 * Math.sin(j * 0.7),
-          0.39,
-          0.41,
-          0.38,
-          hair,
-          1,
-        );
-    if (accessory === "Cap") {
-      b(0, 0.4, 0, 1.03, 0.52, 1.02, shirt, 1);
-      b(0, 0.32, 0.36, 0.87, 0.092, 0.58, shirt, 1);
-    }
-  });
-  const mouth = joint(0, 1.3, 0.39, (b) =>
-    b(0, 0, 0, 0.124, 0.034, 0.035, ink, 1),
-  );
-  mouth.visible = !p.face;
-  const photo = p.face && p.photoConsent ? mappedFace(p.face) : null;
-  if (photo) head.add(photo);
-  joint(0, 0, 0, (b) => {
-    b(0, 0.81, 0, 0.66, 0.69, 0.49, shirt, 2);
-    b(
-      0,
-      1.086,
-      0,
-      0.45,
-      0.12,
-      0.45,
-      accessory === "Scarf" ? "#ffbd42" : milk,
-      2,
-    );
-    if (accessory === "Scarf")
-      b(0.14, 0.92, 0.25, 0.13, 0.39, 0.055, "#ffbd42");
-    if (outfit === "Hoodie") {
-      b(0, 1, -0.17, 0.73, 0.51, 0.51, shirt, 1);
-      for (const k of [-1, 1])
-        b(k * 0.09, 0.951, 0.258, 0.025, 0.23, 0.024, milk);
-      b(0, 0.676, 0.24, 0.35, 0.16, 0.062, shirt);
-    }
-    if (outfit === "Jacket" || outfit === "Suit") {
-      b(0, 0.82, 0.242, 0.17, 0.52, 0.036, milk);
-      for (const k of [-1, 1])
-        b(k * 0.12, 0.98, 0.251, 0.083, 0.29, 0.058, ink, 0, -k * 0.42);
-      if (outfit === "Suit") b(0, 0.864, 0.275, 0.065, 0.29, 0.05, "#bd4e39");
-    }
-    if (accessory === "Backpack") {
-      b(0, 0.86, -0.298, 0.59, 0.56, 0.26, "#bc6a35");
-      b(0, 0.82, -0.46, 0.45, 0.27, 0.071, "#824326");
-      for (const k of [-1, 1])
-        b(k * 0.217, 0.921, 0, 0.07, 0.32, 0.455, "#73452e");
-    }
-  });
-  const legs = [-1, 1].map((side) =>
-    joint(0, 0.53, 0, (b) => {
-      b(side * 0.15, -0.21, 0, 0.24, 0.44, 0.27, "#2e4461", 2);
-      b(side * 0.15, -0.413, 0.036, 0.256, 0.17, 0.364, ink);
-      b(side * 0.15, -0.475, 0.036, 0.265, 0.064, 0.373, milk);
-    }),
-  );
-  const arm = (s: number) =>
-    joint(s * 0.35, 1.01, 0, (b) => {
-      b(0, -0.156, 0, 0.224, 0.4, 0.24, shirt, 2);
-      b(0, -0.41, 0, 0.206, 0.235, 0.208, skin, 1);
-    });
-  const left = arm(-1),
-    right = arm(1);
-  const mixers = legs.map((leg) => {
-    const m = new T.AnimationMixer(leg);
-    m.clipAction(stepClip).play();
-    return m;
-  });
-  return { root, head, mouth, left, right, photo, mixers };
+function character(p:Product){
+ const rig=trailRig(p)
+ const photo=p.face&&p.photoConsent?mappedFace(p.face):null
+ if(photo)rig.head.add(photo)
+ const mixers=rig.legs.map(leg=>{
+  const mixer=new T.AnimationMixer(leg)
+  mixer.clipAction(stepClip).play()
+  return mixer
+ })
+ return {...rig,photo,mixers}
 }
 export default function Founder({
   p,
@@ -166,10 +61,10 @@ export default function Founder({
   preview?: string;position?:number[];
 }) {
   const style = look(p);
-  const { root, head, mouth, left, right, photo, mixers } = useMemo(
+  const { root, head, mouth, left, right, photo, mixers, blink, dispose } = useMemo(
     () => character(p),
     [
-      style.hair,
+      p.id,style.hair,
       style.shirt,
       style.cut,
       style.accessory,
@@ -182,11 +77,11 @@ export default function Founder({
   const show = useWorld((v) => !preview && (i===-5?v.place==="Guide":v.near===i) && !v.panel);
   useEffect(
     () => () => {
-      root.traverse(o=>{if(o instanceof T.InstancedMesh){o.dispose();o.material.dispose()}})
+      dispose()
       photo?.material.map?.dispose();
       photo?.material.dispose();
     },
-    [photo,root],
+    [photo,dispose],
   );
   const [x, z] = position||doorstep(p),
     { yaw } = plot(p),
@@ -207,6 +102,7 @@ export default function Founder({
       speak = preview ? preview === "Talk" : talk && state.speaking;
     const t = clock.elapsedTime,
       phase = t + i * 3.8;
+    blink(phase)
     if (r < 4.4 && !inside.current) {
       wave.current = t;
       inside.current = true;

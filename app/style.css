@@ -461,70 +461,53 @@ label {
   box-shadow: 0 3px 7px #0002;
   pointer-events: none;
 }
+
 .dialogue {
-  position: fixed;
-  inset: 0;
-  z-index: 25;
-  display: flex;
-  align-items: end;
-  justify-content: center;
-  padding: 18px;
-  background: linear-gradient(transparent 34%, #14261977);
+  position:fixed; inset:0; z-index:25;
+  display:flex; align-items:end; justify-content:center;
+  padding:18px 14px max(18px,env(safe-area-inset-bottom));
+  background:linear-gradient(transparent 33%, #281f4180);
+  font-family:"Nunito Variable", system-ui, sans-serif;
+  color:#382c44;
 }
 .dialogue section {
-  width: min(590px, 100%);
-  max-height: 72dvh;
-  overflow: auto;
-  border: 3px solid #fffef6;
-  border-radius: 25px;
-  padding: 16px 21px;
-  background: #fff8e7;
-  box-shadow: 0 10px 40px #241e2440;
+  width:min(636px,100%); max-height:72dvh; overflow:auto;
+  overscroll-behavior:contain;
+  padding:17px 21px 20px;
+  background:linear-gradient(115deg,#fff4da, #fffaf1 58%, #fff0e2);
+  border:3px solid #fffdf6; border-radius:28px;
+  box-shadow:0 4px 0 #dfb883,0 12px 42px #20153359;
 }
+.dialogue .grow {min-width:0;overflow-wrap:anywhere}
+.dialogue strong {display:block;font:950 26px/1.1 "Nunito Variable",sans-serif;color:#532f57;letter-spacing:-.5px}
+.dialogue small {display:block;font-size:13px;color:#895035;font-weight:800;margin-top:3px}
+.dialogue button[title="Close conversation"] {color:#614567;background:#f5e8e2;padding:10px;box-shadow:none}
 .portrait {
-  width: 62px;
-  height: 62px;
-  flex: none;
-  border-radius: 50%;
-  background: #fbd89f;
+  width:58px;height:58px;flex:none;border-radius:50%;background:#fbd89f;
 }
-.speech,
-.choices button,
-.poses button {
-  box-shadow: none;
-  border: 0;
-  backdrop-filter: none;
+.dialogue .portrait {box-shadow:0 0 0 2px ivory,0 0 0 4px #e4a44d;margin:3px}
+.speech,.choices button,.poses button {box-shadow:none;border:0;backdrop-filter:none}
+.dialogue .speech {
+  text-align:left;justify-content:flex-start; background:transparent;
+  width:100%;padding:11px 0 13px; font:650 18px/1.38 "Nunito Variable",sans-serif;
+  min-height:74px;overflow-wrap:anywhere;transform:none;scale:1;filter:none;
 }
-.speech {
-  text-align: left;
-  justify-content: flex-start;
-  background: none;
-  width: 100%;
-  padding: 9px 0;
-  font: 17px/1.38 Georgia;
-  min-height: 65px;
-  overflow-wrap: anywhere;
+.choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.poses button {font-size:13px;background:#efe6cd;padding:10px 12px;overflow-wrap:anywhere}
+.poses button[aria-pressed=true] {background:#28694f}
+.choices button {
+  border-radius:14px;background:#f4eaf6;color:#51345f;
+  box-shadow:inset 0 -2px #d9c5df;
+  font-size:14px;font-weight:850;line-height:1.22;min-height:42px;
+  padding:10px 12px;overflow-wrap:anywhere;
 }
-.choices {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-.choices button,
-.poses button {
-  font-size: 13px;
-  background: #efe6cd;
-  padding: 10px 12px;
-  overflow-wrap: anywhere;
-}
-.choices button.primary,
-.poses button[aria-pressed="true"] {
-  background: #28694f;
-}
-.choices .current,
-.choices button:hover:not(.primary) {
-  background: #d2e4ce;
-}
+.choices button[aria-pressed] {justify-content:flex-start;text-align:left;gap:5px}
+.choices svg {flex:none}
+.choices button.primary {background:#216952;color:white;box-shadow:inset 0 -3px #154c40}
+.choices button:last-child {color:#864628;background:#ffe4bd;box-shadow:inset 0 -2px #e4be90}
+.choices button:last-child:nth-child(odd) {grid-column:1/-1}
+.choices button:hover,.choices button.current {background:#684576;color:white;filter:none;box-shadow:inset 0 -2px #432957}
+.dialogue button:focus-visible {outline:3px solid #9d4b20;outline-offset:2px}
 .avatarStage {
   height: 225px;
   background: linear-gradient(#beebf2, #ffeabe);
@@ -599,8 +582,8 @@ button:disabled {
     font-size: 12px;
     padding: 9px 5px;
   }
-  .speech {
-    font-size: 15px;
+  .dialogue .speech {
+    font-size: 16px;
   }
   .portrait {
     width: 48px;
