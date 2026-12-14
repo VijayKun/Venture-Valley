@@ -1,3 +1,6 @@
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import {Skyline} from './Skyline'
+import {useWorld} from './data'
 import {Falls} from './Falls'
 import {useMemo,useRef} from 'react'
 import {useFrame} from '@react-three/fiber'
@@ -14,7 +17,7 @@ function scenery(boats=false){
  }
  if(boats){
   // South of the last row of plots, clear of the falls.
-  for(const [x,z,s] of [[-19,91,.86],[-52,108,.75],[18,84,.92],[47,102,1]]){
+  for(const [x,z,s] of [[-8,103,.82],[-24,94,.86],[-52,108,.75],[18,84,.92],[47,102,1]]){
    const p=(u:number,h:number):Point=>[x+u*s,h*s-.35,z+u*s*.3]
    face(p(-3,.94),p(-2,0),p(2,0),'#984c35')
    face(p(-3,.94),p(2,0),p(3,.94),'#dd7749')
@@ -23,13 +26,20 @@ function scenery(boats=false){
    face(p(-.2,7),p(-.2,6.15),p(1.5,6.6),'#ff6345')
   }
  }else{
+  // The angled hillside gives the freestanding letters a dark, solid backdrop.
+  for(let j=-7;j<7;j++){
+   const summit=(i:number):Point=>[i*18,61-Math.abs(i)*3+4*Math.cos(i*1.7),-200]
+   const foot=(i:number):Point=>[i*18,-3,-130+6*Math.cos(i*2)]
+   face(foot(j),foot(j+1),summit(j),'#4d896b',1+.07*Math.sin(j*5))
+   face(foot(j+1),summit(j+1),summit(j),'#528c70')
+  }
   // Angular silhouettes stay beyond streamed plots and never collide with them.
   for(let layer=0;layer<2;layer++){
    const count=layer?27:21,r=layer?245:323
-   // Only the northwest skyline has peaks.
-   for(let i=count-(layer?6:5);i<count-1;i++){
-    const a=(i+.16+layer*.38)*Math.PI*2/count
-    const h=layer?23+11*Math.cos(i*4.5):70+26*Math.sin(i*2.65+1)
+   const span=layer?4:3
+   for(let i=-span;i<=span;i++){
+    const a=(i+.12+layer*.24)*Math.PI*2/count
+    const h=layer?36+11*Math.cos(i*4.5):91+21*Math.sin(i*2.65+1)
     const x=r*Math.sin(a),z=-r*Math.cos(a)
     const peak:Point=[x+10*Math.cos(i*5),h,z]
     const base:Point[]=[],rim:Point[]=[]
@@ -58,23 +68,32 @@ function scenery(boats=false){
 
 export function Coast(){
  const mountains=useMemo(()=>scenery(),[]),sails=useMemo(()=>scenery(true),[])
- const ridge=useRef<T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>>(null!)
+ const ridge=useRef<T.Group>(null!)
+ const west=useWorld(s=>-118-68*Math.max(s.extent[0],s.extent[2]))
+ const ridgeMaterial=useMemo(()=>new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false}),[])
  const fleet=useRef<T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>>(null!)
- const sea=useRef<T.Mesh>(null!)
- const uniforms=useMemo(()=>({night:dusk,time:{value:0},haze:{value:new T.Color()}}),[])
+ const sea=useRef<T.Mesh<T.PlaneGeometry,T.ShaderMaterial>>(null!)
+ const uniforms=useMemo(()=>({west:{value:west},night:dusk,time:{value:0},haze:{value:new T.Color()}}),[])
  useFrame(({camera,clock,scene})=>{
+  const uniforms=sea.current.material.uniforms
+  uniforms.night.value=dusk.value
+  uniforms.west.value=west
   const t=uniforms.time.value=clock.elapsedTime
   uniforms.haze.value.copy((scene.fog as T.Fog).color)
   ridge.current.position.set(camera.position.x,0,camera.position.z)
   sea.current.position.set(camera.position.x,-.44,camera.position.z)
   const n=dusk.value
-  ridge.current.material.color.setRGB(1-.92*n,1-.86*n,1-.69*n)
-  fleet.current.material.color.copy(ridge.current.material.color)
+  ridgeMaterial.color.setRGB(1-.92*n,1-.86*n,1-.69*n)
+  fleet.current.material.color.copy(ridgeMaterial.color)
   fleet.current.position.set(Math.sin(t*.15)*2,.1*Math.sin(t*1.3),0)
  })
  return <>
-  <Falls/>
-  <mesh ref={ridge} geometry={mountains}><meshBasicMaterial vertexColors side={T.DoubleSide} fog={false}/></mesh>
+  <Falls west={west}/>
+  <Park/>
+  <group ref={ridge}>
+   <mesh geometry={mountains} material={ridgeMaterial}/>
+   <Skyline/>
+  </group>
   <mesh ref={fleet} geometry={sails}><meshBasicMaterial vertexColors side={T.DoubleSide}/></mesh>
   <mesh ref={sea} rotation-x={-Math.PI/2}>
    <planeGeometry args={[840,840]}/>
@@ -84,14 +103,20 @@ export function Coast(){
      world=(modelMatrix*vec4(position,1.)).xyz;
      gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
     }`} fragmentShader={`
-    uniform float night,time;
+    uniform float night,time,west;
     uniform vec3 haze;
     varying vec3 world;
     void main(){
      float d=distance(cameraPosition,world);
      vec2 p=world.xz;
-     if(p.y<68.){
+     float basin=length((p-vec2(west+6.,0.))*vec2(.73,1.));
+     bool canal=p.x>=68. && abs(p.y)<3.5+.04*(p.x-68.);
+     if(!canal && p.y<68. && basin>36.+sin(p.y*.42)*1.7){
       vec3 grass=mix(vec3(.35,.61,.13),vec3(.034,.092,.082),night);
+      if(p.x>=68.){
+       float promenade=abs(p.y)-.04*(p.x-68.);
+       if(promenade<7.8)grass=mix(vec3(.73,.57,.36),vec3(.08,.09,.13),night);
+      }
       gl_FragColor=vec4(mix(grass,haze,smoothstep(14.,105.,d)),1.);
       #include <colorspace_fragment>
       return;
@@ -100,7 +125,7 @@ export function Coast(){
      float glint=smoothstep(.69,.92,ripple)*(1.-smoothstep(12.,58.,d));
      vec3 water=mix(vec3(.046,.58,.62),vec3(.023,.30,.54),smoothstep(0.,58.,d));
      water=mix(water,vec3(.012,.066,.17),night)+glint*vec3(.54,.65,.63)*(1.-.75*night);
-     float pool=length((p-vec2(-36.,90.25))*vec2(.62,1.));
+     float pool=length((p-vec2(west+6.,0.))*vec2(1.,.62))/3.6;
      float foam=(1.-smoothstep(1.,3.5,pool))*(.6+.4*cos(pool*9.-time*3.+ripple));
      water=mix(water,vec3(.8,1.,1.)*(1.-night*.65),foam);
      gl_FragColor=vec4(mix(water,haze,smoothstep(35.,190.,d)),1.);
@@ -108,4 +133,29 @@ export function Coast(){
     }`}/>
   </mesh>
  </>
+}
+
+// A tree-lined promenade along the canal, batched into one mesh.
+function Park(){
+ const trees=useMemo(()=>{
+  const pieces:T.BufferGeometry[]=[]
+  function add(g:T.BufferGeometry,color:string){
+   const tint=new T.Color(color),array=new Float32Array(g.attributes.position.count*3)
+   for(let i=0;i<array.length;i+=3)tint.toArray(array,i)
+   g.setAttribute('color',new T.BufferAttribute(array,3))
+   pieces.push(g)
+  }
+  for(const side of [-1,1])for(let j=0;j<14;j++){
+   const x=74+j*7,z=side*(10+j*.28)
+   const r=1.5+.52*Math.sin(j*23+side)
+   add(new T.CylinderGeometry(.17,.28,3,6).toNonIndexed().translate(x,1,z),'#986543')
+   add(new T.DodecahedronGeometry(r).scale(1,1.28,1).translate(x,1.76+r,z),['#80b452','#eea6a0','#709a48','#ebb955'][j%4])
+   add(new T.BoxGeometry(7,.28,.32).toNonIndexed().rotateY(-side*.04).translate(x-2.5,-.25,side*(3.64+j*.28)),'#bd9972')
+  }
+  const g=mergeGeometries(pieces)
+  pieces.forEach(piece=>piece.dispose())
+  return g
+ },[])
+ const visible=useWorld(s=>!s.extent[1]&&!s.extent[3])
+ return visible?<mesh geometry={trees}><meshStandardMaterial vertexColors flatShading/></mesh>:null
 }

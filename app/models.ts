@@ -182,7 +182,7 @@ export function landscape(d: number, night: boolean, products: Product[], scener
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   if (!d) {
     b(0,-.32,0,136,.6,136,"#94c754");
-    b(0, 0.036, 0, 154, 0.04, 7, "#58c8db");
+    b(0, 0.036, 0, 136, 0.04, 7, "#58c8db");
     b(0, 0.042, 0, 36, 0.05, 22, "#42b6d4", 2);
     for(const side of [-1,1]){
  solid(side*21,0,9,7,2);solid(side*50,0,39,7,2)

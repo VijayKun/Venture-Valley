@@ -752,3 +752,5 @@ main > .notice{z-index:32}
 .importHint{grid-column:1/-1;display:flex;align-items:center;gap:9px;color:#405944;font-size:12px;line-height:1.45}
 .importHint img{width:30px;height:30px;object-fit:contain;border-radius:7px;background:white}
 @media(max-width:520px){.websiteImport{grid-template-columns:1fr}.websiteImport button{width:100%}}
+
+.vistaLinks{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}.vistaLinks button{background:#dfeddf;color:#235744;font-size:13px;padding:9px 11px;box-shadow:none}

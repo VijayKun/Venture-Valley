@@ -221,6 +221,11 @@ function WorldMap({ big = false }) {
             {i === zone ? " •" : ""}
           </button>
         ))}
+        <div className="vistaLinks">
+          <button disabled={!!travelling} onClick={()=>travel(-66,4.65,Math.PI/2-.085)}>Waterfall</button>
+          <button disabled={!!travelling} onClick={()=>travel(0,66,Math.PI)}>Seaside</button>
+          <button disabled={!!travelling} onClick={()=>travel(66,4.65,-Math.PI/2+.035)}>Skyline</button>
+        </div>
         <label>
           Ambient volume
           <input
