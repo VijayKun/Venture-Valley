@@ -1,3 +1,4 @@
+import {Falls} from './Falls'
 import {useMemo,useRef} from 'react'
 import {useFrame} from '@react-three/fiber'
 import * as T from 'three'
@@ -12,8 +13,8 @@ function scenery(boats=false){
   for(let i=0;i<3;i++)colors.push(color.r,color.g,color.b)
  }
  if(boats){
-  // These two stretches of open water are outside every district expansion axis.
-  for(const [x,z,s] of [[-28,87,1],[-53,101,.75],[18,84,.92],[-32,-89,1],[-14,-104,.7],[-91,-76,.85]]){
+  // South of the last row of plots, clear of the falls.
+  for(const [x,z,s] of [[-19,91,.86],[-52,108,.75],[18,84,.92],[47,102,1]]){
    const p=(u:number,h:number):Point=>[x+u*s,h*s-.35,z+u*s*.3]
    face(p(-3,.94),p(-2,0),p(2,0),'#984c35')
    face(p(-3,.94),p(2,0),p(3,.94),'#dd7749')
@@ -25,7 +26,8 @@ function scenery(boats=false){
   // Angular silhouettes stay beyond streamed plots and never collide with them.
   for(let layer=0;layer<2;layer++){
    const count=layer?27:21,r=layer?245:323
-   for(let i=0;i<count;i++){
+   // Only the northwest skyline has peaks.
+   for(let i=count-(layer?6:5);i<count-1;i++){
     const a=(i+.16+layer*.38)*Math.PI*2/count
     const h=layer?23+11*Math.cos(i*4.5):70+26*Math.sin(i*2.65+1)
     const x=r*Math.sin(a),z=-r*Math.cos(a)
@@ -71,6 +73,7 @@ export function Coast(){
   fleet.current.position.set(Math.sin(t*.15)*2,.1*Math.sin(t*1.3),0)
  })
  return <>
+  <Falls/>
   <mesh ref={ridge} geometry={mountains}><meshBasicMaterial vertexColors side={T.DoubleSide} fog={false}/></mesh>
   <mesh ref={fleet} geometry={sails}><meshBasicMaterial vertexColors side={T.DoubleSide}/></mesh>
   <mesh ref={sea} rotation-x={-Math.PI/2}>
@@ -87,10 +90,19 @@ export function Coast(){
     void main(){
      float d=distance(cameraPosition,world);
      vec2 p=world.xz;
+     if(p.y<68.){
+      vec3 grass=mix(vec3(.35,.61,.13),vec3(.034,.092,.082),night);
+      gl_FragColor=vec4(mix(grass,haze,smoothstep(14.,105.,d)),1.);
+      #include <colorspace_fragment>
+      return;
+     }
      float ripple=sin(3.8*p.y+sin(p.x*.83+time*.45)+time*.85)*cos(.95*p.x-p.y*.7+time*.42);
      float glint=smoothstep(.69,.92,ripple)*(1.-smoothstep(12.,58.,d));
      vec3 water=mix(vec3(.046,.58,.62),vec3(.023,.30,.54),smoothstep(0.,58.,d));
      water=mix(water,vec3(.012,.066,.17),night)+glint*vec3(.54,.65,.63)*(1.-.75*night);
+     float pool=length((p-vec2(-36.,90.25))*vec2(.62,1.));
+     float foam=(1.-smoothstep(1.,3.5,pool))*(.6+.4*cos(pool*9.-time*3.+ripple));
+     water=mix(water,vec3(.8,1.,1.)*(1.-night*.65),foam);
      gl_FragColor=vec4(mix(water,haze,smoothstep(35.,190.,d)),1.);
      #include <colorspace_fragment>
     }`}/>

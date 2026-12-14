@@ -32,5 +32,9 @@ try{
  await p.keyboard.up('w')
  await p.waitForTimeout(700)
  await p.screenshot({path:'test-results/coast.jpg'})
+ await p.clock.setFixedTime(new Date('2026-12-14T22:00:00Z'))
+ await p.evaluate(()=>window.dispatchEvent(new Event('focus')))
+ await p.waitForTimeout(3200)
+ await p.screenshot({path:'test-results/coast-night.jpg'})
  assert.deepEqual(errors,[])
 }finally{await browser.close()}

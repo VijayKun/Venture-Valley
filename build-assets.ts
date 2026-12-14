@@ -84,11 +84,11 @@ function assemble(t:number,v:number,far:boolean){
  if(d<2){
 
  const Y=d===0?3.74:t===2?4.4:6.4
- const body=v===1&&d===0?2.52:Y
+ const body=Y
  box(0,body/2,0,w-.38,body,w-.28,wall)
  box(0,.21,0,w-.22,.42,w-.14,d?'#899897':'#9c7963')
  for(const s of [-1,1]){
- if(!(v===1&&!d)){
+ {
  cottageWindow(s*r*.66,1.52,r-.1,d?1.23:.91,1.38)
  if(!d&&!far)planter(s*r*.66,.58,r+.02,1.04,true)
  }
@@ -109,9 +109,18 @@ function assemble(t:number,v:number,far:boolean){
  for(const s of [-1,1])box(s*2.32,2.65,r,.5,.16,.62,ink,s*.34)
  break
  case 1:
- gable(0,2.51,0,w-.07,w+.06,3.83)
- for(const s of [-1,1])box(s*1.28,3.02,r+.09,6.78,.33,.32,roof,-s*1.166)
- cottageWindow(0,4.32,r-.06,.93,1.07)
+ // Timber studio with a round corner turret and copper finial.
+ gable(.39,Y,0,w-.65,w+.12,1.58)
+ part(round,-1.56,2.18,1.53,1.86,4.36,1.86,wall)
+ for(const y of [.35,2.54,4.32])part(round,-1.56,y,1.53,2,.18,2,ink)
+ part(new T.ConeGeometry(.5,1,12),-1.56,5.29,1.53,2.46,1.87,2.46,roof)
+ part(ball,-1.56,6.25,1.53,.35,.4,.35,'#f6b340')
+ cottageWindow(.39,4.25,r-.08,.76,.81)
+ for(const side of [-1,1]){
+  box(.39+side*.69,4.03,r-.08,.12,.91,.14,oak,side*.5)
+  box(side*1.64,2.48,r+.09,1.38,.16,.65,roof)
+ }
+ if(!far)planter(.39,3.67,r+.04,.98,true)
  break
  case 2:
  gable(0,Y,0,w+.1,w+.07,1.49);chimney(-1.49,Y+2.37)
@@ -145,7 +154,24 @@ function assemble(t:number,v:number,far:boolean){
  for(const y of [2.58,Y])part(hip,0,y+.37,0,w+.15,.84,w+.12,roof)
  for(const s of [-1,1]){box(s*1.59,2.58,r+.14,1.3,.48,.11,'#ab4441');pane(s*2.16,2.14,r+.21,.26,.65,0,true)}
  break
- case 3:box(0,Y+.64,0,w,.28,w,steel,-.234);box(-1.28,Y+.36,0,2.74,.92,w-.27,roof);pane(-1.32,Y+.42,r-.1,2.46,.62);break
+ case 3:{
+ // Pastel shop, stepped parapet and a striped canopy with scalloped trim.
+ box(0,Y+.15,0,w,.41,w,'#f8af9c')
+ box(0,Y+.36,0,w+.19,.17,w+.19,ivory)
+ part(hip,0,Y+.77,0,w-.21,.77,w-.21,roof)
+ box(0,Y+1.21,0,2.36,.2,2.36,ivory)
+ for(const side of [-1,1]){
+  box(side*(r-.25),Y/2,r-.12,.24,Y,.26,ivory)
+  cottageWindow(side*1.98,Y-.65,r-.11,.66,1.12)
+  planter(side*1.93,Y-1.63,r+.04,.98,true)
+ }
+ for(let j=-5;j<=5;j++){
+  const tint=j%2?ivory:roof
+  box(j*.5,2.57,r+.24,.5,.15,.92,tint)
+  if(!far)part(round.clone().rotateX(Math.PI/2),j*.5,2.51,r+.68,.5,.39,.1,tint)
+ }
+ break
+ }
  case 4:box(-1.96,Y*.56,0,1.24,Y*1.12,w-.38,roof);balcony(.39,3.14,r-.1,4.43);box(0,Y,0,w,.26,w,ivory);break
  case 5:garden(Y);balcony(0,3.1,r-.12,4.87);box(.74,Y+.67,-1,1.72,1.33,2,roof)
  }
@@ -200,7 +226,24 @@ function assemble(t:number,v:number,far:boolean){
 
  if(d===2){
  switch(v){
- case 0:block(0,0,w-.48,w-.55,base,h);for(const s of [-1,1])box(s*(r-.32),h/2,r-.21,.17,h,.23,silver);break
+ case 0:{
+ // Terraced clock loft with a recessed top floor and brass dial.
+ block(0,0,w-.5,w-.62,base,h-1.12,roof)
+ block(0,-.4,w-2.1,w-2.4,h-1.12,h,steel)
+ box(0,h-.74,r-.37,2.3,3.1,.86,roof)
+ box(0,h+.83,r-.37,2.58,.22,1.06,ivory)
+ const dial=round.clone().rotateX(Math.PI/2)
+ part(dial,0,h-.63,r+.13,1.97,1.97,.18,'#daa252')
+ part(dial,0,h-.63,r+.25,1.64,1.64,.12,'#fff2cc')
+ box(.21,h-.48,r+.34,.07,.58,.06,ink,-.96)
+ box(-.18,h-.35,r+.35,.08,.7,.06,ink,.57)
+ for(const side of [-1,1]){
+  box(side*(r-.32),h/2-.35,r-.16,.23,h-.7,.27,ivory)
+  box(side*2.09,2.94,r+.16,1.62,.38,.76,'#efaa5a')
+  planter(side*2.16,5.3,r-.1,1.21,true)
+ }
+ break
+ }
  case 1:block(0,0,w-.55,w-.6,base,h,brick);chimney(-1.8,h+1.36);for(const s of [-1,1])box(s*1.8,h/2,r-.24,.22,h,.24,brick);break
  case 2:block(0,0,w-.27,w-.27,base,h*.8);garden(h*.8+.18);block(-.61,-.55,w-2,w-2,h*.8,h);break
  case 3:

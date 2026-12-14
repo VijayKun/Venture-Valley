@@ -1,8 +1,8 @@
 import {plot,modelKey,Product,styles,variant,tier,limits} from './data'
 export const templates=[
- ['Timber teahouse','A-frame cabin','Stone cottage','Farmhouse','Workshop','Garden porch'],
- ['Minimal house','Townhouse','Japanese shop','Design studio','Balcony house','Roof garden'],
- ['Glass office','Brick works','Terraces','Warehouse','Courtyard','Tech HQ'],
+ ['Timber teahouse','Turret cottage','Stone cottage','Farmhouse','Workshop','Garden porch'],
+ ['Minimal house','Townhouse','Japanese shop','Corner patisserie','Balcony house','Roof garden'],
+ ['Clock loft','Brick works','Terraces','Warehouse','Courtyard','Tech HQ'],
  ['Curved glass','Steps','Twin wings','Corporate','Sky terraces','Offset tower'],
  ['Future HQ','Skybridge','Rotunda','Megatower','Crown','Campus']
 ]
