@@ -49,13 +49,22 @@ import {
 
 function WorldMap({ big = false }) {
   const { products, zone, iso, travelling } = useWorld();
-  const [, refresh] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => refresh(Date.now()), 110);
-    return () => clearInterval(timer);
-  }, []);
+  const atlas=useRef<SVGSVGElement>(null)
+  const pointer=useRef<SVGGElement>(null)
+  useEffect(()=>{
+    if(big)return
+    let x=c.x,z=c.z,angle=c.angle
+    const timer=window.setInterval(()=>{
+      if(document.hidden||useWorld.getState().panel)return
+      if(x===c.x&&z===c.z&&angle===c.angle)return
+      x=c.x;z=c.z;angle=c.angle
+      atlas.current?.setAttribute('viewBox',[x-21,z-21,42,42].join(' '))
+      pointer.current?.setAttribute('transform','translate('+x+' '+z+') rotate('+(-angle*180/Math.PI)+')')
+    },100)
+    return ()=>window.clearInterval(timer)
+  },[big])
   const svg = (
-    <svg
+    <svg ref={atlas}
       viewBox={big ? "-69 -138 138 207" : [c.x - 21, c.z - 21, 42, 42].join(" ")}
       style={{ background: "#abd480", height: "100%", width: "100%" }}
     >
@@ -133,7 +142,7 @@ function WorldMap({ big = false }) {
           </rect>
         );
       })}
-      <g
+      <g ref={pointer}
         transform={
           "translate(" +
           c.x +
@@ -469,12 +478,18 @@ function Activity(){
  const [active,update]=useState<{active:number,visitors:number}|null>(null)
  useEffect(()=>{
  if(!enabled)return
- let alive=true,last=0
+ const interval=60_000
+ let alive=true,last=0,timer:number
+ function schedule(){
+  window.clearTimeout(timer)
+  if(!alive||document.hidden)return
+  const elapsed=Date.now()-last
+  if(!last||elapsed<0||elapsed>=interval)void beat()
+  else timer=window.setTimeout(schedule,interval-elapsed)
+ }
  async function beat(){
- if(document.hidden)return
- const now=Date.now()
- if(now-last<120000)return
- last=now
+ last=Date.now()
+ timer=window.setTimeout(schedule,interval)
  try{
  const saved=localStorage.getItem('vv-activity')
  const browser=saved&&/^[a-f0-9-]{36}$/.test(saved)?saved:crypto.randomUUID()
@@ -483,10 +498,9 @@ function Activity(){
  if(alive)update(data)
  }catch{if(alive)update(null)}
  }
- void beat()
- const timer=setInterval(beat,150000)
- document.addEventListener('visibilitychange',beat)
- return()=>{alive=false;clearInterval(timer);document.removeEventListener('visibilitychange',beat)}
+ schedule()
+ document.addEventListener('visibilitychange',schedule)
+ return()=>{alive=false;window.clearTimeout(timer);document.removeEventListener('visibilitychange',schedule)}
  },[enabled])
  return active==null?null:<div className="activity" aria-label="Visitor counts" title="Online in the last 5 minutes · Distinct browsers since 14 December 2026">
  <div><b><i/>{active.active.toLocaleString()}</b>Online now</div>
@@ -547,7 +561,9 @@ export default function Game() {
     const stopStream=startStream()
     let prefs;try{prefs=JSON.parse(localStorage.getItem('valley-settings')||'{}')||{}}catch{prefs={}}
     set({volume:prefs.volume??.52,sound:prefs.sound??false})
-    const unsub=useWorld.subscribe(({volume,sound})=>localStorage.setItem('valley-settings',JSON.stringify({volume,sound})))
+    const unsub=useWorld.subscribe(({volume,sound},prev)=>{
+      if(volume!==prev.volume||sound!==prev.sound)localStorage.setItem('valley-settings',JSON.stringify({volume,sound}))
+    })
     function stop() {
       c.keys.clear();
       c.joy = [0, 0];

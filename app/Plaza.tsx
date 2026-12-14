@@ -48,6 +48,8 @@ export function plazaGround(night:boolean){
   b(x,2.28,2,2.98,.78,.21,trim)
   b(x,2.98,2,3.15,.23,1.84,side<0?'#277968':'#c15b3b',0,0,0,.12)
   b(x,2.8,2.91,3.15,.14,.08,cream)
+  // Small bulbs under each awning share the plaza's emissive batch.
+  for(let j=-3;j<=3;j++)b(x+j*.435,2.716+.006*j*j,2.93,.095,.11,.095,'#ffcd66',1)
   solid(x,2,2.85,1.35,3.1)
  }
  for(const side of [-1,1]){

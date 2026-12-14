@@ -69,3 +69,11 @@ Brand icons were obtained from the official websites for [Excalidraw](https://ex
 ## Automatic time and map stability
 
 The browser supplies local time without a location request. Tests simulate 08:30 UTC in Kolkata and Los Angeles, check the clock and rendered sky, and advance the time on focus. The map stress test introduces six long frames with the map open. Canvas width and height mutations fell from 48 to zero on the local Chrome test. The test measures resize behavior and cannot certify every GPU.
+
+## Website import, scenery and counters
+
+The optional website importer reads public HTTPS metadata only. Chrome tests use Excalidraw and Photopea, preserve a manual product name, simulate an unavailable page, and check that founders can continue manually with no user count filled. The icon previews are temporary. No browser test publishes a real listing.
+
+In local Chrome at 1200 × 760 with a stationary player, median daytime WebGL draw calls went from 195 to 85, and night from 196 to 86. Chrome touch emulation at 390 × 844 measured 80 and 81 calls. These short samples include throttled idle shadows and do not measure moving frame rates or physical phone performance. The map stress test recorded zero canvas size changes.
+
+The simulated browser clock test checks a heartbeat each minute, hidden tab pause, refocus, and reuse of the visitor identifier. A continuously visible visit now generates about 60 counter requests per hour, up from 24. The activity window remains five minutes.

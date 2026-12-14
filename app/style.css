@@ -758,3 +758,12 @@ main > .notice{z-index:32}
   .mapPanel > .flex.gap-4 { gap: 4px }
 }
 .shade article, .shade button { backdrop-filter: none }
+
+.websiteImport{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;align-items:end;background:#e9f1e5;border:1px solid #d3e1cd;border-radius:16px;padding:13px;margin:10px 0 14px}
+.listing .websiteImport label,.listing .websiteImport input{margin:0}
+.listing .websiteImport input{margin-top:6px;height:42px}
+.listing .websiteImport button{min-height:42px;padding:9px 13px;white-space:nowrap;font-size:13px}
+.websiteImport button:disabled{opacity:.63}
+.importHint{grid-column:1/-1;display:flex;align-items:center;gap:9px;color:#405944;font-size:12px;line-height:1.45}
+.importHint img{width:30px;height:30px;object-fit:contain;border-radius:7px;background:white}
+@media(max-width:520px){.websiteImport{grid-template-columns:1fr}.websiteImport button{width:100%}}

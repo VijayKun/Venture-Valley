@@ -1,3 +1,4 @@
+import {websiteMetadata,publicPage} from './website.mjs'
 import {mode,checkout,webhook} from './payments.mjs'
 import {form} from './app/listing.ts'
 import {center,site,variant,limits,modelKey} from './app/data.ts'
@@ -177,12 +178,18 @@ async function write(request,env){
  const data=await request.json().catch(()=>null)
  check(data?.action,400,'Invalid request')
  const {action,id}=data
+ if(action==='metadata'){
+  try{publicPage(data.url)}catch{return privateResponse({error:'Enter a public HTTPS website.'},400)}
+  if(env.METADATA_LIMIT)check((await env.METADATA_LIMIT.limit({key:request.headers.get('cf-connecting-ip')||'local'})).success,429,'Please wait a minute before importing again.')
+  try{return privateResponse(await websiteMetadata(data.url))}
+  catch{return privateResponse({error:'We couldn’t read this site. Enter your details manually or try another public page.'},422)}
+ }
  if(action==='activity'){
  check(typeof data.browser==='string'&&/^[a-f0-9-]{36}$/.test(data.browser),400,'Invalid browser token')
  const now=Math.floor(Date.now()/1000)
  const [, ,count]=await db.batch([
  statement(db,'DELETE FROM browser_activity WHERE token IN (SELECT token FROM browser_activity WHERE expires<=? LIMIT 20)',now),
- statement(db,'INSERT INTO browser_activity VALUES(?,?) ON CONFLICT(token) DO UPDATE SET expires=excluded.expires WHERE expires<=?',await hash(data.browser),now+300,now+180),
+ statement(db,'INSERT INTO browser_activity VALUES(?,?) ON CONFLICT(token) DO UPDATE SET expires=excluded.expires WHERE expires<=?',await hash(data.browser),now+300,now+245),
  statement(db,'SELECT count(*) active,(SELECT total FROM visitor_totals WHERE id=1) visitors FROM browser_activity WHERE expires>?',now)])
  return privateResponse(count.results[0])
  }

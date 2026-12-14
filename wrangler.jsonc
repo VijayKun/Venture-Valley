@@ -35,6 +35,7 @@
     }
   ],
   "ratelimits": [
+    {"name":"METADATA_LIMIT","namespace_id":"71856","simple":{"limit":6,"period":60}},
     {
       "name": "WRITE_LIMIT",
       "namespace_id": "71854",

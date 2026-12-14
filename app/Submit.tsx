@@ -1,7 +1,7 @@
 import {ListingAccess} from './ListingAccess'
 import ValleyLinks from './ValleyLinks'
 import {useState,useRef,useEffect} from 'react'
-import {Check,ArrowRight,Store,ChartNoAxesCombined,UserRound,Building2,ClipboardCheck} from 'lucide-react'
+import {Check,ArrowRight,Store,ChartNoAxesCombined,UserRound,Building2,ClipboardCheck,Sparkles} from 'lucide-react'
 import {Canvas} from '@react-three/fiber'
 import {OrbitControls} from '@react-three/drei'
 import {Customize} from './Conversation'
@@ -45,7 +45,20 @@ export default function Submit(){
  useEffect(()=>{if(pendingMode)api('mine',{}).then(history).catch(()=>msg('Unable to load your listings.'))},[pendingMode])
  const [original]=useState(()=>panel==='Edit product'?products[near]:undefined)
  const [p,update]=useState<Product>(()=>({...{name:'',description:'',category:categories[0],founder:'',url:'',id:crypto.randomUUID(),date:new Date().toISOString().slice(0,10),visits:0,slot:0,status:'Undisclosed' as const,primary:'#287860',secondary:'#efb47c'},...original,assigned:undefined,location:undefined}))
- const patch=(v:Partial<Product>)=>update(prev=>({...prev,...v}))
+ const edited=useRef(new Set<string>(Object.keys(original||{})))
+ const imported=useRef<Partial<Product>>({})
+ const [importing,startImport]=useState(false)
+ const [result,report]=useState({note:'',icon:''})
+ function patch(v:Partial<Product>){
+  Object.keys(v).forEach(k=>edited.current.add(k))
+  update(prev=>({...prev,...v}))
+ }
+ function restore(product:Product){
+  imported.current={}
+  edited.current=new Set(Object.keys(product))
+  report({note:'',icon:''})
+  update(product)
+ }
  const [step,next]=useState(0),[loading,busy]=useState(false),[error,msg]=useState(''),[rules,configure]=useState({usd:limits})
  const hasImages=!!(p.face||p.logo)
  const draftOnly=readOnly||(pendingMode&&hasImages&&!omitImages)
@@ -53,24 +66,42 @@ export default function Submit(){
  const r=await api('checkout',{id})
  location.assign(r.checkout)
  }
- const last=useRef('')
+
  const t=classify(metricsFor({...p,status:'Self-reported'}),rules.usd).eligible
  const estimated={...p,assigned:t}
  const info=assetFor(estimated),d=region(estimated),v=variant(estimated)
  const preview={...estimated,variant:v,slot:v,status:p.mrr==null&&p.users==null?'Undisclosed':'Self-reported'} as Product
  function text(key:keyof Product,label:string,required=false,max=360,type='text'){
- return <label>{label}{required&&<span className="required"> *</span>}<input placeholder={({name:'Your product name',url:'https://yourproduct.com',description:'What does your product help people do?',founder:'Your public name',intro:'A friendly hello for visitors',pitch:'Explain your product in one sentence',social:'https://x.com/yourprofile'} as Record<string,string>)[key]} name={key} type={type} required={required} maxLength={max} value={String(p[key]??'')} onChange={e=>patch({[key]:e.target.value})} onBlur={()=>{if(key==='url'&&p.url!==last.current)void lookup()}}/></label>
+ return <label>{label}{required&&<span className="required"> *</span>}<input placeholder={({name:'Your product name',url:'https://yourproduct.com',description:'What does your product help people do?',founder:'Your public name',intro:'A friendly hello for visitors',pitch:'Explain your product in one sentence',social:'https://x.com/yourprofile'} as Record<string,string>)[key]} name={key} type={type} required={required} maxLength={max} value={String(p[key]??'')} onChange={e=>patch({[key]:e.target.value})}/></label>
  }
  async function lookup(){
- if(readOnly||pendingMode||!/^https?:\/\//i.test(p.url)||loading)return
- last.current=p.url;busy(true);msg('')
- try{
- const found=await api('metadata',{url:p.url})
- update(old=>old.url!==p.url?old:{...old,...Object.fromEntries(Object.entries(found).filter(([k,val])=>val&&!old[k as keyof Product]))})
- }catch{msg('Metadata unavailable. You can enter the details yourself.')}finally{busy(false)}
+  if(loading||importing)return
+  msg('');report({note:'',icon:''})
+  let url:URL
+  try{
+   const raw=p.url.trim()
+   url=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw)
+   if(!url.hostname.includes('.')||url.username||url.password||url.port||url.href.length>1500||/^[a-z]+:\/\//i.test(raw)&&!/^https?:/i.test(raw))throw Error()
+   url.protocol='https:'
+  }catch{report({note:'Enter a public website like yourproduct.com.',icon:''});return}
+  startImport(true)
+  const website=url.href
+  patch({url:website})
+  url.search='';url.hash=''
+  try{
+   const found=await api('metadata',{url:url.href})
+   const changes:Partial<Product>={}
+   for(const key of ['name','description','details','primary','category','previewImage','favicon'] as const){
+    if(!edited.current.has(key)&&found[key])changes[key]=found[key]
+   }
+   imported.current=changes
+   update(old=>old.url===website?{...old,...changes}:old)
+   report({note:Object.keys(changes).length?'Suggestions added. Review the details and branding before continuing.':'Your existing details were kept.',icon:found.iconPreview||found.logo||''})
+  }catch(e){report({note:(e as Error).message.includes('minute')?'Please wait a minute before trying again.':'Couldn’t read this website. You can still fill in the details manually.',icon:''})}
+  finally{startImport(false)}
  }
  async function advance(e:React.FormEvent<HTMLFormElement>){
- e.preventDefault();if(loading)return
+ e.preventDefault();if(loading||importing)return
  const dialog=e.currentTarget.closest('article')
  busy(true);msg('')
  try{
@@ -99,17 +130,38 @@ export default function Submit(){
  return <form className="listing" onSubmit={advance}>
  <div className="stepper">{steps.map((label,i)=>{const Icon=[Store,ChartNoAxesCombined,UserRound,Building2,ClipboardCheck][i];return <span key={i} aria-current={i===step?'step':undefined} className={i===step?'active':i<step?'done':''}>{i<step?<Check size={17}/>:<Icon size={17}/>}{i===4?'Review':label}</span>})}</div>
  <div className="stepTitle"><small>STEP {step+1} OF 5</small><h3>{['Your product','Your building tier','Meet the founder','Choose your architecture','Check your listing'][step]}</h3></div>
- {pendingMode&&step===0&&saved.length>0&&<details className="saved"><summary>Your listings ({saved.length})</summary>{saved.map(row=><div key={row.id}><button type="button" onClick={async()=>{try{const r=await api('retrieve',{id:row.id});isLive(r.state==='published');update({...r.product,assigned:undefined,location:undefined});msg('')}catch{msg('Could not open listing.')}}}><strong>{row.name}</strong> · {row.status.replaceAll("_"," ")} · Edit</button>{enabled&&row.status==='pending'&&<button type="button" onClick={()=>pay(row.id).catch(e=>msg(e.message))}>Continue checkout · $19</button>}</div>)}</details>}
+ {pendingMode&&step===0&&saved.length>0&&<details className="saved"><summary>Your listings ({saved.length})</summary>{saved.map(row=><div key={row.id}><button type="button" onClick={async()=>{try{const r=await api('retrieve',{id:row.id});isLive(r.state==='published');restore({...r.product,assigned:undefined,location:undefined});msg('')}catch{msg('Could not open listing.')}}}><strong>{row.name}</strong> · {row.status.replaceAll("_"," ")} · Edit</button>{enabled&&row.status==='pending'&&<button type="button" onClick={()=>pay(row.id).catch(e=>msg(e.message))}>Continue checkout · $19</button>}</div>)}</details>}
  {pendingMode&&!live&&step===0&&<ListingPostcard enabled={!!enabled}/>}
  {live&&step===4&&<p className="pendingInfo">This saves a private change request. Your live listing stays unchanged until updated by support.</p>}
  {pendingMode&&!live&&step===4&&<p className="pendingInfo">{enabled?'One payment of US$19. Your building appears automatically after payment verification.':'Checkout opens soon. Save privately today and return to pay US$19 once. No charge now.'}</p>}
  {readOnly&&<small>Preview mode · Publishing is disabled on this server. Drafts stay on this device.</small>}
  {step===0&&<>
- {(readOnly||pendingMode)&&localStorage.getItem('valley-draft')&&<button type="button" onClick={()=>{try{isLive(false);update(JSON.parse(localStorage.getItem('valley-draft')!));msg('')}catch{msg('This browser draft is unreadable.')}}}>Load saved draft</button>}
+ {(readOnly||pendingMode)&&localStorage.getItem('valley-draft')&&<button type="button" onClick={()=>{try{isLive(false);restore(JSON.parse(localStorage.getItem('valley-draft')!));msg('')}catch{msg('This browser draft is unreadable.')}}}>Load saved draft</button>}
 
- {!readOnly&&!pendingMode&&<small>Leaving this field checks for public metadata. Edit any suggested details below.</small>}
+ <div className="websiteImport">
+  <label>Website URL <span className="required">*</span>
+   <input name="url" type="url" required maxLength={1500} value={p.url} placeholder="https://yourproduct.com" disabled={importing}
+    onChange={e=>{
+     const url=e.target.value,previous=imported.current
+     imported.current={}
+     update(old=>{
+      const product={...old,url}
+      const defaults={name:'',description:'',primary:'#287860',category:categories[0]}
+      for(const key of Object.keys(previous))if(!edited.current.has(key)&&product[key]===previous[key])product[key]=defaults[key]
+      return product
+     })
+     report({note:'',icon:''})
+    }}/>
+  </label>
+  {!readOnly&&<button className="primary" type="button" disabled={importing||!p.url.trim()} onClick={lookup}>
+    <Sparkles size={16}/>{importing?'Reading site…':'Auto-fill details'}
+  </button>}
+  {!readOnly&&<div className="importHint" role="status">
+   {result.icon&&<img src={result.icon} alt="Website icon" onError={()=>report(prev=>({...prev,icon:''}))}/>}
+   <span>{importing?'Looking for public website details…':result.note||'Optional · Import public details from your website. Your edits stay in place.'}</span>
+  </div>}
+ </div>
  <div className="grid grid-cols-2 gap-3">{text('name','Product name',true,40)}<label>Category<select value={p.category} onChange={e=>patch({category:e.target.value})}>{categories.map(x=><option key={x}>{x}</option>)}</select></label></div>
- {text('url','Website URL',true,1500,'url')}
  <label>Short description <span className="required">*</span><textarea name="description" rows={2} required maxLength={140} placeholder="What does your product help people do?" value={p.description} onChange={e=>patch({description:e.target.value})}/></label><small className="chars">{p.description.length} / 140</small>
  <details className="branding"><summary>Brand colors, logo & extra details <small>Optional</small></summary>
  <label>Detailed description<textarea maxLength={1500} value={p.details||''} onChange={e=>patch({details:e.target.value})}/></label>
@@ -145,6 +197,6 @@ export default function Submit(){
  {step===4&&<section className="review"><Badge p={p}/><strong>{p.name}</strong><p>{p.description}</p><p>{p.founder} · {p.category}</p><small>{p.url}</small><p>{kind(preview)} · {districts[d]}</p><p>{p.mrr==null?'MRR undisclosed':'USD '+p.mrr+' MRR'} · {p.users==null?'Active users undisclosed':p.users+' MAU'}</p><small>{pendingMode?'You can return to edit from this browser.':readOnly?'Device draft only.':'Publishing shares your profile, branding, avatar and disclosed data. Editing is tied to this browser. No payment is collected.'}</small></section>}
  {step===4&&pendingMode&&hasImages&&<label className="omit"><input type="checkbox" checked={omitImages} onChange={e=>omit(e.target.checked)}/> Submit without images and keep them in my local draft</label>}
  {step===4&&pendingMode&&!draftOnly&&<p className="fine">By submitting, you agree to the Terms of Use and acknowledge the Privacy Policy.</p>}
- <div className="checkout">{error&&<p role="alert">{error}</p>}<div className="flex gap-2">{step>0&&<button type="button" onClick={()=>{next(step-1);msg('');document.querySelector('.listingPanel')?.scrollTo(0,0)}}>Back</button>}<button disabled={loading} className="primary grow">{loading?'Working…':step===4?draftOnly?'Save draft':pendingMode?(live?'Save changes':enabled?'Pay US$19 once':'Save listing'):'Publish listing':step===3?'Review listing':'Continue'}{!loading&&step<4&&<ArrowRight size={16} aria-hidden/>}</button></div><ValleyLinks /></div>
+ <div className="checkout">{error&&<p role="alert">{error}</p>}<div className="flex gap-2">{step>0&&<button type="button" onClick={()=>{next(step-1);msg('');document.querySelector('.listingPanel')?.scrollTo(0,0)}}>Back</button>}<button disabled={loading||importing} className="primary grow">{loading?'Working…':step===4?draftOnly?'Save draft':pendingMode?(live?'Save changes':enabled?'Pay US$19 once':'Save listing'):'Publish listing':step===3?'Review listing':'Continue'}{!loading&&step<4&&<ArrowRight size={16} aria-hidden/>}</button></div><ValleyLinks /></div>
  </form>
 }

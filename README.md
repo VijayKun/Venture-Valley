@@ -9,3 +9,9 @@ The directory features three clearly identified editorial picks on spare plots. 
 Use Node 24, npm ci and a WebGL 2 browser. Follow [Deployment](DEPLOYMENT.md) to run the empty launch environment. The primary backend is worker.mjs and Cloudflare D1. The older Node/PostgreSQL edition is an isolated development tool. To regenerate buildings run npm run models. For the explorer run node character.mjs.
 
 See [Infrastructure](INFRASTRUCTURE.md), [cost estimates](COST_ESTIMATION.md), [schema](DATABASE_SCHEMA.md), [migration and recovery](DATABASE_MIGRATION.md), [API](DATABASE_API.md), [database tests](DATABASE_TEST_REPORT.md) and [rendering measurements and screenshots](DEPLOYMENT_TEST_REPORT.md).
+
+## Website auto-fill
+
+Select List your building, enter a public HTTPS page and choose Auto-fill details. The Worker checks the domain and reads up to 128 KiB of HTML. It uses public page metadata for the suggested name, descriptions, theme color, favicon and social preview links. Categories are keyword suggestions. No AI or paid lookup service is used. The icon preview is temporary. The favicon and preview URLs can be saved with the listing. Website data never determines revenue, traffic, ownership or verified status.
+
+The Worker limits metadata requests to six per minute per IP in addition to the general write limit. Run node website.test.mjs for offline parser and network guard tests. Run node autofill.test.mjs with a local Worker URL for the Chrome test. It contacts the two public demo websites without submitting a listing.

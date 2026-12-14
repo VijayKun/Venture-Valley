@@ -1,4 +1,5 @@
 import {assetFor} from './registry'
+import {ValleyDetails} from './ValleyDetails'
 import {Atmosphere,dusk} from './Lighting'
 import {spawn} from "./data";import {places,Plaza,plazaGround} from "./Plaza";
 import {Property} from "./Property";import {center} from "./data";import {neighborhood} from "./models";import Founder from "./Founder";
@@ -157,7 +158,9 @@ function Player({ walls }: { walls: Solid[] }) {
     [walls],
   );
   const q=useWorld(s=>s.quality)
- const size=q==='Low'?512:q==='High'?2048:1024
+ const mobile=useMemo(()=>window.matchMedia('(pointer:coarse)').matches,[])
+ const shadowTime=useRef(-1)
+ const size=q==='Low'||mobile?512:q==='High'?2048:1024
  const scratch=useMemo(()=>({dir:new T.Vector3(),ray:new T.Ray(),pt:new T.Vector3(),dest:new T.Vector3(),prev:new T.Vector3(),rotation:new T.Quaternion(),zoom:c.zoom,pitch:c.pitch,range:c.zoom,mix:0,lastX:c.x,lastZ:c.z}),[])
  const points=useMemo(()=>useWorld.getState().products.map(p=>({...plot(p),foot:doorstep(p)})),[walls])
  const focus = useMemo(() => new T.Vector3(c.x, 1.55, c.z), []),
@@ -232,6 +235,12 @@ useEffect(()=>{const sh=sun.current.shadow
     shadow.current.position.set(c.x, Math.hypot(c.x,c.z)<11.6?.121:.072, c.z);
     const grid=42/size
     const sx=Math.round(c.x/grid)*grid,sz=Math.round(c.z/grid)*grid
+    const light=sun.current
+    light.shadow.autoUpdate=false
+    if(warped||light.target.position.x!==sx||light.target.position.z!==sz||clock.elapsedTime-shadowTime.current>(mobile ? .20 : .125)){
+      light.shadow.needsUpdate=true
+      shadowTime.current=clock.elapsedTime
+    }
     sun.current.position.set(sx+15,26,sz+10)
     sun.current.target.position.set(sx,0,sz)
     sun.current.target.updateMatrixWorld();
@@ -370,59 +379,20 @@ function Life() {
     return finish().group;
   }, [ceiling]);
   useEffect(()=>()=>{clouds.traverse(o=>{if(o instanceof T.InstancedMesh){o.dispose();o.material.dispose()}})},[clouds])
-  const animated = useRef<T.Group>(null!);
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    clouds.visible=c.zoom<(clouds.visible?50:46);
-    clouds.position.x = Math.sin(t * 0.034) * 14;
-    animated.current.children.forEach((m, i) => {
-      if (i < 24) m.position.x = Math.sin(t * 0.5 + i) * 16;
-      else if (i < 40) m.position.y = 1 + Math.abs(Math.sin(t * 2 + i)) * 1.5;
-      else {
-        m.position.x = Math.sin(t * 0.25 + i) * 14;
-        m.position.y = 7 + Math.sin(t * 2 + i);
-      }
-    });
-  });
-  return (
-    <>
-      <primitive object={clouds} />
-      <group ref={animated}>
-        {Array.from({ length: 24 }, (_, i) => (
-          <mesh key={i} position={[0, 0.11, -6 + (i % 9) * 1.42]}>
-            <boxGeometry args={[1, 0.02, 0.07]} />
-            <meshBasicMaterial color="#acf4fa" />
-          </mesh>
-        ))}
-        {Array.from({ length: 16 }, (_, i) => (
-          <mesh
-            key={i}
-            position={[-28 + Math.sin(i) * 0.7, 1, -28 + Math.cos(i) * 0.7]}
-          >
-            <sphereGeometry args={[0.12,7,5]} />
-            <meshBasicMaterial color="#6addee" />
-          </mesh>
-        ))}
-        {[0, 1, 2, 3].map((i) => (
-          <group key={i} position={[0, 8, -7 - i * 3]}>
-            {[-1, 1].map((s) => (
-              <mesh key={s} rotation-z={s * 0.38} position-x={s * 0.22}>
-                <boxGeometry args={[0.5, 0.05, 0.15]} />
-                <meshBasicMaterial color="#364254" />
-              </mesh>
-            ))}
-          </group>
-        ))}
-      </group>
-    </>
-  );
+  useFrame(({clock})=>{
+    clouds.visible=c.zoom<(clouds.visible?50:46)
+    clouds.position.x=Math.sin(clock.elapsedTime*.034)*14
+  })
+  return <><primitive object={clouds}/><ValleyDetails/></>
 }
 function Petals() {
   const mesh = useRef<T.InstancedMesh>(null!),
     o = useMemo(() => new T.Object3D(), []);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    mesh.current.count=useWorld.getState().quality==="Low"?32:105;
+    mesh.current.visible=Math.abs(c.x)<36&&Math.abs(c.z)<36
+    if(!mesh.current.visible)return
+    mesh.current.count=useWorld.getState().night?24:68;
     for (let i = 0; i < mesh.current.count; i++) {
       o.position.set(
         Math.sin(i * 4) * 9 + Math.sin(t + i),
@@ -515,7 +485,7 @@ const World=memo(function World() {
 })
 // Resizing a WebGL buffer clears it. Hold its size through menus and isolated
 // stalls, and step only after several seconds of consistent frame timings.
-function StableResolution() {
+function StableResolution({ceiling}:{ceiling:number}) {
   const sample=useRef({elapsed:0,frames:0,cooldown:2})
   useFrame(({viewport,setDpr},dt)=>{
     const s=sample.current
@@ -531,13 +501,18 @@ function StableResolution() {
     const fps=s.frames/s.elapsed
     s.elapsed=s.frames=0
     const dpr=viewport.dpr
-    const next=fps<29?Math.max(.75,dpr-.25):fps>54?Math.min(1.25,dpr+.25):dpr
+    const next=fps<29?Math.max(.75,dpr-.25):fps>54?Math.min(ceiling,dpr+.25):dpr
     if(next!==dpr){setDpr(next);s.cooldown=8}
   })
   return null
 }
 export default memo(function Scene() {
   const q = useWorld(v=>v.quality);
+  const ceiling=useMemo(()=>{
+    const touch=window.matchMedia('(pointer:coarse)').matches
+    const pixels=window.innerWidth*window.innerHeight
+    return touch||pixels>2100000?1:1.25
+  },[])
   const drag = useRef<number[] | null>(null);
   return (
     <div
@@ -574,12 +549,12 @@ export default memo(function Scene() {
     >
       <Canvas
         shadows="percentage"
-        dpr={q === "Low" ? 0.8 : q === "High" ? 1.65 : q==="Medium"?1.1:1.25}
+        dpr={q === "Low" ? 0.8 : q === "High" ? 1.65 : q==="Medium"?1.1:ceiling}
         camera={{ fov: 56, near:.19, far: 440 }}
         gl={{ alpha: true, antialias: true }}
       >
         <World />
-        {q === "Auto" && <StableResolution />}
+        {q === "Auto" && <StableResolution ceiling={ceiling}/>}
       </Canvas>
     </div>
   );
