@@ -16,7 +16,8 @@ const appearance=['cut','skin','hair','shirt','outfit','accessory']
 const dialogue=['intro','pitch','explanation','audience','faq']
 function product(row){
  const p={...select(row,['id','name','url','description','details','category','date','founder','intro','social','status','mrr','users','visitors','growth','registered','modelId','assigned','slot','plotId','chunk']),...JSON.parse(row.config),visits:0}
- if(row.chunk)p.location={x:row.x,z:row.z,yaw:row.yaw,nx:Math.round(Math.sin(row.yaw)),nz:Math.round(Math.cos(row.yaw))}
+ // Persist ownership by plot ID and project every manifest onto the current streets.
+ if(row.chunk)p.location=site(Number(row.chunk.split('-')[0]),row.slot,Number(row.chunk.split('-')[1]))
  p.metrics=metricsFor(p,p.date+'T00:00:00Z')
  return p
 }
@@ -54,7 +55,7 @@ function changes(db,p,owner,previous){
  result.push(q("INSERT INTO product_metrics(product_id,monthly_recurring_revenue,monthly_active_users,monthly_visitors,registered,growth,verification_status,verification_source) VALUES(?,?,?,?,?,?,?,'manual') ON CONFLICT(product_id) DO UPDATE SET monthly_recurring_revenue=excluded.monthly_recurring_revenue,monthly_active_users=excluded.monthly_active_users,monthly_visitors=excluded.monthly_visitors,registered=excluded.registered,growth=excluded.growth,verification_status=excluded.verification_status,verification_source=excluded.verification_source,recorded_at=CURRENT_TIMESTAMP",id,p.mrr??null,p.users??null,p.visitors??null,p.registered??null,p.growth??null,p.mrr==null&&p.users==null?'Undisclosed':'Self-reported'))
  return result
 }
-const freeSQL="SELECT w.* FROM world_plots w WHERE w.district_id=? AND w.status='available' AND w.supported_tier>=? AND NOT EXISTS(SELECT 1 FROM product_buildings b WHERE b.plot_id=w.id) ORDER BY w.chunk_id,w.slot LIMIT 1"
+const freeSQL="SELECT w.* FROM world_plots w WHERE w.district_id=? AND w.status='available' AND w.supported_tier>=? AND NOT EXISTS(SELECT 1 FROM product_buildings b WHERE b.plot_id=w.id) ORDER BY CAST(substr(w.chunk_id,3) AS INTEGER),w.slot LIMIT 1"
 function expansion(db,d,n){
  const chunk=d+'-'+n,[x,z]=center(d,n)
  const plots=Array.from({length:20},(_,i)=>{const a=site(d,i,n);return [i,a.x,a.z,a.yaw]})

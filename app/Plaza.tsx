@@ -88,7 +88,15 @@ function Board({x,y,z,w,h,text,map=false}:{x:number;y:number;z:number;w:number;h
  g.font='bold '+size+'px '+face
  const bounds=g.measureText(text)
  g.fillText(text,512,(map?87:canvas.height/2)+(bounds.actualBoundingBoxAscent-bounds.actualBoundingBoxDescent)/2)
- if(map){g.fillStyle='#94c15c';g.fillRect(44,155,936,326);g.lineWidth=43;g.strokeStyle='#57bfde';g.beginPath();g.moveTo(44,316);g.lineTo(980,316);g.stroke();g.strokeStyle='#ffdd99';g.lineWidth=23;g.strokeRect(230,217,581,184);for(let j=0;j<4;j++){g.fillStyle=['#9f4c30','#fcae48','#563b76','#255691'][j];g.fillRect(j%2?775:196,j>1?371:189,65,65)}}
+ if(map){
+  g.fillStyle='#91bd6a';g.fillRect(44,155,936,326)
+  for(const [i,shade] of ['#b8d78c','#93cfad','#ebc686','#a4c8df','#c5acd9'].entries()){
+   g.beginPath();g.arc(512,318,155-i*27,0,Math.PI*2)
+   g.fillStyle=shade;g.fill();g.strokeStyle=cream;g.lineWidth=5;g.stroke()
+  }
+  g.fillStyle='#57bfde';g.fillRect(44,307,936,21)
+  g.beginPath();g.arc(512,318,24,0,Math.PI*2);g.fillStyle=cream;g.fill()
+ }
  const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;return t
  },[text,map,w,h])
  useEffect(()=>()=>texture.dispose(),[texture])

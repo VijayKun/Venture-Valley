@@ -18,7 +18,7 @@ function scenery(boats=false){
  if(boats){
   // South of the last row of plots, clear of the falls.
   for(const [x,z,s] of [[-8,103,.82],[-24,94,.86],[-52,108,.75],[18,84,.92],[47,102,1]]){
-   const p=(u:number,h:number):Point=>[x+u*s,h*s-.35,z+u*s*.3]
+   const p=(u:number,h:number):Point=>[x+u*s,h*s-.35,z+34+u*s*.3]
    face(p(-3,.94),p(-2,0),p(2,0),'#984c35')
    face(p(-3,.94),p(2,0),p(3,.94),'#dd7749')
    face(p(-.2,1.2),p(-.2,7),p(-2.7,1.2),'#fffcdf')
@@ -69,7 +69,7 @@ function scenery(boats=false){
 export function Coast(){
  const mountains=useMemo(()=>scenery(),[]),sails=useMemo(()=>scenery(true),[])
  const ridge=useRef<T.Group>(null!)
- const west=useWorld(s=>-118-68*Math.max(s.extent[0],s.extent[2]))
+ const west=useWorld(s=>-152-68*Math.max(s.extent[0],s.extent[2]))
  const ridgeMaterial=useMemo(()=>new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false}),[])
  const fleet=useRef<T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>>(null!)
  const sea=useRef<T.Mesh<T.PlaneGeometry,T.ShaderMaterial>>(null!)
@@ -110,11 +110,11 @@ export function Coast(){
      float d=distance(cameraPosition,world);
      vec2 p=world.xz;
      float basin=length((p-vec2(west+6.,0.))*vec2(.73,1.));
-     bool canal=p.x>=68. && abs(p.y)<3.5+.04*(p.x-68.);
-     if(!canal && p.y<68. && basin>36.+sin(p.y*.42)*1.7){
+     bool canal=p.x>=102. && abs(p.y)<2.8+.04*(p.x-102.);
+     if(!canal && p.y<102. && basin>36.+sin(p.y*.42)*1.7){
       vec3 grass=mix(vec3(.35,.61,.13),vec3(.034,.092,.082),night);
-      if(p.x>=68.){
-       float promenade=abs(p.y)-.04*(p.x-68.);
+      if(p.x>=102.){
+       float promenade=abs(p.y)-.04*(p.x-102.);
        if(promenade<7.8)grass=mix(vec3(.73,.57,.36),vec3(.08,.09,.13),night);
       }
       gl_FragColor=vec4(mix(grass,haze,smoothstep(14.,105.,d)),1.);
@@ -146,11 +146,11 @@ function Park(){
    pieces.push(g)
   }
   for(const side of [-1,1])for(let j=0;j<14;j++){
-   const x=74+j*7,z=side*(10+j*.28)
+   const x=108+j*7,z=side*(10+j*.28)
    const r=1.5+.52*Math.sin(j*23+side)
    add(new T.CylinderGeometry(.17,.28,3,6).toNonIndexed().translate(x,1,z),'#986543')
    add(new T.DodecahedronGeometry(r).scale(1,1.28,1).translate(x,1.76+r,z),['#80b452','#eea6a0','#709a48','#ebb955'][j%4])
-   add(new T.BoxGeometry(7,.28,.32).toNonIndexed().rotateY(-side*.04).translate(x-2.5,-.25,side*(3.64+j*.28)),'#bd9972')
+   add(new T.BoxGeometry(7,.28,.32).toNonIndexed().rotateY(-side*.04).translate(x-2.5,-.25,side*(2.94+j*.28)),'#bd9972')
   }
   const g=mergeGeometries(pieces)
   pieces.forEach(piece=>piece.dispose())

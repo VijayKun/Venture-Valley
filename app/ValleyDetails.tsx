@@ -42,11 +42,11 @@ export function ValleyDetails(){
   waves.current.visible=near
   birds.current.visible=near&&n<.74
   lights.current.visible=near&&n>.04
-  drops.current.visible=Math.hypot(c.x+28,c.z+28)<42
+  drops.current.visible=Math.hypot(c.x,c.z)<42
   if(drops.current.visible){
    for(let i=0;i<16;i++){
     const u=(i/16+t*.68)%1
-    obj.position.set(-28+Math.sin(i)*u,1+5.6*u*(1-u),-28+Math.cos(i)*u)
+    obj.position.set(Math.sin(i)*u,1+5.6*u*(1-u),Math.cos(i)*u)
     obj.rotation.set(0,0,0);obj.scale.setScalar(.18)
     obj.updateMatrix();drops.current.setMatrixAt(i,obj.matrix)
    }

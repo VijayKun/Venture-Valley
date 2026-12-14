@@ -25,8 +25,7 @@ import Scene, { Badge } from "./Scene";
 import {
   control as c,
   visits,
-  hubs,
-  paths,
+  radius,ringRoad,edge,
   starts,
   tierColors,
   kind,
@@ -63,103 +62,61 @@ function WorldMap({ big = false }) {
     },100)
     return ()=>window.clearInterval(timer)
   },[big])
-  const svg = (
-    <svg ref={atlas}
-      viewBox={big ? "-69 -138 138 207" : [c.x - 21, c.z - 21, 42, 42].join(" ")}
-      style={{ background: "#abd480", height: "100%", width: "100%" }}
-    >
-      {hubs.map(([x, z], d) => (
-        <g key={d}>
-          <rect
-            x={x < 0 ? -69 : 0}
-            y={d===4?-137:z < 0 ? -69 : 0}
-            width={69}
-            height={69}
-            fill={["#acd67a", "#93cb95", "#e1ce92", "#90bcc1","#b3afce"][d]}
-          />
-          {paths(d, products).map(({ width, pts }, j) => (
-            <polyline
-              key={j}
-              points={pts.map((a) => a.join(",")).join(" ")}
-              stroke="#fff1cd"
-              fill="none"
-              strokeWidth={width}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-          ))}
-          <circle
-            cx={x}
-            cy={z}
-            r={3.4}
-            fill={["#fa9db4", "#4b9051", "#379bcc", "#f4873b"][d]}
-            stroke="#fff"
-            strokeWidth=".6"
-          />
-          {big && (
-            <text
-              x={x}
-              y={d===4?-135:z < 0 ? -53 : 54}
-              fontSize={4}
-              fontWeight="bold"
-              fill="#23473c"
-              textAnchor="middle"
-            >
-              {districts[d]}
-            </text>
-          )}
+  const [highlight,hover]=useState(-1)
+  const palette=['#5c8845','#279377','#c47b36','#507dba','#8255a6']
+  const fees=['Under $500 or unverified','$500 to under $5K','$5K to under $50K','$50K to under $1M','$1M+']
+  const outer=big?Math.max(116,Math.abs(c.x)+10,Math.abs(c.z)+10):21
+  const svg=(
+    <svg ref={atlas} viewBox={big?[-outer,-outer,outer*2,outer*2].join(' '):[c.x-21,c.z-21,42,42].join(' ')}
+      style={{background:'#a9cf8e',height:'100%',width:'100%'}} aria-label="Valley districts and product locations">
+      <rect x="-102" y="-102" width="204" height="204" fill="#b5d992"/>
+      {radius.map((r,d)=><g key={d}>
+        <circle r={r+6.7} fill={['#b8d78c','#93cfad','#ebc686','#a4c8df','#c5acd9'][d]}/>
+        <circle r={ringRoad(d)} fill="none" stroke="#fff6d8" strokeWidth={3.4}/>
+      </g>)}
+      <circle r="24" fill="#97c782"/>
+      <path d="M0 -102V102 M-102 4.6H102 M-102 -4.6H102" stroke="#fff2cb" strokeWidth="3"/>
+      <path d="M-120 0H125" stroke="#50b5cc" strokeWidth="5.6"/>
+      <ellipse rx={15} ry={9} fill="#50b5cc"/>
+      {radius.map((_,d)=>[-1,1].map(side=><path key={d+':'+side} d={'M'+side*ringRoad(d)+' -4v8'} stroke="#b97846" strokeWidth={4}/>))}
+      <rect x="-125" y={edge} width="250" height="25" fill="#66c6d6"/>
+      {big&&<>
+       {[-89,-53,-21,14,44,77].map(x=><path key={x} transform={'translate('+x+' 108)'} d="M0 0q3 2 6 0t6 0" stroke="#dbfffa" strokeWidth="1.3" fill="none"/>)}
+       {[-2,-1,0,1,2].map(i=><g key={i} transform={'translate('+i*14+' -105)'}>
+        <path d="M-11 4L0 -10 11 4Z" fill={i%2?'#739799':'#588786'}/><path d="M-4 -5L0 -10 4 -5 1 -6 0 -4Z" fill="#fafffa"/>
+       </g>)}
+       {Array.from({length:36},(_,i)=>{
+         const x=(i%2?1:-1)*(62+Math.abs(Math.sin(i*5.73))*37),y=(i%4<2?1:-1)*(62+Math.abs(Math.cos(i*4.35))*37)
+         return Math.hypot(x,y)>103?<path key={i} transform={'translate('+x+' '+y+')'} d="M0 -4l-3 5h1l-2 3h8L2 1h1Z" fill={i%3?'#529461':'#367a62'}/>:null
+       })}
+       <path d="M-116 -13h11v26h-11" fill="#638d77"/>
+       {[-6,0,6].map(i=><path key={i} d={'M-116 '+i+'h9q5 0 5 5'} fill="none" stroke="#89e4fa" strokeWidth="3"/>)}
+       {[0,1,2].map(i=><rect key={i} x={99+i*5.5} y={-8-(i===1?7:0)} width={5} height={18+(i===1?7:0)} rx={1} fill="#55789a"/>)}
+       <g transform="translate(94 -91)" fill="#244f43" textAnchor="middle"><circle r="12" fill="#fffae8"/><text y="-1" fontWeight="900" fontSize="8">N</text><path d="M0 0L-4 8 0 6 4 8Z"/></g>
+       {radius.map((r,d)=><g key={d} className="ringHit" onMouseEnter={()=>hover(d)} onMouseLeave={()=>hover(-1)} onClick={()=>travel(starts[d][0],starts[d][1],starts[d][2])}>
+        <title>{districts[d]}</title>
+        <circle r={r} fill="none" stroke={palette[d]} strokeWidth="13" strokeOpacity={highlight===d ? .42 : .001}/>
+        <circle cx={0} cy={-r} r={5.9} fill={palette[d]} stroke="white" strokeWidth=".9"/>
+        <text y={-r+2.5} fill="white" textAnchor="middle" fontWeight="900" fontSize="7">{5-d}</text>
+       </g>)}
+      </>}
+      <g onClick={()=>big&&travel(spawn[0],spawn[1])} className="ringHit">
+        <title>Welcome Plaza</title>
+        <circle r="11" fill="#f4ce8f" stroke="#fff"/><circle r="5.1" fill="#54b9d2" stroke="#fdf6e3" strokeWidth="1.4"/>
+      </g>
+      {products.map((p,i)=>{
+        const {x,z}=plot(p)
+        const r=big?4.1:2.4
+        return <g key={p.id} transform={'translate('+x+' '+z+')'} className="atlasPin"
+         role={big?'button':undefined} tabIndex={big?0:undefined} aria-label={p.name}
+         onClick={()=>big&&locate(i)} onKeyDown={e=>{if(big&&['Enter',' '].includes(e.key)){e.preventDefault();locate(i)}}}>
+          <title>{p.name} · {kind(p)}</title>
+          <circle r={r} fill={p.status==='Undisclosed'?'#818888':tierColors[tier(p)]} stroke={p.visits?'#ffc939':'#fffbec'} strokeWidth="1"/>
+          {big&&<text textAnchor="middle" y="1.95" fontSize="5.7" fontWeight="900" fill="white">{p.name[0].toUpperCase()}</text>}
         </g>
-      ))}
-      <path d="M-69 0H69" stroke="#52b7dc" strokeWidth="7" />
-      <ellipse rx={18} ry={11} fill="#52b7dc" />
-      {[-28, 28].map((x) => (
-        <path
-          key={x}
-          d={"M" + x + " -4.5v9"}
-          stroke="#b07441"
-          strokeWidth={5}
-        />
-      ))}
-      <circle r="10" fill="#efd3a0" stroke="#fff"/><circle r="3" fill="#49badd"/>
-      {products.map((p, i) => {
-        const { x, z } = plot(p);
-        return (
-          <rect
-            key={i}
-            onClick={() => big && locate(i)}
-            x={x - 2.5}
-            y={z - 2.5}
-            width="5"
-            height="5"
-            rx=".9"
-            fill={p.status === "Undisclosed" ? "#7b8582" : tierColors[tier(p)]}
-            stroke={p.visits ? "#ffdc41" : "#fffbea"}
-            strokeWidth=".65"
-          >
-            <title>
-              {p.name} · {kind(p)}
-            </title>
-          </rect>
-        );
       })}
-      <g ref={pointer}
-        transform={
-          "translate(" +
-          c.x +
-          " " +
-          c.z +
-          ") rotate(" +
-          (-c.angle * 180) / Math.PI +
-          ")"
-        }
-      >
-        <path
-          d="M0 -3 L2 2 0 1.3 -2 2Z"
-          fill="#2163e7"
-          stroke="white"
-          strokeLinejoin="round"
-          strokeWidth=".8"
-        />
+      <g ref={pointer} pointerEvents="none" transform={'translate('+c.x+' '+c.z+') rotate('+(-c.angle*180/Math.PI)+')'}>
+       <path d="M0 -3 L2 2 0 1.3 -2 2Z" transform={big?'scale(1.85)':undefined} fill="#1554c0" stroke="white" strokeWidth=".8"/>
       </g>
     </svg>
   );
@@ -178,53 +135,28 @@ function WorldMap({ big = false }) {
       </button>
     );
   return (
-    <div className="flex gap-4">
+    <div className="valleyAtlas">
       <div className="mapColumn">
         <div className="atlas">{svg}</div>
-        <div className="grid grid-cols-2 gap-1 mt-3">
-          {styles.map((name, i) => (
-            <div key={name} className="flex gap-2 items-center text-xs">
-              <i
-                style={{
-                  background: tierColors[i],
-                  width: 11,
-                  height: 11,
-                  borderRadius: 3,
-                }}
-              />
-              {name}
-            </div>
-          ))}
-        </div>
-        <small>Gold outline = visited · Gray = undisclosed</small>
+        <p className="atlasKey"><span>➤ You</span><span>● Product</span><span>◉ Visited</span></p>
+        <p className="atlasNote">Select a ring or a product to travel there. Verified MRR unlocks inner districts. Self-reported listings start in the village.</p>
       </div>
-      <section className="flex-1">
-        <div className="travelStart">
-          <strong>Fast travel</strong>
-          <button className="row spawnPoint" disabled={!!travelling}
-            onClick={()=>travel(spawn[0],spawn[1],spawn[2])}>
-            <Flag size={19} aria-hidden="true"/>
-            <span>Spawn Point<small>Welcome Plaza</small></span>
-            <ArrowUpRight size={17} aria-hidden="true"/>
-          </button>
-        </div>
-        {districts.map((name, i) => (
-          <button
-            className="row"
-            key={i}
-            onClick={() => {
-              travel(starts[i][0],starts[i][1]);
-            }}
-          >
-            <MapPin size={16} />
-            {name}
-            {i === zone ? " •" : ""}
-          </button>
-        ))}
+      <section>
+        <button className="row spawnPoint" disabled={!!travelling} onClick={()=>travel(spawn[0],spawn[1],spawn[2])}>
+          <Flag size={18}/><span>Spawn Point<small>Welcome Plaza</small></span><ArrowUpRight size={18}/>
+        </button>
+        <div className="atlasHeading">Fast travel <span>Monthly recurring revenue</span></div>
+        {[4,3,2,1,0].map(d=><button key={d} className="row districtLink" disabled={!!travelling}
+          onMouseEnter={()=>hover(d)} onMouseLeave={()=>hover(-1)} onFocus={()=>hover(d)} onBlur={()=>hover(-1)}
+          onClick={()=>travel(starts[d][0],starts[d][1],starts[d][2])} aria-current={zone===d?'location':undefined}>
+          <b style={{background:palette[d]}}>{5-d}</b>
+          <span>{districts[d]}<small>{fees[d]}</small></span>
+          <ArrowUpRight size={16}/>
+        </button>)}
         <div className="vistaLinks">
-          <button disabled={!!travelling} onClick={()=>travel(-66,4.65,Math.PI/2-.085)}>Waterfall</button>
-          <button disabled={!!travelling} onClick={()=>travel(0,66,Math.PI)}>Seaside</button>
-          <button disabled={!!travelling} onClick={()=>travel(66,4.65,-Math.PI/2+.035)}>Skyline</button>
+          <button disabled={!!travelling} onClick={()=>travel(-100,4.65,Math.PI/2-.085)}>Waterfall</button>
+          <button disabled={!!travelling} onClick={()=>travel(0,100,Math.PI)}>Seaside</button>
+          <button disabled={!!travelling} onClick={()=>travel(100,4.65,-Math.PI/2+.035)}>Skyline</button>
         </div>
         <label>
           Ambient volume
@@ -340,8 +272,8 @@ function Find() {
       </small>
       {!list.length && !places.length && <p>{pending?'Searching…':'No matches. Try another product or founder.'}</p>}
       {places.map(name=>{
-        const [x,z]=name==='Welcome Plaza'?spawn:starts[districts.indexOf(name)]
-        return <button className="row" key={name} disabled={!!travelling} onClick={()=>travel(x,z)}><MapPin size={18}/>{name}</button>
+        const [x,z,yaw]=name==='Welcome Plaza'?spawn:starts[districts.indexOf(name)]
+        return <button className="row" key={name} disabled={!!travelling} onClick={()=>travel(x,z,yaw)}><MapPin size={18}/>{name}</button>
       })}
       {list.map(({ p }) => (
         <button className="row" key={p.id} disabled={!!travelling} onClick={() => goTo(p)}>

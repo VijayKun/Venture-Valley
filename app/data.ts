@@ -65,20 +65,22 @@ export const qualify = (p: Partial<Product>) =>
   );
 export const tier=(p:Partial<Product>)=>p.assigned??qualify(p); export const region = (p: Partial<Product>) => Math.floor(tier(p) / 2);
 
-export const district = (x: number, z: number) =>
-  z < -68 ? 4 : (x > 0 ? 1 : 0) + (z < 0 ? 2 : 0);
-export const hubs = [
-  [-28, 28],
-  [28, 28],
-  [-28, -28],
-  [28, -28],[34,-102],
-];
-export const starts = [
-  [-28, 45, 0],
-  [28, 40, 0],
-  [-28, -16, 0],
-  [28, -16, 0],[34,-91,0],
-];
+// The five original chunks share a single town. District IDs and slot IDs stay stable.
+export const radius=[94,80,66,52,38]
+export const edge=102
+export const ringRoad=(d:number)=>radius[d]-6
+export const district=(x:number,z:number)=>{
+ if(z< -edge)return 4
+ if(Math.abs(x)>edge)return (x>0?1:0)+(z<0?2:0)
+ return Math.max(0,Math.min(4,Math.floor((101-Math.hypot(x,z))/14)))
+}
+// Arrive on the promenade facing the district landmark, clear of its entrance.
+export const starts=radius.map((_,d)=>{
+ const target=site(d,[4,2,4,4,5][d])
+ const road=ringRoad(d),a=Math.atan2(target.x,-target.z)+(d>=3?16:9)/road
+ const x=road*Math.sin(a),z=-road*Math.cos(a)
+ return [x,z,Math.atan2(x-target.x,z-target.z)]
+})
 export const tierColors = [
   "#975231",
   "#de7234",
@@ -91,167 +93,24 @@ export const tierColors = [
 ];
 export const kind = (p: Product) =>
   p.status === "Undisclosed" ? "Neutral lodge" : styles[tier(p)];
-// Local coordinates and outward door normals, independent of the road mesh.
-const sites = [
-  [
-    [-8, 11, 1, 0],
-    [8, 10, -1, 0],
-    [-17, 1, 1, 0],
-    [17, -4, -1, 0],
-    [-8, -14, 0, 1],
-    [9, -15, 0, 1],
-  ],
-  [
-    [-16, 8, 1, 0],
-    [9, 16, 0, -1],
-    [-8, -16, 0, 1],
-    [17, -7, -1, 0],
-    [-6, 15, 0, -1],
-    [6, -15, 0, 1],
-  ],
-  [
-    [-15, 7, 1, 0],
-    [14, -7, -1, 0],
-    [-7, 15, 0, -1],
-    [8, 15, 0, -1],
-    [-7, -15, 0, 1],
-    [7, -15, 0, 1],
-  ],
-  [
-    [-17, -8, 1, 0],
-    [17, 8, -1, 0],
-    [-17, 8, 1, 0],
-    [17, -8, -1, 0],
-    [-7, -17, 0, 1],
-    [7, -17, 0, 1],
-  ],
-];
-
 export function center(d:number,n:number){
- if(d===4)return [34,-102-68*n]
- return [(d%2?1:-1)*(34+n*68),d<2?34:-34]
+ if(!n)return [0,0]
+ if(d===4)return [34,-edge+34-68*n]
+ return [(d%2?1:-1)*(edge-34+n*68),d<2?34:-34]
 }
-export const chunkKey=(d:number,n:number)=>d+"-"+n
+export const chunkKey=(d:number,n:number)=>d+'-'+n
 export function site(d:number,i:number,n=0){
- if(d===4||n>0){
- const [X,Z]=center(d,n),row=Math.floor(i/5),nx=row%2?-1:1
- const x=X+[-25,-9,9,25][row],z=Z+[-28,-18,-8,10,24][i%5]
- return {x,z,nx,nz:0,yaw:nx*Math.PI/2}
+ if(n){
+  const [X,Z]=center(d,n),row=Math.floor(i/5),nx=row%2?-1:1
+  const x=X+[-25,-9,9,25][row],z=Z+[-28,-18,-8,10,24][i%5]
+  return {x,z,nx,nz:0,yaw:nx*Math.PI/2}
  }
- if(i>=18){const [X,Z]=hubs[d],nx=-Math.sign(X);return {x:Math.sign(X)*62,z:Math.sign(Z)*(i===18?54:63),nx,nz:0,yaw:nx*Math.PI/2}}
-
-  const [X, Z] = hubs[d],
-    sx = Math.sign(X),
-    sz = Math.sign(Z);
-  const [a, b, nx, nz] =
-    i < 6
-      ? sites[d][i]
-      : i < 12
-        ? [sx * 34, (i - 8.5) * 8.4, -sx, 0]
-        : [(i - 14.5) * 8.4, sz * 34, 0, -sz];
-  return { x: X + a, z: Z + b, nx, nz, yaw: Math.atan2(nx, nz) };
-}
-export type Route = { pts: number[][]; width: number; d: number };
-export function paths(d: number, products: Product[]) {
-  const [X, Z] = hubs[d],
-    sx = Math.sign(X),
-    sz = Math.sign(Z),
-    roads: Route[] = [];
-  const add = (width: number, ...pairs: number[][]) =>
-    roads.push({ d, width, pts: pairs.map(([a, b]) => [X + a, Z + b]) });
-  if(d===4)return roads; if (!d) {
-    add(
-      4,
-      [0, 20],
-      [0, 12],
-      [-1, 8],
-      [-6, 5],
-      [-10, 2],
-      [-10, -4],
-      [-6, -8],
-      [0, -9],
-      [5, -8],
-      [10, -5],
-      [10, 1],
-      [6, 5],
-      [1, 8],
-      [0, 12],
-    );
-    add(4, [0, -9], [2, -14], [0, -20], [0, -28]);
-    add(3.5, [10, 1], [16, 4], [22, 3], [28, 0]);
-  } else if (d === 1) {
-    add(
-      4,
-      [-10, 0],
-      [-10, 7],
-      [-5, 9],
-      [8, 9],
-      [11, 4],
-      [11, -7],
-      [6, -9],
-      [-7, -9],
-      [-10, -6],
-      [-10, 0],
-    );
-    add(4, [-28, 0], [-20, -2], [-10, 0], [0, 1], [11, 0]);
-    add(4, [0, 14], [0, 1], [0, -9], [-2, -18], [0, -23], [0, -28]);
-  } else {
-    const r = d === 2 ? 8 : 10,
-      w = d === 2 ? 4 : 5;
-    add(w, [-r, -r], [r, -r], [r, r], [-r, r], [-r, -r]);
-    add(w, [0, 28], [0, r]);
-    add(w, [0, r], [0, 5]);
-    add(w, [-sx * 28, 0], [-sx * r, 0], [-sx * 5, 0]);
-    if (d === 3) {add(4,[0,-10],[0,-30],[6,-38],[6,-40]);
-      add(w, [0, -r], [0, -5]);
-      add(w, [r, 0], [5, 0]);
-    }
-  }
-  if(d<4)add(3.5,[sx*(d===0?10:d===1?11:d===2?8:10),0],[sx*27,0],[sx*40,sz*6])
-  for (const p of products.filter((v) => region(v) === d&&(!v.chunk||v.chunk===chunkKey(d,0)))) {
-    const { x, z, nx, nz, w } = plot(p),
-      a = x - X,
-      b = z - Z;
-    let best = Infinity,
-      end = [0, 0];
-    for (const route of roads.filter((v) => v.width >= 3.5))
-      for (let j = 1; j < route.pts.length; j++) {
-        const [xx, zz] = route.pts[j - 1],
-          dx = route.pts[j][0] - xx,
-          dz = route.pts[j][1] - zz;
-        const u = Math.max(
-          0,
-          Math.min(
-            1,
-            ((x + nx * 6 - xx) * dx + (z + nz * 6 - zz) * dz) /
-              (dx * dx + dz * dz),
-          ),
-        );
-        const ex = xx + u * dx,
-          ez = zz + u * dz,
-          dist = Math.hypot(ex - x - nx * 6, ez - z - nz * 6);
-        if (dist < best) {
-          best = dist;
-          end = [ex - X, ez - Z];
-        }
-      }
-    if (p.slot >= 6) {
-      if (p.slot < 12||p.slot>=18)
-        add(2.5, [a, b], [sx * 27, b], [sx * 27, 0], [sx * 10, 0]);
-      else add(2.5, [a, b], [a, sz * 27], [0, sz * 27], [0, sz * 9]);
-    } else add(2.3, [a + nx * w * 0.45, b + nz * w * 0.45], end);
-  }
-
-  const edge = sz * 6.6 - Z;
-  add(
-    3,
-    [0, edge],
-    [-sx * 10, edge],
-    [-sx * 16, sz * 10.7 - Z],
-    [-sx * 22, sz * 13 - Z],
-    [-sx * 28, sz * 13 - Z],
-  );
-  return roads;
+ // Alternate which avenues receive the first bookings. The north vista stays open.
+ const order=[2,17,6,13,7,18,8,12,3,16,1,11,4,15,9,10,0,19,5,14]
+ const k=(order[i]+5*d)%20
+ const angle=(Math.floor(k/5)*90+[11,28,45,62,79][k%5])*Math.PI/180
+ const nx=-Math.sin(angle),nz=Math.cos(angle)
+ return {x:-nx*radius[d],z:-nz*radius[d],nx,nz,yaw:Math.atan2(nx,nz)}
 }
 export const colors = [
   "#ee6434",
@@ -276,7 +135,7 @@ export const plot = (p: Product) => {
     d,
     t,
     s,
-    ...(p.location??site(d, p.slot,Number(p.chunk?.split("-")[1]||0))),
+    ...site(d,p.slot,Number(p.chunk?.split("-")[1]||0)),
     h: [3, 3.6, 4, 6, 9, 14, 18 + (variant(p)%3)*2, 30 + (variant(p)%3)*5,54+(variant(p)%3)*5][t],
     w: 5 + d * 0.6,
   };

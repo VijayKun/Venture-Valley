@@ -9,7 +9,7 @@ for(let d=0;d<5;d++){
   return a.finish()
  }
  const empty=build([])
- assert.equal(empty.solids.length,3)
+ assert.equal(empty.solids.length,d===4?5:3)
  assert.equal(build(all).group.children.length,0)
  for(const p of all){
   const {x,z}=site(d,p.slot)

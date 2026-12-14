@@ -1,4 +1,4 @@
-import {spawn,visits as savedVisits,center,chunkKey,control as c,Product,plot,locate,set,useWorld} from './data'
+import {spawn,visits as savedVisits,edge,center,chunkKey,control as c,Product,plot,locate,set,useWorld} from './data'
 export async function api(action:string,body:object){
  const r=await fetch('/api/world',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body})})
  const data=await r.json()
@@ -9,13 +9,16 @@ const cache=new Map<string,Product[]>()
 let version='',last='',sequence=0,initialized=false,retryAt=0
 export function neighbors(x:number,z:number,extent:number[],retained:string[]=[]){
  const keys:string[]=[]
+ const nearTown=Math.max(Math.abs(x),Math.abs(z))<edge+(retained.includes('0-0')?52:43)
  for(let d=0;d<5;d++){
- const index=Math.floor((d===4?-z-68:Math.abs(x))/68)
- for(const n of new Set([0,index-1,index,index+1])){
- if(n<0||n>extent[d])continue
- const [X,Z]=center(d,n)
- if(Math.max(Math.abs(x-X),Math.abs(z-Z))<(retained.includes(chunkKey(d,n))?88:79))keys.push(chunkKey(d,n))
- }}
+  if(nearTown)keys.push(chunkKey(d,0))
+  const index=Math.floor(((d===4?-z:Math.abs(x))-edge)/68)+1
+  for(const n of [index-1,index,index+1]){
+   if(n<1||n>extent[d])continue
+   const [X,Z]=center(d,n)
+   if(Math.max(Math.abs(x-X),Math.abs(z-Z))<(retained.includes(chunkKey(d,n))?88:79))keys.push(chunkKey(d,n))
+  }
+ }
  return keys.sort()
 }
 async function load(x:number,z:number,force=false){
@@ -115,7 +118,7 @@ export function startStream(){
  if(!alive||c.warp||useWorld.getState().travelling)return
  const id=boot?new URLSearchParams(location.search).get('product'):null
  if(id){const r=await fetch('/api/world?id='+encodeURIComponent(id));if(r.ok){await goTo(await r.json());return}}
- if(boot&&!neighbors(c.x,c.z,useWorld.getState().extent).some(key=>{const [d,n]=key.split('-').map(Number),[x,z]=center(d,n);return Math.max(Math.abs(c.x-x),Math.abs(c.z-z))<=34})){
+ if(boot&&!neighbors(c.x,c.z,useWorld.getState().extent).some(key=>{const [d,n]=key.split('-').map(Number),[x,z]=center(d,n);return Math.max(Math.abs(c.x-x),Math.abs(c.z-z))<=(n?34:edge)})){
   c.x=spawn[0];c.z=spawn[1];c.warp=spawn.slice()
  }
  await load(c.x,c.z,true)

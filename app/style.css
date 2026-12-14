@@ -754,3 +754,41 @@ main > .notice{z-index:32}
 @media(max-width:520px){.websiteImport{grid-template-columns:1fr}.websiteImport button{width:100%}}
 
 .vistaLinks{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}.vistaLinks button{background:#dfeddf;color:#235744;font-size:13px;padding:9px 11px;box-shadow:none}
+
+.mapPanel{width:min(94vw,890px);background:#fffbed;font-family:"Nunito Variable",sans-serif;color:#254637}
+.mapPanel h2{font:950 27px/1.1 "Nunito Variable",sans-serif;letter-spacing:-.6px}
+.valleyAtlas{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(272px,1fr);gap:22px}
+.valleyAtlas .mapColumn{width:100%}
+.valleyAtlas .atlas{border-radius:22px;border:3px solid #fff;box-shadow:0 0 0 1px #c7d7ba;cursor:default}
+.ringHit,.atlasPin{cursor:pointer}
+.atlasPin:hover circle,.atlasPin:focus circle{stroke:#25473a;stroke-width:1.7}
+.valleyAtlas section{display:block}
+.valleyAtlas .spawnPoint{margin:0;padding:10px 14px;border-radius:15px;font-size:15px}
+.valleyAtlas small{display:block;font-size:12px;line-height:1.3;font-weight:650}
+.atlasHeading,.atlasKey{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:850;margin:13px 3px 5px}
+.atlasHeading span,.atlasNote{color:#596951;font-size:12px;font-weight:650;line-height:1.45}
+.atlasKey{justify-content:center;gap:19px;margin:12px 0 6px}
+.atlasKey span:first-child{color:#1554c0}.atlasKey span:last-child{color:#97620d}
+.valleyAtlas .districtLink{padding:8px 9px;gap:11px;font-size:14px;font-weight:900}
+.districtLink span{flex:1}.districtLink small{color:#5e6957}
+.districtLink b{display:grid;place-items:center;width:29px;height:29px;border-radius:50%;color:white;font-size:14px}
+.districtLink:hover,.districtLink[aria-current]{background:#e9efdb}
+.valleyAtlas .vistaLinks{display:grid;grid-template-columns:repeat(3,1fr);margin:12px 0;gap:5px}
+.valleyAtlas .vistaLinks button{padding:10px 2px;font-weight:850}
+.valleyAtlas input{margin:5px 0;padding:0}
+.valleyAtlas label{font-size:12px;margin:0}
+@media(max-width:690px){
+ .mapPanel{padding:15px;max-height:92dvh}
+ .valleyAtlas{display:flex;flex-direction:column;gap:9px}
+ .valleyAtlas .atlas{max-width:370px;margin:auto}
+ .valleyAtlas .districtLink{padding:7px}
+ .atlasNote{text-align:center}
+}
+
+@media(max-width:690px){
+ .mapPanel>div:first-child{position:sticky;top:-15px;background:#fffbed;z-index:2;padding:6px 0;margin-bottom:6px}
+ .valleyAtlas .atlas{max-width:min(345px,37dvh)}
+ .atlasKey{margin:7px 0 4px}
+ .valleyAtlas .districtLink{padding:6px}
+ .valleyAtlas .atlasHeading{margin-top:8px}
+}

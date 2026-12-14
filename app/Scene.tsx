@@ -28,7 +28,7 @@ import {
   mark,
   locate,
 } from "./data";
-import { landscape, Solid, batch } from "./models";
+import { town, Solid, batch } from "./models";
 export function Badge({ p }: { p: Product }) {
   return p.logo ? (
     <img className="badge" src={p.logo} alt="" />
@@ -200,7 +200,7 @@ useEffect(()=>{const sh=sun.current.shadow
     const pos = rb.translation(),
       v = rb.linvel();
     if(pos.y< -6||!Number.isFinite(pos.x+pos.z)||Math.abs(pos.x)>680000||Math.abs(pos.z)>680000){location.assign('/?spawn=1');return}
-    if(state.loaded.length&&!c.warp&&walls.some(([x,z,w,d,h])=>Math.abs(x-pos.x)<w/2-.08&&Math.abs(z-pos.z)<d/2-.08&&h>1&&pos.y<1)){c.warp=spawn.slice();return}
+    if(state.loaded.length&&!c.warp&&walls.some(([x,z,w,d,h,a=0])=>h>1&&pos.y<1&&Math.abs((x-pos.x)*Math.cos(a)-(z-pos.z)*Math.sin(a))<w/2-.08&&Math.abs((z-pos.z)*Math.cos(a)+(x-pos.x)*Math.sin(a))<d/2-.08)){c.warp=spawn.slice();return}
     c.x = pos.x;
     c.z = pos.z;
     const down = (...keys: string[]) => Number(keys.some((key) => k.has(key)));
@@ -438,18 +438,23 @@ const World=memo(function World() {
  const [x,z]=center(d,n)
  return {key,d,n,x,z}
  })
- const active=sets.map(({key,d,n,x,z})=>n||d===4?neighborhood(x,z,d,true,n===0?products.filter(p=>p.chunk===key):undefined):landscape(d,true,products.filter(p=>p.chunk===key)))
- if(sets.some(q=>q.n===0&&q.d<4)||!loaded.length)active.push(plazaGround(true));if(!sets.some(s=>s.key==='0-0')&&sets.some(s=>s.n===0&&s.d<4)){
- // River and central ground are authored with the village.
- active.push(landscape(0,true,[],false))
- }
- for(const {x,z} of sets)for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
- if(sets.some(q=>q.x===x+dx*68&&q.z===z+dz*68))continue
- active[0].solids.push([x+dx*34,z+dz*34,dx?.4:68,dz?.4:68,2])
+ const main=!loaded.length||sets.some(q=>!q.n)
+ const extra=sets.filter(q=>q.n>0)
+ const active=extra.map(({x,z,d})=>neighborhood(x,z,d,true))
+ if(main)active.push(town(products),plazaGround(true))
+ // Only exposed edges block the player. Expansion streets meet the central square in 34-unit sections.
+ const cells=new Set<string>()
+ if(main)for(let i=-3;i<3;i++)for(let j=-3;j<3;j++)cells.add(i+','+j)
+ for(const {x,z} of extra)for(const i of [-1,0])for(const j of [-1,0])cells.add((x/34+i)+','+(z/34+j))
+ for(const key of cells){
+  const [i,j]=key.split(',').map(Number)
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   if(!cells.has((i+dx)+','+(j+dz)))active[0].solids.push([(i+.5)*34+dx*17,(j+.5)*34+dz*17,dx?.4:34,dz?.4:34,2])
+  }
  }
  return active
  },[layout,loaded])
- useEffect(()=>()=>{for(const r of regions)r.group.traverse(o=>{if(o instanceof T.InstancedMesh){o.dispose();o.material.dispose()}})},[regions])
+ useEffect(()=>()=>{for(const r of regions)r.group.traverse(o=>{if(o instanceof T.InstancedMesh){o.dispose();o.material.dispose()}else if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}})},[regions])
  const walls = useMemo<Solid[]>(
     () => [
       ...regions.flatMap((a) => a.solids),
@@ -457,7 +462,7 @@ const World=memo(function World() {
         const { x, z, w, h, s, nx, nz } = plot(p);
         const [fx, fz] = doorstep(p);
         return [
-          [x, z, w, w, assetFor(p).height],
+          [x, z, w, w, assetFor(p).height,plot(p).yaw],
           [fx, fz, 0.61, 0.61, 1.9],
         ] as Solid[];
       }),
@@ -483,11 +488,11 @@ const World=memo(function World() {
       <Physics gravity={[0, -16, 0]}>
         <RigidBody type="fixed" colliders={false}>
           <CuboidCollider args={[700000, 0.5, 700000]} position={[0, -0.5, 0]} />
-          {walls.map(([x, z, w, d, h], i) => (
+          {walls.map(([x, z, w, d, h, yaw=0], i) => (
             <CuboidCollider
               key={i}
               args={[w / 2, h / 2, d / 2]}
-              position={[x, h / 2, z]}
+              position={[x, h / 2, z]} rotation={[0,yaw,0]}
             />
           ))}
         </RigidBody>

@@ -15,3 +15,11 @@ See [Infrastructure](INFRASTRUCTURE.md), [cost estimates](COST_ESTIMATION.md), [
 Select List your building, enter a public HTTPS page and choose Auto-fill details. The Worker checks the domain and reads up to 128 KiB of HTML. It uses public page metadata for the suggested name, descriptions, theme color, favicon and social preview links. Categories are keyword suggestions. Sites that restrict imports or provide no usable tags get an explicitly labeled name suggestion based on the domain only. No AI or paid lookup service is used. The icon preview is temporary. The favicon and preview URLs can be saved with the listing. Website data never determines revenue, traffic, ownership or verified status.
 
 The Worker limits metadata requests to six per minute per IP in addition to the general write limit. Run node website.test.mjs for offline parser and network guard tests. Run node autofill.test.mjs with a local Worker URL for the Chrome test. It checks outbid.lol and two public demo websites without submitting a listing.
+
+## District layout
+
+The first five chunks form concentric districts around Welcome Plaza, with 20 plots each. From the plaza outward the districts are Unicorn District ($1M+), SaaS City ($50K+), Startup Town ($5K+), Indie Outskirts ($500+) and Founder's Village. Eligibility uses assigned building tiers. Unverified submissions stay in the village. Editorial picks illustrate different districts without claiming revenue.
+
+Plot IDs remain stable. The Worker and client use site() in app/data.ts to derive positions from district, chunk sequence and slot. Old D1 coordinates are retained for compatibility. Use the projected location for travel. When a ring fills, additional 20-plot neighborhoods extend beyond the central town. Buildings are not reordered by daily MRR.
+
+Run node --import tsx rings.test.ts to check full occupancy and node districts.test.mjs <preview-url> to test travel. Add --touch for phone emulation.
