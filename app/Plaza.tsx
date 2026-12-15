@@ -9,7 +9,7 @@ import {batch,wood,cream,trim} from './models'
 export const guide:Product={category:'Guide',date:'2026-01-01',url:'/',status:'Undisclosed',visits:0,description:'Welcome to Venture Valley',id:'guide',name:'Welcome Plaza',founder:'Venture Guide',accessory:'Scarf',shirt:'#19796a',hair:'#813923',cut:'Bun',slot:1}
 export const places:[string,number,number][]=[['Leaderboard',-6.7,2],['Guide',3,3.55],['World map',-5.6,-3.9],['List your building',6.7,2]]
 export function plazaGround(night:boolean){
- const {b,solid,finish}=batch()
+ const {b,solid,finish,seats}=batch()
  b(0,.052,0,23,.09,23,'#c0a384',2)
  // Shallow circular inlays leave the path to the fountain open.
  for(const [radius,y,color] of [[11.25,.107,'#f6dfbc'],[10.8,.118,'#e7cda7'],[5.1,.129,'#f3ddb8'],[4.8,.14,'#d7bb96'],[4.55,.151,'#f0d9b4']] as const)
@@ -32,8 +32,16 @@ export function plazaGround(night:boolean){
  }else if(k===5||k===11){
  b(x,.57,z,3,.16,.75,wood,0,0,a);b(x+.38*Math.sin(a),1,z+.38*Math.cos(a),3,.69,.15,wood,0,0,a)
  for(const side of [-1,1])b(x+side*Math.cos(a),.33,z-side*Math.sin(a),.18,.6,.48,trim,0,0,a)
- solid(x,z,1.6,2,1)
+ solid(x,z,3,.75,1,a)
+ seats.push([x-.1*Math.sin(a),z-.1*Math.cos(a),a+Math.PI,.24])
  }}
+ for(const x of [-4.5,4.5]){
+  b(x,.58,13,2.6,.16,.7,wood)
+  for(const y of [.88,1.16])b(x,y,13.32,2.6,.22,.12,wood)
+  for(const dx of [-1,1])b(x+dx,.34,13,.15,.64,.52,trim)
+  solid(x,13,2.6,.7,1.25)
+  seats.push([x,12.89,Math.PI,.25])
+ }
  const stone='#fcdfaf'
  for(const [r,y,h,col] of [[5,.22,.25,'#b8946b'],[4.6,.5,.51,stone],[4.24,.78,.1,'#39bcd2'],[.7,1.32,1.32,stone],[2.3,1.93,.31,stone],[2,2.11,.1,'#52cfdc'],[.48,2.42,.66,stone]] as const)b(0,y,0,r,h,r,col,2)
  b(0,2.93,0,.73,.84,.73,'#ed9f22',1);solid(0,0,4.65,4.65,2)

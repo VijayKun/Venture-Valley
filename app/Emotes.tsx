@@ -66,6 +66,7 @@ export function Emotes(){
  const [open,toggle]=useState(false)
  const box=useRef<HTMLDivElement>(null)
  function play(index:number){
+  useWorld.setState({ride:false,sit:false})
   active=gestures[index]
   facing=undefined
   started=performance.now()

@@ -5,7 +5,7 @@ import {control as c} from './data'
 import {dusk} from './Lighting'
 
 // A single radial falloff for lamplight, reflections and fireflies.
-function radial(){
+export function radial(){
  const pixels=new Uint8Array(64*64*4)
  for(let y=0;y<64;y++)for(let x=0;x<64;x++){
   const i=(y*64+x)*4,r=Math.hypot(x-31.5,y-31.5)/32

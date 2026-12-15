@@ -807,3 +807,12 @@ main > .notice{z-index:32}
  .gestures{right:0;bottom:50px;max-width:calc(100vw - 30px)}
  .gestures kbd{display:none}
 }
+
+.cycle{position:fixed;right:84px;bottom:195px;z-index:12;color:#235643;width:46px;height:46px;padding:9px}
+.cycle[aria-pressed=true]{background:#265e49;color:white}
+.seat kbd{padding:2px 6px;background:#ffffff26;border-radius:6px}
+@media(max-width:900px),(pointer:coarse){
+ .cycle{right:64px;bottom:134px;width:42px;height:42px}
+ .seat{bottom:198px}
+ .seat kbd{display:none}
+}

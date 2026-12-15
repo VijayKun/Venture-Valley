@@ -1,0 +1,50 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+const browser=await chromium.launch({channel:'chrome'})
+try{
+ for(const touch of [false,true]){
+  const p=await browser.newPage({viewport:touch?{width:390,height:844}:{width:1050,height:690},hasTouch:touch,timezoneId:'UTC'})
+  const errors=[]
+  p.on('pageerror',e=>{console.log(e.message);errors.push(e.message)})
+  await p.clock.setFixedTime(new Date(touch?'2026-12-15T22:00:00Z':'2026-12-15T12:00:00Z'))
+  await p.route('**/api/world',r=>r.request().method()==='POST'&&r.request().postDataJSON()?.action==='activity'?r.fulfill({json:{active:1,visitors:1}}):r.continue())
+  await p.goto(process.argv[2])
+  await p.waitForSelector('.activity')
+  await p.waitForTimeout(4500)
+  const shot=name=>p.screenshot({path:'test-results/'+name+(touch?'-phone':'')+'.jpg'})
+  const toggle=async()=>touch?p.locator('.cycle').tap():p.keyboard.press('b')
+  await toggle()
+  await p.waitForTimeout(800)
+  assert.equal(await p.locator('.cycle').getAttribute('aria-pressed'),'true')
+  await shot('bike')
+  await toggle()
+  async function walk(key,axis,value){
+   await p.keyboard.down(key)
+   await p.waitForFunction(([axis,value])=>Number(document.querySelector('.mini svg').getAttribute('viewBox').split(' ')[axis])+21>=value,[axis,value],{timeout:5500})
+   await p.keyboard.up(key)
+   await p.waitForTimeout(350)
+  }
+  await walk('d',0,3.75)
+  await walk('s',1,11.25)
+  await shot('at-bench')
+  await p.locator('.seat').waitFor({timeout:4000})
+  if(touch)await p.locator('.seat').tap()
+  else await p.keyboard.press('f')
+  await p.waitForTimeout(950)
+  assert.match(await p.locator('.seat').innerText(),/Stand up/i)
+  await shot('seated')
+  if(touch)await p.locator('.seat').tap()
+  else await p.keyboard.press('w',{delay:230})
+  await p.waitForTimeout(450)
+  assert.equal(await p.getByText(/Stand up/i).count(),0)
+  await toggle()
+  await p.keyboard.down('a')
+  await p.waitForFunction(()=>Number(document.querySelector('.mini svg').getAttribute('viewBox').split(' ')[0])+21< -1,null,{timeout:3500})
+  await p.waitForTimeout(130)
+  await p.keyboard.up('a')
+  await shot('cycling')
+  assert.deepEqual(errors,[])
+  console.log(touch?'Night and touch controls passed':'Day and keyboard controls passed')
+  await p.close()
+ }
+}finally{await browser.close()}

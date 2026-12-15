@@ -188,6 +188,7 @@ export const plot = (p: Product) => {
 };
 export const useWorld = create(() => ({
   products: [] as Product[],featured: [] as Product[],staticMode:false,checkoutMode:"off",pendingMode:false,readOnly:false,owned:[] as string[],total:0,loaded:[] as string[],extent:[0,0,0,0,0],notice:"",
+  ride:false,sit:false,seat:null as number[]|null,
   place:"",panel: "",
   near: -1,
   speaking: false,

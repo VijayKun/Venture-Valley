@@ -17,6 +17,7 @@ const geometries = [
 ];
 export type Solid = [number, number, number, number, number, number?];
 export function batch() {
+  const seats:number[][]=[],lamps:number[][]=[]
   const group = new T.Group(),
     solids: Solid[] = [];
   const glow = geometries.map(() => [] as [T.Matrix4, T.Color][]);
@@ -41,6 +42,7 @@ export function batch() {
     ry = 0,
     rx = 0,
   ) {
+    if(c==="#ffc43c"&&y>3&&h>.5)lamps.push([x,y,z])
     obj.position.set(x, y, z);
     obj.scale.set(w, h, d);
     obj.rotation.set(rx, ry, rz);
@@ -106,9 +108,9 @@ export function batch() {
       mesh.onBeforeRender=()=>{mesh.material.emissiveIntensity=dusk.value*1.2}
       group.add(mesh);
     });
-    return { group, solids };
+    return { group, solids, seats, lamps };
   }
-  return { at, b, solid, finish };
+  return { at, b, solid, finish, seats };
 }
 // Only the five original districts have temporary scenery. No new assets or per-frame work.
 export function townScenery(a:ReturnType<typeof batch>, d:number, products:Product[]){
@@ -256,6 +258,15 @@ export function town(products:Product[]){
    }
   }
  }
+ // Lanterns along both banks and the road out of the plaza.
+ for(const side of [-1,1])for(const r of [16,31,44,73,89]){
+  const x=side*r,z=side*3.16
+  b(x,1.68,z,.14,3.36,.14,trim,2)
+  b(x,.35,z,.34,.7,.34,trim,2)
+  b(x,3.58,z,.55,.66,.55,'#ffc43c')
+  b(x,4,z,.85,.34,.85,trim,3)
+  solid(x,z,.24,.24,4)
+ }
  const occupied=new Set(products.filter(p=>!p.chunk||p.chunk.endsWith('-0')).map(p=>region(p)+':'+p.slot))
  for(let d=0;d<5;d++){
   for(let i=0;i<20;i++){
@@ -280,6 +291,7 @@ export function town(products:Product[]){
      b(0,.55,2.89,2.48,.16,.68,wood)
      b(0,.96,2.6,2.48,.63,.14,wood)
      for(const k of [-1,1])b(k,.28,2.89,.14,.56,.56,trim)
+     a.seats.push([x+Math.sin(yaw)*3,z+Math.cos(yaw)*3,yaw,.22])
      solid(x+Math.sin(yaw)*2.89,z+Math.cos(yaw)*2.89,2.48,.68,1.18,yaw)
     }
    }
@@ -338,6 +350,14 @@ export function neighborhood(X:number,Z:number,d:number,night:boolean,initial?:P
  solid(u,Z+z+2,.22,.22,4)
  }
  }
+ }
+ for(const side of [-1,1]){
+  const x=X+side*5,z=Z+3.6
+  b(x,.55,z,2.48,.16,.68,wood)
+  b(x,.96,z+.3,2.48,.63,.14,wood)
+  for(const k of [-1,1])b(x+k,.28,z,.14,.56,.56,trim)
+  solid(x,z,2.48,.68,1.18)
+  a.seats.push([x,z-.11,Math.PI,.22])
  }
  b(X,.021,Z,68,.04,5,road)
  b(X,.014,Z,5,.04,68,road)

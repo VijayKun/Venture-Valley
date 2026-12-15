@@ -1,3 +1,5 @@
+import {transport} from './TravelTools'
+import {StreetLife} from './StreetLife'
 import {pose} from './Emotes'
 import {Coast} from './Coast'
 import {trailRig} from './TrailRig'
@@ -95,6 +97,7 @@ function House({ p, i }: { p: Product; i: number }) {
   const { x, z, s, w, h, nx, nz, yaw } = plot(p),
 
     target = useWorld((v) => v.target === i);
+  const sign=useRef<T.Group>(null!)
   const pane=useRef<T.MeshStandardMaterial>(null!)
   const detail=useRef<T.Group>(null!)
   const door = useRef<T.Group>(null!);
@@ -103,6 +106,7 @@ function House({ p, i }: { p: Product; i: number }) {
     const limit=useWorld.getState().quality==='Low'?40:58
     detail.current.visible=distance<(limit+(detail.current.visible?5:0))**2
     if(!detail.current.visible)return
+    sign.current.rotation.z=.025*Math.sin(performance.now()*.002+x)
     pane.current.emissiveIntensity=dusk.value*.86
     door.current.rotation.y = T.MathUtils.damp(
       door.current.rotation.y,
@@ -114,7 +118,7 @@ function House({ p, i }: { p: Product; i: number }) {
   return (
     <group position={[x, 0, z]} rotation-y={yaw}>
       <Property p={p}/>
-      <group ref={detail}><Sign p={p} w={w} s={s} />
+      <group ref={detail}><group ref={sign}><Sign p={p} w={w} s={s} /></group>
       <mesh position={[0, 1.15, w / 2 + 0.248]}>
         <planeGeometry args={[1.32, 2.24]} />
         <meshBasicMaterial color="#ffdf91" />
@@ -138,7 +142,7 @@ function House({ p, i }: { p: Product; i: number }) {
     </group>
   );
 }
-function Player({ walls }: { walls: Solid[] }) {
+function Player({ walls,seats }: { walls: Solid[],seats:number[][] }) {
   const body = useRef<RapierRigidBody>(null!),
     scout = useMemo(()=>trailRig({hair:'#422534',skin:'#ffbf88',outfit:'Jacket',cut:'Crop',accessory:'Backpack',shirt:'#177f80'},true),[])
   const model=useMemo(()=>{
@@ -148,6 +152,8 @@ function Player({ walls }: { walls: Solid[] }) {
     return pivot
   },[scout])
   useEffect(()=>()=>scout.dispose(),[scout])
+  const gear=useMemo(()=>transport(scout),[scout])
+  useEffect(()=>()=>gear.dispose(),[gear])
   const limbs=useMemo(()=>[...scout.legs,scout.right,scout.left],[scout])
   const boxes = useMemo(
     () =>
@@ -208,7 +214,7 @@ useEffect(()=>{const sh=sun.current.shadow
     let u = down("d", "arrowright") - down("a", "arrowleft") + c.joy[0],
       f = down("s", "arrowdown") - down("w", "arrowup") + c.joy[1];
     const len = Math.hypot(u, f),
-      speed = state.panel ? 0 : (k.has("shift") ? 9 : 4.8) / Math.max(len, 1);
+      speed = state.panel ? 0 : (state.ride ? 12 : k.has("shift") ? 9 : 4.8) / Math.max(len, 1);
     const dx = (u * Math.cos(c.angle) + f * Math.sin(c.angle)) * speed,
       dz = (f * Math.cos(c.angle) - u * Math.sin(c.angle)) * speed;
     const damp = (a: number, b: number) => T.MathUtils.damp(a, b, 14, dt);
@@ -221,6 +227,13 @@ useEffect(()=>{const sh=sun.current.shadow
       true,
     );
     const jumping=k.has(" ")||pos.y>1.08
+    const seat=warped||state.place||state.near>=0?null:seats.find(([x,z,yaw])=>{
+     const dx=c.x-x,dz=c.z-z
+     return dx*dx+dz*dz<4.84&&dx*Math.sin(yaw)+dz*Math.cos(yaw)>.28
+    })??null
+    const sitting=state.sit&&!!seat&&!len&&!jumping
+    const riding=state.ride&&!warped
+    if(seat!==state.seat||sitting!==state.sit||riding!==state.ride)set({seat,sit:sitting,ride:riding})
     k.delete(" ");
     if (len && speed) {
       let da = Math.atan2(-dx, -dz) - model.rotation.y;
@@ -241,14 +254,16 @@ useEffect(()=>{const sh=sun.current.shadow
     scout.torso.rotation.z=.03*Math.sin(phase.current)*run
     scout.left.rotation.z=-.12
     scout.right.rotation.z=.12
-    pose(scout,warped||jumping||len>0||!!state.panel,c.angle,model.rotation.y)
+    pose(scout,sitting||riding||warped||jumping||len>0||!!state.panel,c.angle,model.rotation.y)
     model.position.set(
       c.x,
       pos.y - 0.86 + 0.035 * Math.abs(Math.sin(phase.current)) * run,
       c.z,
     );
     model.scale.y = 1 + 0.014 * Math.sin(clock.elapsedTime * 3);
-    shadow.current.position.set(c.x, Math.hypot(c.x,c.z)<11.6?.121:.072, c.z);
+    gear.update(model,warped?0:Math.min(step,1),warped?1:dt,sitting?seat:null,riding)
+    gear.group.visible=gear.group.visible&&state.panel!=="Conversation"
+    shadow.current.position.set(model.position.x, Math.hypot(c.x,c.z)<11.6?.121:.072, model.position.z);
     const grid=42/size
     const sx=Math.round(c.x/grid)*grid,sz=Math.round(c.z/grid)*grid
     const light=sun.current
@@ -261,7 +276,7 @@ useEffect(()=>{const sh=sun.current.shadow
     sun.current.target.position.set(sx,0,sz)
     sun.current.target.updateMatrixWorld();
     focus.lerp(
-      scratch.dest.set(c.x, focusHeight + (pos.y - 0.86) * 0.45, c.z),
+      scratch.dest.set(c.x, focusHeight + (riding ? .32:0) + (pos.y - 0.86) * 0.45, c.z),
       1 - Math.exp(-12 * dt),
     );
     if(c.intro>0){
@@ -366,7 +381,7 @@ useEffect(()=>{const sh=sun.current.shadow
       >
         <CapsuleCollider args={[0.49, 0.37]} />
       </RigidBody>
-      <primitive object={model} />
+      <primitive object={model} /><primitive object={gear.group}/>
       <mesh ref={shadow} rotation-x={-Math.PI / 2} scale={[0.58, 0.39, 1]}>
         <circleGeometry />
         <meshBasicMaterial color="#49301d" transparent opacity={0.26} />
@@ -458,6 +473,8 @@ const World=memo(function World() {
  return active
  },[layout,loaded])
  useEffect(()=>()=>{for(const r of regions)r.group.traverse(o=>{if(o instanceof T.InstancedMesh){o.dispose();o.material.dispose()}else if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}})},[regions])
+ const seats=useMemo(()=>regions.flatMap(r=>r.seats),[regions])
+ const lamps=useMemo(()=>regions.flatMap(r=>r.lamps),[regions])
  const walls = useMemo<Solid[]>(
     () => [
       ...regions.flatMap((a) => a.solids),
@@ -475,7 +492,7 @@ const World=memo(function World() {
   );
   return (
     <>
-      <Atmosphere/><Coast/>
+      <Atmosphere/><Coast/><StreetLife lamps={lamps} products={products}/>
       {regions.map(({ group }, i) => (
         <primitive key={group.uuid} object={group} />
       ))}
@@ -499,7 +516,7 @@ const World=memo(function World() {
             />
           ))}
         </RigidBody>
-        <Player walls={walls} />
+        <Player walls={walls} seats={seats}/>
       </Physics>
     </>
   );
