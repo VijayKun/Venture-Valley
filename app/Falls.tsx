@@ -77,8 +77,9 @@ export function Falls({west}:{west:number}){
     varying vec2 flow;
     void main(){
      float x=flow.x,y=flow.y;
+     x+=.007*sin(x*14.+t*1.2+y*4.);
      float band=sin(x*52.+.25*sin(t*1.8+y*9.))+.6*cos(x*84.);
-     float run=sin(y*20.+t*5.+sin(x*35.)*3.)+.4*sin(y*37.+t*8.+x*98.);
+     float run=sin(y*20.+t*11.+sin(x*35.)*3.)+.4*sin(y*37.+t*20.35+x*98.);
      float spray=smoothstep(.82,1.,1.-y+.062*run)+smoothstep(.86,1.,abs(x*2.-1.));
      vec3 water=mix(vec3(.025,.46,.66),vec3(.41,.92,1.),.5+.26*band+.12*run);
      water=mix(water,vec3(.92,1.,1.),clamp(spray+smoothstep(1.64,2.1,band+run),0.,1.));
@@ -117,7 +118,7 @@ function Mist(){
      vec4 view=modelViewMatrix*vec4(p,1.);
      gl_Position=projectionMatrix*view;
      gl_PointSize=clamp((280.+440.*f)/-view.z,1.,36.);
-     opacity=.78*(1.-f);
+     opacity=.76*smoothstep(0.,.18,f)*(1.-f);
     }`}
    fragmentShader={`
     varying float opacity;

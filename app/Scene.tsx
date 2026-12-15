@@ -1,9 +1,10 @@
+import {depth} from './Water'
 import {transport} from './TravelTools'
 import {StreetLife} from './StreetLife'
 import {pose} from './Emotes'
 import {Coast} from './Coast'
 import {trailRig} from './TrailRig'
-import {assetFor} from './registry'
+import {assetFor,facadeScale} from './registry'
 import {ValleyDetails} from './ValleyDetails'
 import {Atmosphere,dusk} from './Lighting'
 import {spawn} from "./data";import {places,Plaza,plazaGround} from "./Plaza";
@@ -81,7 +82,7 @@ export function Sign({ p, w, s }: { p: Product; w: number; s: number }) {
   const { t } = plot(p),
     size = t < 4 ? 3.08 : t < 6 ? 4.7 : 6.4;
   return (
-    <group position={[0, t >= 4 ? 4.25 : t === 3 ? 5.68 : 3.22, w / 2 + 0.47]}>
+    <group position={[0,assetFor(p).sign[1],w/2+.47]}>
       <mesh>
         <boxGeometry args={[size + 0.15, size * 0.281 + 0.15, 0.15]} />
         <meshStandardMaterial color="#59382c" />
@@ -119,7 +120,7 @@ function House({ p, i }: { p: Product; i: number }) {
     <group position={[x, 0, z]} rotation-y={yaw}>
       <Property p={p}/>
       <group ref={detail}><group ref={sign}><Sign p={p} w={w} s={s} /></group>
-      <mesh position={[0, 1.15, w / 2 + 0.248]}>
+      <group scale-y={facadeScale}><mesh position={[0, 1.15, w / 2 + 0.248]}>
         <planeGeometry args={[1.32, 2.24]} />
         <meshBasicMaterial color="#ffdf91" />
       </mesh>
@@ -138,7 +139,7 @@ function House({ p, i }: { p: Product; i: number }) {
           <sphereGeometry args={[0.086,8,6]} />
           <meshStandardMaterial color="gold" />
         </mesh>
-      </group></group>
+      </group></group></group>
     </group>
   );
 }
@@ -170,7 +171,7 @@ function Player({ walls,seats }: { walls: Solid[],seats:number[][] }) {
   );
   const q=useWorld(s=>s.quality)
  const mobile=useMemo(()=>window.matchMedia('(pointer:coarse)').matches,[])
- const shadowTime=useRef(-1)
+ const shadowTime=useRef(-1),stroke=useRef(0),wake=useRef<T.Mesh<T.RingGeometry,T.MeshBasicMaterial>>(null!)
  const size=q==='Low'||mobile?512:q==='High'?2048:1024
  const followPitch = 0.165, followRange = 5.25, focusHeight = 1.84
  const scratch=useMemo(()=>({dir:new T.Vector3(),ray:new T.Ray(),pt:new T.Vector3(),dest:new T.Vector3(),prev:new T.Vector3(),rotation:new T.Quaternion(),zoom:c.zoom,pitch:c.pitch,range:c.zoom,mix:0,lastX:c.x,lastZ:c.z}),[])
@@ -210,38 +211,63 @@ useEffect(()=>{const sh=sun.current.shadow
     if(state.loaded.length&&!c.warp&&walls.some(([x,z,w,d,h,a=0])=>h>1&&pos.y<1&&Math.abs((x-pos.x)*Math.cos(a)-(z-pos.z)*Math.sin(a))<w/2-.08&&Math.abs((z-pos.z)*Math.cos(a)+(x-pos.x)*Math.sin(a))<d/2-.08)){c.warp=spawn.slice();return}
     c.x = pos.x;
     c.z = pos.z;
+    const wet=depth(c.x,c.z,!state.extent[0]&&!state.extent[2])
+    const swimming=wet>0
+    const offshore=c.z>102
+    if(swimming!==state.swimming)set({swimming})
     const down = (...keys: string[]) => Number(keys.some((key) => k.has(key)));
     let u = down("d", "arrowright") - down("a", "arrowleft") + c.joy[0],
       f = down("s", "arrowdown") - down("w", "arrowup") + c.joy[1];
+    if(state.ride&&Math.hypot(...c.joy)>0){
+     const strength=T.MathUtils.smoothstep(Math.hypot(u,f),.12,1)/Math.max(.001,Math.hypot(u,f))
+     u*=strength;f*=strength
+    }
     const len = Math.hypot(u, f),
-      speed = state.panel ? 0 : (state.ride ? 12 : k.has("shift") ? 9 : 4.8) / Math.max(len, 1);
+      speed = state.panel ? 0 : (swimming ? 3.35 : state.ride ? (k.has("shift")?15:12) : k.has("shift") ? 9 : 4.8) / Math.max(len, 1);
     const dx = (u * Math.cos(c.angle) + f * Math.sin(c.angle)) * speed,
       dz = (f * Math.cos(c.angle) - u * Math.sin(c.angle)) * speed;
     const damp = (a: number, b: number) => T.MathUtils.damp(a, b, 14, dt);
+    const cycling=state.ride&&!warped&&!swimming
+    const braking=cycling&&(c.brake||k.has(" "))
+    let turn=0,vx=damp(v.x,dx),vz=damp(v.z,dz)
+    if(cycling&&!state.panel){
+     // Steer into the requested direction, slowing on sharp turns.
+     const error=len?Math.atan2(-dx,-dz)-model.rotation.y:0
+     const angle=Math.atan2(Math.sin(error),Math.cos(error))
+     const rate=dt*T.MathUtils.lerp(12,6.8,T.MathUtils.smoothstep(Math.hypot(v.x,v.z),1,12))
+     const yaw=T.MathUtils.clamp(T.MathUtils.damp(0,angle,17,dt),-rate,rate)
+     model.rotation.y+=yaw
+     turn=yaw/Math.max(dt,.001)
+     const target=braking?0:Math.hypot(dx,dz)*Math.max(0,Math.cos(angle-yaw))
+     const current=Math.hypot(v.x,v.z)
+     const pace=T.MathUtils.damp(current,target,braking?30:target>current?4.4:Math.abs(angle)>1.7?16:9,dt)
+     vx=-Math.sin(model.rotation.y)*pace
+     vz=-Math.cos(model.rotation.y)*pace
+    }
     rb.setLinvel(
       {
-        x: state.panel ? 0 : damp(v.x, dx),
-        z: state.panel ? 0 : damp(v.z, dz),
-        y: !state.panel && k.has(" ") && pos.y < 0.91 && Math.abs(v.y) < 0.2 ? 6 : v.y,
+        x: state.panel ? 0 : vx,
+        z: state.panel ? 0 : vz,
+        y: !cycling && !swimming && !state.panel && k.has(" ") && pos.y < 0.91 && Math.abs(v.y) < 0.2 ? 6 : v.y,
       },
       true,
     );
     const jumping=k.has(" ")||pos.y>1.08
-    const seat=warped||state.place||state.near>=0?null:seats.find(([x,z,yaw])=>{
+    const seat=swimming||warped||state.place||state.near>=0?null:seats.find(([x,z,yaw])=>{
      const dx=c.x-x,dz=c.z-z
      return dx*dx+dz*dz<4.84&&dx*Math.sin(yaw)+dz*Math.cos(yaw)>.28
     })??null
     const sitting=state.sit&&!!seat&&!len&&!jumping
-    const riding=state.ride&&!warped
+    const riding=state.ride&&!warped&&!swimming
     if(seat!==state.seat||sitting!==state.sit||riding!==state.ride)set({seat,sit:sitting,ride:riding})
-    k.delete(" ");
-    if (len && speed) {
+    if(!cycling)k.delete(" ");
+    if (len && speed && !cycling) {
       let da = Math.atan2(-dx, -dz) - model.rotation.y;
       model.rotation.y += damp(0, Math.atan2(Math.sin(da), Math.cos(da)));
     }
     const step=Math.hypot(c.x-scratch.lastX,c.z-scratch.lastZ)
  scratch.lastX=c.x;scratch.lastZ=c.z
- const run=pos.y>1.08?0:Math.min(1,Math.hypot(v.x,v.z)*.16)
+ const run=swimming||riding||pos.y>1.08?0:Math.min(1,Math.hypot(v.x,v.z)*.16)
  phase.current+=Math.min(step,.62)*2.57;
     limbs.forEach(
       (l, i) =>
@@ -254,14 +280,33 @@ useEffect(()=>{const sh=sun.current.shadow
     scout.torso.rotation.z=.03*Math.sin(phase.current)*run
     scout.left.rotation.z=-.12
     scout.right.rotation.z=.12
-    pose(scout,sitting||riding||warped||jumping||len>0||!!state.panel,c.angle,model.rotation.y)
+    pose(scout,swimming||sitting||riding||warped||jumping||len>0||!!state.panel,c.angle,model.rotation.y)
     model.position.set(
       c.x,
       pos.y - 0.86 + 0.035 * Math.abs(Math.sin(phase.current)) * run,
       c.z,
     );
-    model.scale.y = 1 + 0.014 * Math.sin(clock.elapsedTime * 3);
-    gear.update(model,warped?0:Math.min(step,1),warped?1:dt,sitting?seat:null,riding)
+    model.scale.y = riding?1:1 + 0.014 * Math.sin(clock.elapsedTime * 3);
+    gear.update(model,warped?0:Math.min(step,1),warped?1:dt,sitting?seat:null,riding,Math.hypot(v.x,v.z),turn,!!len&&!jumping&&!state.panel)
+    wake.current.visible=swimming&&wet>.32
+    if(swimming){
+     const motion=T.MathUtils.smoothstep(Math.hypot(v.x,v.z),0,3)
+     stroke.current+=dt*(2.7+motion*3.6)
+     const a=stroke.current,pitch=wet*(.22+.47*motion),level=offshore?-.44:.071
+     model.position.y+=wet*(level-.71+.046*Math.sin(a)-.18*(1-motion))
+     scout.root.rotation.x=pitch
+     scout.head.rotation.x=-pitch*.92
+     scout.root.rotation.z=.095*wet*Math.sin(a)
+     scout.left.rotation.z=-wet*(1.55+.82*Math.sin(a))
+     scout.right.rotation.z=-scout.left.rotation.z
+     scout.left.rotation.x=scout.right.rotation.x=-wet*(.46+.97*Math.cos(a))
+     scout.legs[0].rotation.x=-pitch*.54+.28*Math.sin(a*2)
+     scout.legs[1].rotation.x=-pitch*.54-.28*Math.sin(a*2)
+     wake.current.position.set(c.x,level+.027,c.z)
+     const radius=.48+.53*(stroke.current/Math.PI%1)
+     wake.current.scale.setScalar(radius)
+     wake.current.material.opacity=wet*(1-radius)*.83
+    }
     gear.group.visible=gear.group.visible&&state.panel!=="Conversation"
     shadow.current.position.set(model.position.x, Math.hypot(c.x,c.z)<11.6?.121:.072, model.position.z);
     const grid=42/size
@@ -276,7 +321,7 @@ useEffect(()=>{const sh=sun.current.shadow
     sun.current.target.position.set(sx,0,sz)
     sun.current.target.updateMatrixWorld();
     focus.lerp(
-      scratch.dest.set(c.x, focusHeight + (riding ? .32:0) + (pos.y - 0.86) * 0.45, c.z),
+      scratch.dest.set(c.x, focusHeight - wet*(offshore?1.19:.78) + (riding ? .32:0) + (pos.y - 0.86) * 0.45, c.z),
       1 - Math.exp(-12 * dt),
     );
     if(c.intro>0){
@@ -285,7 +330,7 @@ useEffect(()=>{const sh=sun.current.shadow
     }
     const {dir,ray,pt}=scratch
     scratch.prev.copy(camera.position);scratch.rotation.copy(camera.quaternion)
-    scratch.zoom=T.MathUtils.damp(scratch.zoom,state.iso?22:c.zoom+portrait*2.05*T.MathUtils.smoothstep(c.zoom,3,followRange),11,dt)
+    scratch.zoom=T.MathUtils.damp(scratch.zoom,state.iso?22:c.zoom+(riding ? .54:0)+portrait*2.05*T.MathUtils.smoothstep(c.zoom,3,followRange),11,dt)
     const zoom=scratch.zoom
     const desiredPitch = state.iso
         ? 0.87
@@ -299,7 +344,7 @@ useEffect(()=>{const sh=sun.current.shadow
           ),
       viewPitch=scratch.pitch=T.MathUtils.damp(scratch.pitch,desiredPitch,21,dt),
       // Stop lowering the orbit near ground level, but keep tilting the lens.
-      pitch = Math.max(viewPitch, -Math.asin(Math.min(0.95, 1.45 / zoom))),
+      pitch = Math.max(viewPitch, -Math.asin(Math.min(0.95, (swimming ? .43:1.45) / zoom))),
       a = c.angle;
     dir.set(
         Math.sin(a) * Math.cos(pitch),
@@ -314,7 +359,7 @@ useEffect(()=>{const sh=sun.current.shadow
     camera.position.copy(focus).addScaledVector(dir, Math.max(0.38,scratch.range));
     camera.rotation.set(-viewPitch, a, 0, "YXZ");
     const inConversation = state.panel === "Conversation" && state.near >= 0;
-    model.visible = shadow.current.visible = !inConversation;
+    model.visible = !inConversation;shadow.current.visible=!inConversation&&!swimming;
     if (inConversation) {
       const product = state.products[state.near];
       const [x, z] = doorstep(product),
@@ -382,6 +427,9 @@ useEffect(()=>{const sh=sun.current.shadow
         <CapsuleCollider args={[0.49, 0.37]} />
       </RigidBody>
       <primitive object={model} /><primitive object={gear.group}/>
+      <mesh ref={wake} rotation-x={-Math.PI/2} visible={false}>
+       <ringGeometry args={[.95,1,32]}/><meshBasicMaterial transparent depthWrite={false} color="#d3ffff"/>
+      </mesh>
       <mesh ref={shadow} rotation-x={-Math.PI / 2} scale={[0.58, 0.39, 1]}>
         <circleGeometry />
         <meshBasicMaterial color="#49301d" transparent opacity={0.26} />
@@ -449,6 +497,7 @@ function Petals() {
 }
 const World=memo(function World() {
   const products=useWorld(s=>s.products),loaded=useWorld(s=>s.loaded)
+ const westOpen=useWorld(s=>!s.extent[0]&&!s.extent[2])
  const layout=products.map(p=>p.chunk+':'+p.slot).join()
  const regions=useMemo(()=>{
  const sets=loaded.map(key=>{
@@ -467,11 +516,25 @@ const World=memo(function World() {
  for(const key of cells){
   const [i,j]=key.split(',').map(Number)
   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   if(main&&j===2&&dz===1&&i>=-3&&i<3)continue
+   if(main&&westOpen&&i===-3&&dx===-1&&(j===-1||j===0)){
+    active[0].solids.push([-102,(j+.5)*46,.4,22,2])
+    continue
+   }
    if(!cells.has((i+dx)+','+(j+dz)))active[0].solids.push([(i+.5)*34+dx*17,(j+.5)*34+dz*17,dx?.4:34,dz?.4:34,2])
   }
  }
+ if(main){
+  const bounds=active[0].solids
+  bounds.push([0,132,205,.5,2])
+  for(const side of [-1,1]){
+   bounds.push([side*102,117,.5,31,2])
+   if(westOpen)bounds.push([-119,side*12,34,.5,2])
+  }
+  if(westOpen)bounds.push([-136,0,.5,25,2])
+ }
  return active
- },[layout,loaded])
+ },[layout,loaded,westOpen])
  useEffect(()=>()=>{for(const r of regions)r.group.traverse(o=>{if(o instanceof T.InstancedMesh){o.dispose();o.material.dispose()}else if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}})},[regions])
  const seats=useMemo(()=>regions.flatMap(r=>r.seats),[regions])
  const lamps=useMemo(()=>regions.flatMap(r=>r.lamps),[regions])

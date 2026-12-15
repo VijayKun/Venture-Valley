@@ -77,10 +77,11 @@ function WorldMap({ big = false }) {
         <polyline points={points.join(' ')} stroke={d===4?'#fff9ee':'#fff3cf'} strokeWidth={width}/>
         {d===4&&<polyline points={points.join(' ')} stroke="#908eae" strokeWidth="3"/>}
       </g>)}
-      <path d="M-120 0H125" stroke="#50b5cc" strokeWidth="5.6"/>
+      <path d="M-148 0H125" stroke="#50b5cc" strokeWidth="5.6"/>
       <ellipse rx={15} ry={9} fill="#50b5cc"/>
       {bridges.map(x=><path key={x} d={'M'+x+' -4v8'} stroke="#b97846" strokeWidth="5"/>)}
-      <rect x="-125" y={edge} width="250" height="25" fill="#66c6d6"/>
+      <rect x="-180" y={edge} width="360" height="90" fill="#66c6d6"/>
+      <path d="M-156 -18Q-134 -15 -120 -8L-102 -2.8V2.8L-120 8Q-134 15 -156 18Z" fill="#50b5cc"/>
       {big&&<>
        {[-89,-53,-21,14,44,77].map(x=><path key={x} transform={'translate('+x+' 108)'} d="M0 0q3 2 6 0t6 0" stroke="#dbfffa" strokeWidth="1.3" fill="none"/>)}
        {[-2,-1,0,1,2].map(i=><g key={i} transform={'translate('+i*14+' -105)'}>
@@ -90,7 +91,7 @@ function WorldMap({ big = false }) {
          const x=(i%2?1:-1)*(62+Math.abs(Math.sin(i*5.73))*37),y=(i%4<2?1:-1)*(62+Math.abs(Math.cos(i*4.35))*37)
          return Math.hypot(x,y)>103?<path key={i} transform={'translate('+x+' '+y+')'} d="M0 -4l-3 5h1l-2 3h8L2 1h1Z" fill={i%3?'#529461':'#367a62'}/>:null
        })}
-       <path d="M-116 -13h11v26h-11" fill="#638d77"/>
+
        {[-6,0,6].map(i=><path key={i} d={'M-116 '+i+'h9q5 0 5 5'} fill="none" stroke="#89e4fa" strokeWidth="3"/>)}
        {[0,1,2].map(i=><rect key={i} x={99+i*5.5} y={-8-(i===1?7:0)} width={5} height={18+(i===1?7:0)} rx={1} fill="#55789a"/>)}
        <g transform="translate(94 -91)" fill="#244f43" textAnchor="middle"><circle r="12" fill="#fffae8"/><text y="-1" fontWeight="900" fontSize="8">N</text><path d="M0 0L-4 8 0 6 4 8Z"/></g>
@@ -484,7 +485,7 @@ function Time() {
   );
 }
 export default function Game() {
-  const { panel, products, zone, near, sound,place,owned,total,notice } = useWorld(),
+  const { ride,swimming,panel, products, zone, near, sound,place,owned,total,notice } = useWorld(),
     p = products[near],
     count = Math.min(total,Object.keys(visits()).length);
   const [moving, move] = useState(false);useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>set({notice:""}),2400);return()=>clearTimeout(timer)},[notice]);
@@ -504,6 +505,7 @@ export default function Game() {
       if(volume!==prev.volume||sound!==prev.sound)localStorage.setItem('valley-settings',JSON.stringify({volume,sound}))
     })
     function stop() {
+      c.brake=false;
       c.keys.clear();
       c.joy = [0, 0];
       move(false);
@@ -656,8 +658,8 @@ export default function Game() {
         </aside>
       ) : (
         <div className="hints glass" style={{ opacity: moving ? 0 : 1 }}>
-          <kbd>W A S D</kbd> Move <Mouse size={17} /> Drag to look <kbd>E</kbd>{" "}
-          Interact <kbd>M</kbd> Map
+          {ride?<><kbd>W A S D</kbd> Steer <kbd>Shift</kbd> Sprint <kbd>Space</kbd> Brake <kbd>B</kbd> Dismount</>:swimming?<><kbd>W A S D</kbd> Swim</>:<><kbd>W A S D</kbd> Move <Mouse size={17} /> Drag to look <kbd>E</kbd>{" "}
+          Interact <kbd>M</kbd> Map</>}
         </div>
       )}
       {panel && panel !== "Guide" && panel !== "Conversation" && (

@@ -24,7 +24,8 @@ export function batch() {
   const data = geometries.map(() => [] as [T.Matrix4, T.Color][]);
   const origin = new T.Object3D(),
     obj = new T.Object3D();
-  function at(x = 0, z = 0, a = 0) {
+  function at(x = 0, z = 0, a = 0, vertical = 1) {
+    origin.scale.y=vertical
     origin.position.set(x, 0, z);
     origin.rotation.y = a;
     origin.updateMatrix();
@@ -119,7 +120,7 @@ export function townScenery(a:ReturnType<typeof batch>, d:number, products:Produ
  if(d===4)for(const slot of [5,10]){
   if(products.some(p=>p.slot===slot))continue
   const {x,z,yaw}=site(d,slot)
-  const tall=slot===5, floors=tall?8:7, height=floors*2.32
+  const tall=slot===5, floors=tall?8:7, height=floors*3.74
   const frame=tall?'#446589':'#456f77',body=tall?'#9dbcd5':'#99cbc2'
   solid(x,z,6.2,6.2,height+2.5,yaw)
   at(x,z,yaw)
@@ -129,16 +130,20 @@ export function townScenery(a:ReturnType<typeof batch>, d:number, products:Produ
    at(x,z,yaw+side*Math.PI/2)
    b(-2.88,height/2,3,.23,height,.21,frame)
    for(let level=0;level<floors;level++){
-    const y=1.32+level*2.32
+    const y=1.9+level*3.74
+    b(0,y+1.67,3.08,6.18,.18,.26,cream)
     if(level===0&&side===0){
-     b(0,1.32,3.08,2.6,2.2,.15,frame)
-     for(const sign of [-1,1])b(sign*.56,1.34,3.17,1.04,1.98,.07,glass)
-     b(0,2.59,3.37,4,.19,1.17,cream)
+     b(0,1.68,3.08,2.6,3.05,.15,frame)
+     for(const sign of [-1,1])b(sign*.56,1.66,3.17,1.04,2.82,.07,glass)
+     b(0,3.34,3.37,4,.24,1.17,cream)
      continue
     }
     for(let col=-1;col<=1;col++){
      const lit=(level*7+side*3+col*2+slot)%5<2
-     b(col*1.75,y,3.04,1.37,1.48,.09,lit?'#f7bd6a':frame)
+     b(col*1.75,y,3.04,1.52,2.45,.11,trim)
+     b(col*1.75,y+.49,3.21,1.46,.095,.09,cream)
+     b(col*1.75,y-1.26,3.13,1.61,.14,.32,cream)
+     b(col*1.75,y,3.117,1.32,2.23,.07,lit?'#f7bd6a':frame)
     }
    }
   }
@@ -150,7 +155,7 @@ export function townScenery(a:ReturnType<typeof batch>, d:number, products:Produ
    b(0,height+2.3,0,2.82,1,2.82,cream)
    b(0,height+3.91,0,.17,2.4,.17,frame)
    b(0,height+5.15,0,.29,.29,.29,'#ffcd66',1)
-  }else for(const y of [4.7,9.3,13.94])b(0,y,0,6.34,.19,6.34,cream)
+  }else for(const y of [7.48,14.96,22.44])b(0,y,0,6.34,.19,6.34,cream)
  }
  const slots=[[4,5,1],[2,5,3],[4,5,1],[4,5,0],[7,12,8]][d]
  slots.forEach((slot,i)=>{
@@ -173,7 +178,8 @@ export function townScenery(a:ReturnType<typeof batch>, d:number, products:Produ
   }
   const accent=[['#b94d32','#457564'],['#298780','#cc723e'],['#365976','#bf6038'],['#446079','#34706a'],['#49516c','#336976']][d][i]
   const levels=[[1,1],[1,2],[2,1],[3,2],[4,3]][d][i],h=levels*2.65
-  solid(x,z,5.2,5.2,h+1,yaw)
+  at(x,z,yaw,1.38)
+  solid(x,z,5.2,5.2,(h+2)*1.38,yaw)
   b(0,.12,0,5.5,.22,5.5,'#ae9582')
   b(0,h/2+.12,0,5,h,5,i?'#ffdfaf':'#f9ecd1')
   b(0,1.21,2.53,1.03,2,.15,accent)
@@ -190,6 +196,18 @@ export function townScenery(a:ReturnType<typeof batch>, d:number, products:Produ
     b(side*1.3,y,-2.53,1.55,1.12,.09,'#f7bd6a')
    }
   }
+  for(const s of [-1,1]){
+   b(s*2.37,h/2,2.54,.18,h,.21,accent)
+   b(s*1.55,.64,2.72,1.62,.17,.39,wood)
+   b(s*1.55,.78,2.78,1.55,.25,.38,'#508353',1)
+   for(let j=-2;j<=2;j++)b(s*1.55+j*.28,.95,2.85,.19,.18,.2,j%2?'#f6bb43':'#f48e85',1)
+   for(let k=0;k<levels;k++){
+    b(s*1.55,1.79+k*2.65,2.7,1.22,.065,.07,cream)
+    b(s*2.64,1.46+k*2.65,0,.115,.07,3.55,cream)
+   }
+  }
+  b(0,.09,2.78,1.7,.18,.69,cream)
+  b(.34,1.1,2.66,.1,.11,.115,'#ffcd66',1)
   if(d<4){
    for(let j=-4;j<=4;j++)b(j*.55,2.42,2.83,.55,.16,.93,j%2?cream:accent,0,0,0,.29)
    b(0,h+.29,0,5.6,.26,5.6,accent)
@@ -243,14 +261,14 @@ export function town(products:Product[]){
   strip(points,width,.035+i*.0012,street[d]??'#ebcd99')
   if(d===4)strip(points,.13,.061,'#f8d886')
  })
- b(0,.046,0,edge*2,.04,5.6,'#52c4d5')
- b(0,.047,0,31,.055,19,'#45bed6',2)
+
+
  for(const x of bridges){
   for(let j=-7;j<=7;j++)b(x,.072,j*.45,5.3,.09,.423,j%2?'#b87649':'#ce8852')
   for(const dx of [-2.57,2.57]){
-   b(x+dx,.88,0,.13,.14,6.7,trim)
+   for(const side of [-1,1])b(x+dx,.88,side*2.14,.13,.14,2.35,trim)
    for(let j=-3;j<=3;j+=2)b(x+dx,.48,j,.2,.96,.2,wood)
-   solid(x+dx,0,.2,6.3,1)
+   for(const side of [-1,1])solid(x+dx,side*2.14,.2,2.35,1)
    for(const z of [-3,3]){
     b(x+dx,1.68,z,.13,3.36,.13,trim,2)
     b(x+dx,3.59,z,.49,.69,.49,'#ffc43c')
@@ -312,18 +330,6 @@ export function town(products:Product[]){
   if(z<0)for(let k=0;k<3;k++)b(x,h+k*.92,z,3.32-.59*k,2.76,3.32-.59*k,['#307257','#418c60','#73b453'][k],3)
   else b(x,h+1,z,4.8,5,4.8,i%3?'#63a741':'#ffaeb0',1)
   for(let k=-1;k<=1;k++)b(x+k*.7,.28,z+1,.75,.64,.78,k?'#649c44':'#ffcf72',1)
- }
- for(const sign of [-1,1]){
-  let from=10.7
-  for(const to of [...bridges.map(x=>x*sign).filter(x=>x>0).sort((a,b)=>a-b),edge+2.65]){
-   const end=to-2.65
-   solid(sign*(from+end)/2,0,end-from,5.6,1)
-   from=to+2.65
-  }
-  for(let i=-2;i<=2;i++){
-   const z=i*1.6,start=Math.sqrt(119-z*z),end=15.2*Math.sqrt(1-z*z/90)
-   solid(sign*(start+end)/2,z,end-start,1.6,1)
-  }
  }
  const result=a.finish(true)
  const mesh=new T.Mesh(mergeGeometries(roads),new T.MeshStandardMaterial({vertexColors:true}))

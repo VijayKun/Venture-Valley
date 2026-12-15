@@ -16,7 +16,7 @@ function shared(color:string,slot:string){
  return materials.get(key)!
 }
 function Asset({p}:{p:Product}){
- const info=assetFor(p),{scene}=useGLTF(info.asset+'?v=5')
+ const info=assetFor(p),{scene}=useGLTF(info.asset+'?v=6')
  const quality=useWorld(s=>s.quality)
  const objects=useMemo(()=>{
  const v=variant(p)

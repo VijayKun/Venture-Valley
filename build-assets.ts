@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {GLTFExporter} from 'three/examples/jsm/exporters/GLTFExporter.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import {library} from './app/registry'
+import {library,facadeScale} from './app/registry'
 import {plot,Product} from './app/data'
 import fs from 'node:fs'
 ;(globalThis as any).FileReader=class{result:any;onloadend:any;async readAsArrayBuffer(b:Blob){this.result=await b.arrayBuffer();this.onloadend()}}
@@ -70,6 +70,37 @@ function assemble(t:number,v:number,far:boolean){
  planter(s*r*.66,y+.08,.55,1.2)
  if(!far){box(s*r*.65,y+.6,-1,.15,1,.15,oak);part(ball,s*r*.65,y+1.3,-1,1.3,1.48,1.22,'#66a153')}
  }
+ }
+ const base=d===2?5.18:5.5
+ // Entry steps, fluted surrounds and a lantern pair share the existing detail batch.
+ if(!far){
+  box(0,.055,r+.33,2.12,.11,.95,'#b39b89')
+  box(0,.137,r+.25,1.85,.07,.64,ivory)
+  for(const side of [-1,1]){
+   box(side*.81,.28,r+.165,.27,.42,.27,ivory)
+   box(side*.81,2.25,r+.175,.29,.14,.28,ivory)
+   for(const y of [1.84,2.31])box(side*1.03,y,r+.16,.29,.08,.24,'#bc803c')
+   if(d<2){
+    const x=side*r*.66
+    box(x,.78,r+.035,1.18,.102,.34,ivory)
+    box(x,2.3,r+.035,1.19,.105,.27,oak)
+    for(let j=0;j<5;j++){
+     const X=x+(j-2)*.243
+     const tone=j%2?ivory:roof
+     box(X,2.43,r+.18,.245,.1,.68,tone)
+     box(X,2.31,r+.49,.245,.19,.1,tone)
+    }
+    for(const a of [-1,1]){
+     box(side*r,.95,a*.97,.31,.12,1.42,ivory)
+     box(side*r,2.31,a*.97,.3,.11,1.41,oak)
+    }
+    for(let j=0;j<5;j++)box(side*(r-.155),.31,(j-2)*.88,.15,.4,.82,'#af9176')
+   }else{
+    box(side*(r*.64),1.68,r-.04,.078,2.85,.08,silver)
+    box(side*(r*.64),2.22,r-.04,r*.54,.073,.08,silver)
+    for(let j=0;j<4;j++)box(side*(r-.035),base*.5,(j-1.5)*(w-.5)/3,.13,base,.105,silver)
+   }
+  }
  }
  // Lobby anchors match the interactive door, founder and sign.
  const lintel=d===0?2.52:d===1?2.63:3.06
@@ -178,7 +209,7 @@ function assemble(t:number,v:number,far:boolean){
  }
  }else{
  // Each block owns its curtain wall. Far meshes retain the same massing.
- const base=d===2?5.18:5.5
+
  const shell=d===2&&(v===1||v===3)?brick:steel
  box(0,base/2,0,w-.2,base,w-.19,shell)
  box(0,base-.08,0,w,.2,w,silver)
@@ -191,7 +222,7 @@ function assemble(t:number,v:number,far:boolean){
  function block(x:number,z:number,W:number,D:number,lo:number,hi:number,c=shell){
  const H=hi-lo
  box(x,(hi+lo)/2,z,W,H,D,c)
- const rows=Math.max(1,Math.round(H/(far?5.6:2.76)))
+ const rows=Math.max(1,Math.floor(H/(far?5.8:2.95)))
  const floor=H/rows
  for(let j=0;j<rows;j++){
  const y=lo+(j+.5)*floor
@@ -202,6 +233,10 @@ function assemble(t:number,v:number,far:boolean){
  const u=L*((col+.5)/count-.5)
  pane(x+Math.sin(a)*R+Math.cos(a)*u,y,z+Math.cos(a)*R-Math.sin(a)*u,L/count*(v===1&&d===2?.63:.88),floor*(v===1?.63:.76),a)
  }}
+ if(!far&&j%3===0&&W>3.5){
+  for(const side of [-1,1])box(x+side*(W/2-.09),y,z+D/2+.045,.105,floor,.105,silver)
+  if(v%2===0&&j>0)planter(x,y-floor*.46,z+D/2+.1,W*.54)
+ }
  if(!far&&j%2===0)box(x,y+floor*.48,z,W+.12,.12,D+.12,v%2?roof:silver)
  }
  box(x,hi,z,W+.14,.28,D+.14,ivory)
@@ -209,7 +244,7 @@ function assemble(t:number,v:number,far:boolean){
  function cylinder(x:number,z:number,W:number,lo:number,hi:number){
  const H=hi-lo,N=far?6:12
  part(round,x,(lo+hi)/2,z,W,H,W,steel)
- const rows=Math.ceil(H/(far?6:2.95))
+ const rows=Math.max(1,Math.floor(H/(far?6:2.95)))
  for(let j=0;j<rows;j++){
  for(let i=0;i<N;i++){
  const a=(i+.5)*2*Math.PI/N,R=W*(far?.504:.485)
@@ -300,7 +335,7 @@ function assemble(t:number,v:number,far:boolean){
  }
  for(const [k,list] of parts){
  if(!materials.has(k)){const m=new T.MeshStandardMaterial({vertexColors:true});m.name=k;materials.set(k,m)}
- const merged=mergeGeometries(list)
+ const merged=mergeGeometries(list).scale(1,facadeScale,1)
  group.add(new T.Mesh(merged,materials.get(k)))
  }
  return group

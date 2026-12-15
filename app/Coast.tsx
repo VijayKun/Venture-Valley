@@ -89,6 +89,7 @@ export function Coast(){
  })
  return <>
   <Falls west={west}/>
+  {west===-152&&<mesh position={[-130,-.17,0]}><boxGeometry args={[56,.3,55]}/><meshStandardMaterial color="#94c85f"/></mesh>}
   <Park/>
   <group ref={ridge}>
    <mesh geometry={mountains} material={ridgeMaterial}/>
@@ -110,8 +111,8 @@ export function Coast(){
      float d=distance(cameraPosition,world);
      vec2 p=world.xz;
      float basin=length((p-vec2(west+6.,0.))*vec2(.73,1.));
-     bool canal=p.x>=102. && abs(p.y)<2.8+.04*(p.x-102.);
-     if(!canal && p.y<102. && basin>36.+sin(p.y*.42)*1.7){
+     bool canal=(p.x>=102. && abs(p.y)<2.8+.04*(p.x-102.));
+     if(!canal && p.y<102. && (west> -153. || basin>36.+sin(p.y*.42)*1.7)){
       vec3 grass=mix(vec3(.35,.61,.13),vec3(.034,.092,.082),night);
       if(p.x>=102.){
        float promenade=abs(p.y)-.04*(p.x-102.);
@@ -122,11 +123,14 @@ export function Coast(){
       return;
      }
      float ripple=sin(3.8*p.y+sin(p.x*.83+time*.45)+time*.85)*cos(.95*p.x-p.y*.7+time*.42);
-     float glint=smoothstep(.69,.92,ripple)*(1.-smoothstep(12.,58.,d));
-     vec3 water=mix(vec3(.046,.58,.62),vec3(.023,.30,.54),smoothstep(0.,58.,d));
+     float swell=sin(p.y*1.2+time*.91+.64*sin(p.x*.38+time*.32));
+     float glint=smoothstep(.55,.96,ripple+.17*swell)*(1.-smoothstep(.25,1.4,fwidth(ripple)))*(1.-smoothstep(14.,62.,d));
+     vec3 water=mix(vec3(.046,.58,.62),vec3(.023,.30,.54),smoothstep(0.,46.,max(0.,p.y-102.)+.9*swell));
      water=mix(water,vec3(.012,.066,.17),night)+glint*vec3(.54,.65,.63)*(1.-.75*night);
      float pool=length((p-vec2(west+6.,0.))*vec2(1.,.62))/3.6;
      float foam=(1.-smoothstep(1.,3.5,pool))*(.6+.4*cos(pool*9.-time*3.+ripple));
+     float shore=p.y-102.;
+     if(shore>=0.)foam+=.6*(1.-smoothstep(.06,.32,abs(shore-.58-.29*swell-.08*ripple)));
      water=mix(water,vec3(.8,1.,1.)*(1.-night*.65),foam);
      gl_FragColor=vec4(mix(water,haze,smoothstep(35.,190.,d)),1.);
      #include <colorspace_fragment>

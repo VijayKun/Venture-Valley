@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef} from 'react'
 import {useFrame} from '@react-three/fiber'
 import * as T from 'three'
-import {control as c} from './data'
+import {control as c,useWorld} from './data'
 import {dusk} from './Lighting'
 
 // A single radial falloff for lamplight, reflections and fireflies.
@@ -18,7 +18,8 @@ export function radial(){
  return texture
 }
 export function ValleyDetails(){
- const waves=useRef<T.InstancedMesh>(null!),birds=useRef<T.InstancedMesh>(null!)
+ const connected=useWorld(s=>!s.extent[0]&&!s.extent[2])
+ const waves=useRef<T.Mesh<T.PlaneGeometry,T.ShaderMaterial>>(null!),birds=useRef<T.InstancedMesh>(null!)
  const drops=useRef<T.InstancedMesh>(null!),lights=useRef<T.InstancedMesh>(null!)
  const sky=useRef<T.Points<T.BufferGeometry,T.PointsMaterial>>(null!)
  const obj=useMemo(()=>new T.Object3D(),[])
@@ -39,30 +40,22 @@ export function ValleyDetails(){
    sky.current.position.copy(camera.position)
    sky.current.material.opacity=.84*T.MathUtils.smoothstep(n,.2,.95)
   }
-  waves.current.visible=near
+  waves.current.material.uniforms.time.value=t
+  waves.current.material.uniforms.night.value=n
   birds.current.visible=near&&n<.74
   lights.current.visible=near&&n>.04
   drops.current.visible=Math.hypot(c.x,c.z)<42
   if(drops.current.visible){
    for(let i=0;i<16;i++){
-    const u=(i/16+t*.68)%1
-    obj.position.set(Math.sin(i)*u,1+5.6*u*(1-u),Math.cos(i)*u)
-    obj.rotation.set(0,0,0);obj.scale.setScalar(.18)
+    const u=(i/16+t*.84)%1
+    const r=.26+1.69*u
+    obj.position.set(Math.sin(i*2.4)*r,2.88-1.96*u+5.7*u*(1-u),Math.cos(i*2.4)*r)
+    obj.rotation.set(0,0,0);obj.scale.setScalar(.15*Math.sin(Math.PI*u)**.36)
     obj.updateMatrix();drops.current.setMatrixAt(i,obj.matrix)
    }
    drops.current.instanceMatrix.needsUpdate=true
   }
   if(!near)return
-  // Two narrow bands of moving highlights stay inside the riverbanks.
-  obj.rotation.set(0,0,0)
-  for(let i=0;i<32;i++){
-   const x=(i%2?1:-1)*(12.4+(i%8)*1.59+.56*Math.sin(t*.48+i))
-   const z=2.7*Math.sin(i*12.1)+.11*Math.sin(t+i)
-   obj.position.set(x,.085,z)
-   obj.scale.set(.24+.66*(.5+.5*Math.sin(i*7+t*1.3)),.012,.045)
-   obj.updateMatrix();waves.current.setMatrixAt(i,obj.matrix)
-  }
-  waves.current.instanceMatrix.needsUpdate=true
   if(birds.current.visible){
    obj.scale.set(.5,.043,.13)
    for(let i=0;i<8;i++){
@@ -117,9 +110,38 @@ export function ValleyDetails(){
   <instancedMesh ref={lights} args={[undefined,undefined,80]} frustumCulled={false}>
    <planeGeometry/><meshBasicMaterial map={glow} color="#ffbf54" blending={T.AdditiveBlending} transparent depthWrite={false}/>
   </instancedMesh>
-  <instancedMesh ref={waves} args={[undefined,undefined,32]} frustumCulled={false}>
-   <boxGeometry/><meshBasicMaterial color="#aeebee" transparent opacity={.64} depthWrite={false}/>
-  </instancedMesh>
+  <mesh ref={waves} position={[-28,.071,0]} rotation-x={-Math.PI/2}>
+   <planeGeometry args={[260,54]}/>
+   <shaderMaterial uniforms={{time:{value:0},night:dusk,connected:{value:connected?1:0}}} vertexShader={`
+    varying vec2 p;
+    void main(){
+     p=vec2(position.x-28.,position.y);
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    }`} fragmentShader={`
+    varying vec2 p;
+    uniform float time,night,connected;
+    void main(){
+     float bank=max(2.8-abs(p.y),9.5*(1.-length(p/vec2(15.5,9.5))));
+     if(p.x< -102.){
+      if(connected<.5)discard;
+      float width=2.8+9.2*smoothstep(102.,130.,-p.x);
+      bank=max(width-abs(p.y),25.-length((p-vec2(-150.,0.))*vec2(1.4,1.)));
+     }
+     if(bank<0.)discard;
+     float x=p.x-time*.83;
+     float wave=sin(x*1.45+sin(p.y*2.+time*.6))*.55+cos(p.y*5.4+x*.68+sin(x*.74))*.45;
+     float light=smoothstep(.68,.99,wave)*(1.-smoothstep(.16,1.2,fwidth(wave)));
+     vec3 water=mix(vec3(.038,.42,.56),vec3(.12,.72,.72),.28+.16*wave+.48*exp(-bank));
+     water+=vec3(.19,.18,.16)*(light+.7*(1.-smoothstep(0.,.18+.06*wave,bank)));
+     float pool=length((p-vec2(-145.,0.))*vec2(1.,.48));
+     float foam=(1.-smoothstep(2.,11.,pool))*(.57+.28*cos(pool*2.6-time*3.1+wave));
+     float streak=sin(p.x*1.1-time*2.+sin(p.y*3.6))*.5+.5;
+     foam+=.32*smoothstep(95.,138.,-p.x)*smoothstep(.89,1.,streak)*smoothstep(.4,.9,wave);
+     water=mix(water,vec3(.84,1.,1.),foam);
+     gl_FragColor=vec4(water*mix(vec3(1.),vec3(.12,.2,.32),night),1.);
+     #include <colorspace_fragment>
+    }`}/>
+  </mesh>
   <instancedMesh ref={birds} args={[undefined,undefined,8]} frustumCulled={false}>
    <boxGeometry/><meshBasicMaterial color="#364254"/>
   </instancedMesh>

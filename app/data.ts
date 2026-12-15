@@ -188,7 +188,7 @@ export const plot = (p: Product) => {
 };
 export const useWorld = create(() => ({
   products: [] as Product[],featured: [] as Product[],staticMode:false,checkoutMode:"off",pendingMode:false,readOnly:false,owned:[] as string[],total:0,loaded:[] as string[],extent:[0,0,0,0,0],notice:"",
-  ride:false,sit:false,seat:null as number[]|null,
+  swimming:false,ride:false,sit:false,seat:null as number[]|null,
   place:"",panel: "",
   near: -1,
   speaking: false,
@@ -203,7 +203,7 @@ export const useWorld = create(() => ({
   iso: false,
 }));
 export const set = useWorld.setState;
-export const spawn=[0,10.4,0];export const control = { intro:0,
+export const spawn=[0,10.4,0];export const control = { brake:false,intro:0,
   keys: new Set<string>(),
   joy: [0, 0],
   angle: 0,

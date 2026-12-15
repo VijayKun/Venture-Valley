@@ -816,3 +816,9 @@ main > .notice{z-index:32}
  .seat{bottom:198px}
  .seat kbd{display:none}
 }
+
+.swimming{position:fixed;bottom:195px;right:86px;background:#145565e8;color:white;border-radius:20px;font-size:13px;font-weight:700;padding:9px 14px;z-index:12}
+@media(max-width:900px),(pointer:coarse){.swimming{bottom:136px;right:66px}}
+
+.brake{display:none}
+@media(max-width:900px),(pointer:coarse){.brake{display:flex;position:fixed;right:14px;bottom:186px;touch-action:none;z-index:12;background:#a3482d;color:white;padding:11px 16px;font-size:14px}.brake:active{background:#702d1a}}
