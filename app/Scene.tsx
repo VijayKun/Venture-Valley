@@ -14,6 +14,8 @@ import {Property} from "./Property";import {center} from "./data";import {neighb
 import { doorstep } from "./data";
 import { memo,useEffect, useMemo, useRef } from "react";
 import * as T from "three";
+const UP = new T.Vector3(0, 1, 0),
+  FLAT_SHADOW_ROT = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0));
 import { Canvas, useFrame } from "@react-three/fiber";
 
 import {
@@ -176,7 +178,7 @@ export function Player({ walls,seats,island=false }: { walls: Solid[],seats:numb
  const shadowTime=useRef(-1),swim=useMemo(()=>swimmer(scout),[scout]),spray=useRef<T.InstancedMesh>(null!),wake=useRef<T.Mesh<T.RingGeometry,T.MeshBasicMaterial>>(null!)
  const size=q==='Low'||mobile?512:q==='High'?2048:1024
  const followPitch = 0.165, followRange = 5.25, focusHeight = 1.84
- const scratch=useMemo(()=>({dir:new T.Vector3(),ray:new T.Ray(),pt:new T.Vector3(),dest:new T.Vector3(),prev:new T.Vector3(),rotation:new T.Quaternion(),zoom:c.zoom,pitch:c.pitch,range:c.zoom,mix:0,lastX:c.x,lastZ:c.z}),[])
+ const scratch=useMemo(()=>({dir:new T.Vector3(),ray:new T.Ray(),pt:new T.Vector3(),dest:new T.Vector3(),prev:new T.Vector3(),normal:new T.Vector3(0,1,0),rotation:new T.Quaternion(),zoom:c.zoom,pitch:c.pitch,range:c.zoom,mix:0,lastX:c.x,lastY:island?elevation(c.x,c.z):0,lastZ:c.z,slopePitch:0,slopeLift:0}),[island])
  const points=useMemo(()=>useWorld.getState().products.map(p=>({...plot(p),foot:doorstep(p)})),[walls])
  const focus = useMemo(() => new T.Vector3(c.x, 1.55, c.z), []),
     phase = useRef(0),
@@ -202,7 +204,7 @@ useEffect(()=>{const sh=sun.current.shadow
       c.angle = a;
       c.pitch = followPitch;
       c.zoom = followRange;
-      Object.assign(scratch,{lastX:x,lastZ:z,range:c.zoom+portrait*2.05,pitch:c.pitch,zoom:c.zoom+portrait*2.05,mix:0})
+      Object.assign(scratch,{lastX:x,lastY:island?elevation(x,z):0,lastZ:z,slopePitch:0,slopeLift:0,range:c.zoom+portrait*2.05,pitch:c.pitch,zoom:c.zoom+portrait*2.05,mix:0})
       focus.set(x, focusHeight + (island?elevation(x,z):0), z);
       model.rotation.y = a;
       c.warp = null;
@@ -226,10 +228,17 @@ useEffect(()=>{const sh=sun.current.shadow
      const strength=T.MathUtils.smoothstep(Math.hypot(u,f),.12,1)/Math.max(.001,Math.hypot(u,f))
      u*=strength;f*=strength
     }
+    const gx = island ? (elevation(c.x + 0.35, c.z) - elevation(c.x - 0.35, c.z)) / 0.7 : 0,
+      gz = island ? (elevation(c.x, c.z + 0.35) - elevation(c.x, c.z - 0.35)) / 0.7 : 0;
     const len = Math.hypot(u, f),
-      speed = state.panel ? 0 : (swimming ? 3.35 : state.ride ? (k.has("shift")?15:12) : island ? (k.has("shift")?5.6:2.4) : k.has("shift") ? 9 : 4.8) / Math.max(len, 1);
-    const dx = (u * Math.cos(c.angle) + f * Math.sin(c.angle)) * speed,
-      dz = (f * Math.cos(c.angle) - u * Math.sin(c.angle)) * speed;
+      baseSpeed = state.panel ? 0 : (swimming ? 3.35 : state.ride ? (k.has("shift")?15:12) : island ? (k.has("shift")?10.8:5.4) : k.has("shift") ? 9 : 4.8) / Math.max(len, 1);
+    const ux = u * Math.cos(c.angle) + f * Math.sin(c.angle),
+      uz = f * Math.cos(c.angle) - u * Math.sin(c.angle);
+    const moveSlope = len && !swimming && !state.ride && island ? (ux * gx + uz * gz) / Math.max(len, 1) : 0;
+    const climbScale = island && !swimming && !state.ride ? Math.max(0.62, 1 / Math.hypot(1, moveSlope * 0.72)) : 1;
+    const speed = baseSpeed * climbScale;
+    const dx = ux * speed,
+      dz = uz * speed;
     const damp = (a: number, b: number) => T.MathUtils.damp(a, b, 14, dt);
     const cycling=state.ride&&!warped&&!swimming
     const braking=cycling&&(c.brake||k.has(" "))
@@ -269,15 +278,25 @@ useEffect(()=>{const sh=sun.current.shadow
       let da = Math.atan2(-dx, -dz) - model.rotation.y;
       model.rotation.y += damp(0, Math.atan2(Math.sin(da), Math.cos(da)));
     }
-    const step=Math.hypot(c.x-scratch.lastX,c.z-scratch.lastZ)
- scratch.lastX=c.x;scratch.lastZ=c.z
- const run=swimming||riding||pos.y>1.08?0:Math.min(1,Math.hypot(v.x,v.z)*.16)
+    const dLift=island&&!warped?lift-scratch.lastY:0
+    const step=Math.hypot(c.x-scratch.lastX,dLift*.85,c.z-scratch.lastZ)
+ scratch.lastX=c.x;scratch.lastY=lift;scratch.lastZ=c.z
+ const slopeMag=island?Math.hypot(gx,gz):0
+ const surfaceSpeed=Math.hypot(v.x,v.z,dt>.004?Math.min(18,Math.abs(dLift)/dt):0)
+ const run=swimming||riding||pos.y>1.08?0:Math.min(1,surfaceSpeed*(island?.17:.16))
+ const steep=Math.min(1,slopeMag/1.1)
+ const swing=0.86*run*(1-0.24*steep)
  phase.current+=Math.min(step,.62)*2.57;
     limbs.forEach(
       (l, i) =>
         (l.rotation.x =
-          Math.sin(phase.current) * run * (i % 2 ? 1 : -1) * 0.86),
+          Math.sin(phase.current) * (i % 2 ? 1 : -1) * swing),
     );
+    const forwardSlope=island?-(gx*Math.sin(model.rotation.y)+gz*Math.cos(model.rotation.y)):0
+    const targetPitch=island&&!swimming&&!riding&&!sitting&&pos.y<=1.08&&run>.05?T.MathUtils.clamp(forwardSlope*.22,-.14,.24):0
+    const targetLift=island&&!swimming&&!riding&&!sitting&&pos.y<=1.08?Math.min(.22,slopeMag*(.09+.12*run)):0
+    scratch.slopePitch=T.MathUtils.damp(scratch.slopePitch,targetPitch,10,dt)
+    scratch.slopeLift=T.MathUtils.damp(scratch.slopeLift,targetLift,14,dt)
     scout.blink(clock.elapsedTime)
     scout.head.rotation.y=.07*Math.sin(clock.elapsedTime*1.32)*(1-run)
     scout.head.rotation.z=.035*Math.sin(phase.current)*run
@@ -286,16 +305,28 @@ useEffect(()=>{const sh=sun.current.shadow
     scout.left.rotation.z=-.12
     scout.right.rotation.z=.12
     pose(scout,swimming||sitting||riding||warped||jumping||len>0||!!state.panel,c.angle,model.rotation.y)
+    if(!swimming&&!riding&&!sitting){
+      scout.root.rotation.x=scratch.slopePitch
+      if(len>0||Math.abs(scratch.slopePitch)>.005)scout.head.rotation.x=-scratch.slopePitch*.65
+    }
     model.position.set(
       c.x,
-      lift + pos.y - 0.86 + 0.035 * Math.abs(Math.sin(phase.current)) * run,
+      lift + pos.y - 0.86 + scratch.slopeLift + 0.035 * Math.abs(Math.sin(phase.current)) * run,
       c.z,
     );
     model.scale.y = riding?1:1 + 0.014 * Math.sin(clock.elapsedTime * 3);
     gear.update(model,warped?0:Math.min(step,1),warped?1:dt,sitting?seat:null,riding,Math.hypot(v.x,v.z),turn,!!len&&!jumping&&!state.panel)
     swim(model,dt,wet,island?-.24:offshore?-.44:.071,Math.hypot(v.x,v.z),warped,wake.current,spray.current)
     gear.group.visible=gear.group.visible&&state.panel!=="Conversation"
-    shadow.current.position.set(model.position.x, lift+(Math.hypot(c.x,c.z)<11.6?.121:.072), model.position.z);
+    if(island){
+      scratch.normal.set(-gx,1,-gz).normalize()
+      const offset=Math.hypot(c.x,c.z)<11.6?.121:.075
+      shadow.current.position.set(c.x+scratch.normal.x*offset,lift+scratch.normal.y*offset,c.z+scratch.normal.z*offset)
+      shadow.current.quaternion.setFromUnitVectors(UP,scratch.normal).multiply(FLAT_SHADOW_ROT)
+    }else{
+      shadow.current.position.set(model.position.x, lift+(Math.hypot(c.x,c.z)<11.6?.121:.072), model.position.z)
+      shadow.current.quaternion.copy(FLAT_SHADOW_ROT)
+    }
     const grid=42/size
     const sx=Math.round(c.x/grid)*grid,sz=Math.round(c.z/grid)*grid
     const light=sun.current

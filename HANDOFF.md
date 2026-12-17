@@ -8,6 +8,7 @@
 ## 1. Current Development State
 
 - **ROGOR Island is live on `/` (`rogor.fun`)**: Milestones 1–4 are promoted directly to `/` (`app/page.tsx` → `app/island/Island.tsx`), with the separate `/island` route entrypoints removed so the app has a single 3D island map.
+- **Island movement & slope gait tuning (`app/Scene.tsx`)**: Increased island walk speed (`2.4` → `5.4`) and sprint speed (`5.6` → `10.8`), and fixed mountain walking animation with 3D surface stride cadence, slope-aware stride/pitch/clearance, and terrain-normal shadow alignment.
 - **Legacy Venture Valley files & D1 data**: Preserved intact in the repository and database (`migrations/`, `worker.mjs`, `app/Game.tsx`, etc.) pending any separate cleanup milestone.
 
 ## 2. Changes Applied in Milestones 2 & 3

@@ -41,6 +41,7 @@ Status derived from canonical repository `work/publish` (branch `rogor-island`) 
 ### Root `/` Cutover (`main`, 2026-12-17)
 - [x] Promoted ROGOR Island (`app/island/Island.tsx`) directly to `/` (`app/page.tsx`, `app/layout.tsx`) and removed the separate `/island` page entrypoints so the app serves a single unified 3D island map.
 - [x] Preserved legacy Venture Valley backend/migrations/static legal & admin assets intact without touching D1 data.
+- [x] Improved island movement speed (`5.4` normal walk, `10.8` sprint) and mountain slope walking gait (`app/Scene.tsx`): 3D surface displacement stride cadence, gentle directional climb normalization, slope-proportional limb swing & hiker pitch, uphill boot clearance, and terrain-normal shadow alignment.
 
 ## Pending (Per `ISLAND.md` Roadmap)
 
