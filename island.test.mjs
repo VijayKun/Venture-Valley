@@ -54,7 +54,8 @@ try {
  await page.waitForSelector('.scene canvas')
  await page.waitForSelector('.isleName')
  await page.waitForFunction(() => window.__islandTestPerf.start > 0, { timeout: 20000 })
- await page.waitForTimeout(2600)
+ await page.waitForLoadState('networkidle')
+ await page.waitForTimeout(1800)
 
  assert.ok(transferBytes < 3_000_000, 'Cold transfer exceeded 3 MB: ' + transferBytes)
  assert.ok(glbs.length >= 3 && glbs.every(g => g.status === 200 && g.url.includes('?v=6')))
