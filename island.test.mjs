@@ -48,10 +48,11 @@ try {
   transferBytes += e.encodedDataLength
  })
 
- const res = await page.goto(base + '/island', { waitUntil: 'domcontentloaded' })
+ const res = await page.goto(base + '/', { waitUntil: 'domcontentloaded' })
  assert.equal(res.status(), 200)
  assert.ok((res.headers()['content-security-policy'] || '').includes("'sha256-"))
  await page.waitForSelector('.scene canvas')
+ await page.waitForSelector('.isleName')
  await page.waitForFunction(() => window.__islandTestPerf.start > 0, { timeout: 20000 })
  await page.waitForTimeout(2600)
 
@@ -116,7 +117,7 @@ try {
  mobile.on('console', m => {
   if (m.type() === 'error') mErrors.push(m.text().slice(0, 200))
  })
- await mobile.goto(base + '/island', { waitUntil: 'domcontentloaded' })
+ await mobile.goto(base + '/', { waitUntil: 'domcontentloaded' })
  await mobile.waitForSelector('.scene canvas')
  await mobile.waitForSelector('.isleStick')
  await mobile.waitForTimeout(1500)

@@ -2,14 +2,13 @@
 
 **Date**: 2026-12-17  
 **Canonical Workspace**: `C:\Users\HP\Desktop\Codex\2026-12-13\hi\work\publish`  
-**Git Branch**: `rogor-island` (branched from `main` at `c9f5a66`; not pushed)  
+**Git Branch**: `main` (merged from `rogor-island` and deployed to `rogor.fun`)  
 **Pre-Reconciliation Backup**: `C:\Users\HP\.gemini\antigravity\brain\b8d8a55c-0bba-4e82-b462-da18194b2e97\scratch\backup-pre-reconcile\`
 
 ## 1. Current Development State
 
-- **Milestones 2 & 3 implemented and verified** on `/island` in `work/publish` (branch `rogor-island`).
-- **Root route (`/`)**: Preserved intact as Venture Valley (`app/page.tsx` -> `app/Game.tsx`).
-- **No GitHub push, no Cloudflare deploy, and no production DB changes** were performed.
+- **ROGOR Island is live on `/` (`rogor.fun`)**: Milestones 1–4 are promoted directly to `/` (`app/page.tsx` → `app/island/Island.tsx`), with the separate `/island` route entrypoints removed so the app has a single 3D island map.
+- **Legacy Venture Valley files & D1 data**: Preserved intact in the repository and database (`migrations/`, `worker.mjs`, `app/Game.tsx`, etc.) pending any separate cleanup milestone.
 
 ## 2. Changes Applied in Milestones 2 & 3
 

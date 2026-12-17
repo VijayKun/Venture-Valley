@@ -38,7 +38,11 @@ Status derived from canonical repository `work/publish` (branch `rogor-island`) 
 - [x] Added reproducible automated verification suite `island.test.mjs` covering cold transfer `< 3 MB`, FPS, WebGL draw calls, `?v=6` GLB cache consistency, touch target bounds (`>= 42` px), interactions, journal persistence, and audio behavior.
 - [ ] **Real Android device check (manual)**: Automated Chrome desktop & `390x844` touch emulation passed; physical Android phone verification remains a manual check per `ISLAND.md`.
 
+### Root `/` Cutover (`main`, 2026-12-17)
+- [x] Promoted ROGOR Island (`app/island/Island.tsx`) directly to `/` (`app/page.tsx`, `app/layout.tsx`) and removed the separate `/island` page entrypoints so the app serves a single unified 3D island map.
+- [x] Preserved legacy Venture Valley backend/migrations/static legal & admin assets intact without touching D1 data.
+
 ## Pending (Per `ISLAND.md` Roadmap)
 
-- [ ] **Separate Approved Milestone — Cutover & Legacy Retirement**:
-  - Promote `/island` to `/` and retire/archive legacy directory/payment/submission surfaces only after explicit approval and review of `SYSTEMS.md` gates.
+- [ ] **Separate Approved Cleanup Milestone**:
+  - Retire/archive unused legacy Venture Valley client components and endpoints only after explicit review of `SYSTEMS.md` gates.

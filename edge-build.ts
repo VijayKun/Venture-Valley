@@ -2,6 +2,8 @@ import {createHash} from 'node:crypto'
 import fs from 'node:fs'
 import {spawnSync} from 'node:child_process'
 const base='.world-next'
+fs.rmSync(base+'/app',{recursive:true,force:true})
+fs.rmSync(base+'/out',{recursive:true,force:true})
 fs.mkdirSync(base,{recursive:true})
 fs.cpSync('app',base+'/app',{recursive:true,filter:p=>!p.endsWith('api')})
 fs.cpSync('public',base+'/public',{recursive:true})

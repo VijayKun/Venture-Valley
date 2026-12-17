@@ -10,7 +10,8 @@ Read [ISLAND.md](ISLAND.md) for the current product direction and [SYSTEMS.md](S
 ## Permanent development instructions
 
 ### Workspace and Git hygiene
-- **Canonical primary workspace & Git repository**: `C:\Users\HP\Desktop\Codex\2026-12-13\hi\work\publish` (active branch: `rogor-island`, branched from `main` at `c9f5a66`; `origin` = `https://github.com/VijayKun/Venture-Valley.git`).
+- **Canonical primary workspace & Git repository**: `C:\Users\HP\Desktop\Codex\2026-12-13\hi\work\publish` (primary branch: `main`, `origin` = `https://github.com/VijayKun/Venture-Valley.git`).
+- **Single-map product rule**: `/` (`app/page.tsx` → `app/island/Island.tsx`) is the sole 3D map experience (ROGOR Island). Develop all new island features directly on `/`; do not create separate pages for alternate 3D maps.
 - Historical pre-reconciliation workspace (`../outputs`) should no longer be treated as primary; develop, build, test, and commit inside `work/publish`.
 - Never commit `node_modules`, `.next*`, `.world-next`, `.wrangler`, `test-results`, `.env*`, `.dev.vars*`, or temporary screenshots/archives.
 - Never read, print, or commit `.env.local`, `.dev.vars`, or Wrangler secrets.

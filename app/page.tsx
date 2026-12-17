@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
-const Game = dynamic(() => import("./Game"), {
+const Island = dynamic(() => import("./island/Island"), {
   ssr: false,
-  loading: () => <center>Growing Venture Valley…</center>,
+  loading: () => <center>Arriving on ROGOR Island…</center>,
 });
-export default Game;
+export default Island;

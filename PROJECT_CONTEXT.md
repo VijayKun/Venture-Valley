@@ -34,9 +34,10 @@ Verified from `package.json`, `tsconfig.json`, `next.config.mjs`, `edge-build.ts
 - `../outputs` was the earlier Codex working copy; its `/island` implementation, shared 3D updates, and updated docs have been reconciled into `work/publish`, and `npm ci` + `.wrangler/clean-test` are configured directly in `work/publish`.
 
 Key paths inside `work/publish/`:
-- `app/page.tsx`, `app/layout.tsx`, `app/Game.tsx`, `app/style.css` — Root `/` entry point (currently Venture Valley experience).
-- `app/island/` — ROGOR Island route (`/island`):
-  - `page.tsx`, `layout.tsx`, `island.css` — Client bootstrap (`ROGOR Island` title/styles, mobile touch stick, map & journal dialogs, audio controls, interaction overlays).
+- `app/page.tsx`, `app/layout.tsx` — Root `/` entry point serving **ROGOR Island** (`./island/Island`) as the single 3D map.
+- `app/Game.tsx`, `app/style.css` — Legacy Venture Valley UI (preserved in repo pending separate retirement cleanup; `style.css` global rules still imported by `app/layout.tsx`).
+- `app/island/` — ROGOR Island modules rendered at `/`:
+  - `island.css` — Island HUD, mobile touch stick, map & journal dialogs, audio controls, interaction overlays, reduced-motion & focus-visible styles.
   - `land.ts` — Shared coastline math (`radius`, `outline`, `shore`), `pond`, `rise`, `ground`, `deck`, `elevation`, `immersion`, `trails`, `pathDistance`, `regionAt`, `destinations`, and `homes` (7 cottages/buildings).
   - `stops.ts` — Typed catalog of `15` interactive stops across the 4 regions (`sign`, `guide`, `guestbook`, `view`, `flower`, `detail`, `campfire`, `spot`), plus versioned localStorage persistence for the Discovery Journal (`rogor-island-journal-v1`) and Cabin Guestbook (`rogor-island-guestbook-v1`).
   - `Props.tsx` — Instanced 3D props for signs, guestbook lectern, pier telescope, tidepool shell, 3 forest wildflowers, pond lantern, hideaway note, hill cairn, campfire embers, forest fireflies, `GuideCharacter` (reusing `TrailRig.ts`), and `IslandProps` proximity sensor.
