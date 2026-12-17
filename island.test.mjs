@@ -76,13 +76,16 @@ try {
  await page.waitForTimeout(500)
  assert.equal((await page.evaluate(() => window.__islandAudio())).ctxState, 'running')
 
- // Walk west to Village Crossroads Sign, check cycling suppression, open/close/reopen + journal persistence
+ // Verify visitor activity card is visible and cycle button is removed
+ await page.waitForSelector('.activity')
+ assert.match(await page.locator('.activity').innerText(), /Online now/)
+ assert.equal(await page.locator('.cycle').count(), 0)
+
+ // Walk west to Village Crossroads Sign, open/close/reopen + journal persistence
  await page.keyboard.down('a')
- await page.waitForTimeout(1150)
+ await page.waitForTimeout(750)
  await page.keyboard.up('a')
  await page.waitForSelector('.islePrompt')
- await page.keyboard.press('b')
- assert.equal(await page.locator('.islePrompt').count(), 0)
  await page.keyboard.press('b')
  await page.waitForSelector('.islePrompt')
  await page.keyboard.press('e')
@@ -124,7 +127,7 @@ try {
  await mobile.waitForTimeout(1500)
 
  const touchCheck = await mobile.evaluate(() => {
-  const buttons = [...document.querySelectorAll('.isleActions button, .cycle, .emotes > button')]
+  const buttons = [...document.querySelectorAll('.isleActions button, .emotes > button')]
   const boxes = buttons.map(el => {
    const r = el.getBoundingClientRect()
    return { label: el.getAttribute('aria-label') || el.getAttribute('title') || '', w: Math.round(r.width), h: Math.round(r.height) }

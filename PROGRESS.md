@@ -42,6 +42,7 @@ Status derived from canonical repository `work/publish` (branch `rogor-island`) 
 - [x] Promoted ROGOR Island (`app/island/Island.tsx`) directly to `/` (`app/page.tsx`, `app/layout.tsx`) and removed the separate `/island` page entrypoints so the app serves a single unified 3D island map.
 - [x] Preserved legacy Venture Valley backend/migrations/static legal & admin assets intact without touching D1 data.
 - [x] Improved island movement speed (`5.4` normal walk, `10.8` sprint) and mountain slope walking gait (`app/Scene.tsx`): 3D surface displacement stride cadence, gentle directional climb normalization, slope-proportional limb swing & hiker pitch, uphill boot clearance, and terrain-normal shadow alignment.
+- [x] Restored live visitor/online card on `/` via shared [Activity.tsx](app/Activity.tsx) (`Online now` + `Total visitors`, positioned under `.isleName` on mobile), removed the bike `.cycle` button and `B` shortcut on Island (`app/TravelTools.tsx`, `app/island/Island.tsx`), added an Eastern Meadow Lake (`app/island/land.ts`, `app/island/Landscape.tsx`, map SVG, lakeside pier, bench seat, cattails, shoreline rocks, and lily pads), applied procedural `surfaceTile()` terrain grain/bump roughness shader (`terrainMaterial`), and added wind-animated 3D grass clumps (`meadowGrass`, single draw call).
 
 ## Pending (Per `ISLAND.md` Roadmap)
 

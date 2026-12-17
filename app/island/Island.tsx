@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BookOpen, Compass, Flame, Flower2, Map as Atlas, Moon, Sparkles, Sun, Trash2, Volume2, VolumeX, X } from 'lucide-react'
 import Scene from '../Scene'
+import { Activity } from '../Activity'
 import { TravelTools } from '../TravelTools'
 import { Emotes } from '../Emotes'
 import { useWorld, set, control as c } from '../data'
@@ -62,6 +63,7 @@ function MapDialog() {
    <svg viewBox="-155 -146 310 292" role="img" aria-label="Island trails and current position">
     <polygon points={coast} fill="#96bf78" stroke="#ffe3a5" strokeWidth="7" />
     <ellipse cx="-60" cy="-8" rx="10" ry="8" fill="#72c7d6" />
+    <ellipse cx="71" cy="12" rx="17" ry="14" fill="#72c7d6" />
     {trails.map((t, i) => (
      <polyline key={i} points={t.join(' ')} stroke="#fff1c8" strokeWidth="3" fill="none" />
     ))}
@@ -563,12 +565,13 @@ export default function Island() {
    )}
    {!panel && (
     <>
-     <div className="isleHelp">WASD to walk · Shift to run · E interact · J journal · B cycle · M map</div>
-     <TravelTools />
+     <div className="isleHelp">WASD to walk · Shift to run · E interact · J journal · M map</div>
+     <TravelTools allowCycle={false} />
      <Emotes />
      <Stick />
     </>
    )}
+   <Activity always />
    {panel === 'Island' && <MapDialog />}
    {panel === 'Journal' && <JournalDialog journal={journal} />}
    {panel === 'Interact' && activeStop && (

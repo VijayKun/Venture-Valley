@@ -12,7 +12,7 @@ export const trails:Point[][]=[
  [[-8,5],[-23,7],[-36,3],[-48,-8],[-72,-8],[-85,-17],[-83,-28],[-70,-37],[-46,-36],[-32,-50],[-20,-65],[0,-76]],
  [[0,-10],[0,-26],[9,-40],[4,-49],[-9,-58],[-10,-68],[0,-76],[19,-69],[32,-49],[48,-30],[48,4],[34,7],[17,6],[8,5]],
  [[-48,-8],[-40,12],[-56,28],[-59,43],[-43,59],[-18,68],[0,78],[25,73],[42,57],[47,32],[48,4]],
- [[-18,68],[-29,83],[-26,92]],[[0,-76],[10,-76],[15,-69]],[[0,20],[17,23],[34,15],[34,7]]
+ [[-18,68],[-29,83],[-26,92]],[[0,-76],[10,-76],[15,-69]],[[0,20],[17,23],[34,15],[34,7]],[[48,4],[53,12]]
 ]
 const smooth=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)}
 export function radius(a:number){
@@ -26,18 +26,19 @@ export function shore(x:number,z:number){
  return radius(Math.atan2(z,dx))-Math.hypot(dx,z)
 }
 export const pond=(x:number,z:number)=>Math.hypot((x+60)*.85,z+8)-8
+export const lake=(x:number,z:number)=>Math.hypot((x-71)*.82,z-12+Math.sin((x-71)*.13)*2.3)-14
 export const rise=(x:number,z:number)=>21*smooth((59-Math.hypot(x,(z+76)*1.09))/42)+5*smooth((29-Math.hypot(x+66,z+49))/26)
 export function ground(x:number,z:number){
- const coast=shore(x,z),water=pond(x,z)
+ const coast=shore(x,z),water=Math.min(pond(x,z),lake(x,z))
  return rise(x,z)*smooth(coast/15)-1.8*smooth(-Math.min(coast,water)/3)
 }
 export function deck(x:number,z:number){
- return (Math.abs(x)<1.8&&z>=92&&z<=119)||(Math.abs(z+8)<1.65&&x> -72&&x< -48)
+ return (Math.abs(x)<1.8&&z>=92&&z<=119)||(Math.abs(z+8)<1.65&&x> -72&&x< -48)||(Math.abs(z-12)<1.55&&x>=51.5&&x<=62.5)
 }
 export function elevation(x:number,z:number){return deck(x,z) ? .16 :Math.max(0,ground(x,z))}
 export function immersion(x:number,z:number){
  if(deck(x,z))return 0
- return smooth((-Math.min(shore(x,z),pond(x,z))-.55)/1.7)
+ return smooth((-Math.min(shore(x,z),pond(x,z),lake(x,z))-.55)/1.7)
 }
 
 export const homes=[

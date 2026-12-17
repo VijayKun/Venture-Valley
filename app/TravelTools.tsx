@@ -5,7 +5,7 @@ import {control,useWorld,set} from './data'
 import {batch} from './models'
 import type {trailRig} from './TrailRig'
 
-export function TravelTools(){
+export function TravelTools({allowCycle=true}:{allowCycle?:boolean}={}){
  const swimming=useWorld(s=>s.swimming)
  const ride=useWorld(s=>s.ride),seat=useWorld(s=>s.seat),sit=useWorld(s=>s.sit)
  function bike(){control.brake=false;if(useWorld.getState().swimming)return;set({ride:!useWorld.getState().ride,sit:false})}
@@ -16,16 +16,16 @@ export function TravelTools(){
  useEffect(()=>{
   function key(e:KeyboardEvent){
    if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||useWorld.getState().panel)return
-   if(e.code==='KeyB')bike()
+   if(allowCycle&&e.code==='KeyB')bike()
    if(e.code==='KeyF')rest()
   }
   window.addEventListener('keydown',key)
   return ()=>{control.brake=false;window.removeEventListener('keydown',key)}
- },[])
+ },[allowCycle])
  if(swimming)return <span className="swimming">Swimming</span>
  return <>
-  <button className="cycle" title={ride?'Dismount (B)':'Ride bike (B)'} aria-pressed={ride} onClick={bike}><Bike size={23}/></button>
-  {ride&&<button className="brake" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);control.brake=true}} onLostPointerCapture={()=>control.brake=false}>Brake</button>}
+  {allowCycle&&<button className="cycle" title={ride?'Dismount (B)':'Ride bike (B)'} aria-pressed={ride} onClick={bike}><Bike size={23}/></button>}
+  {allowCycle&&ride&&<button className="brake" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);control.brake=true}} onLostPointerCapture={()=>control.brake=false}>Brake</button>}
   {seat&&<button className="primary place seat" onClick={rest}><Armchair size={18}/>{sit?'Stand up':'Sit'} <kbd>F</kbd></button>}
  </>
 }
