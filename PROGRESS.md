@@ -23,17 +23,19 @@ Status derived from canonical repository `work/publish` (branch `rogor-island`) 
 - [x] Fixed `Scene.tsx` `island` terrain camera floor clamping to keep the camera aimed at `focus` on hills.
 - [x] Verified `/island` and `/` in local Chrome against isolated `wrangler dev` (`.wrangler/clean-test`): loading/CSP, movement, camera orbit/zoom, hill jump, beach & forest swimming, cycling (`B`), plaza bench sitting (`F`), emotes (`G` / `1-5`), Day/Night toggle, 4-region Map (`M`), `390x844` touch joystick & mobile brake, `~1.76 MB` cold transfer, `59.9 FPS`, `0` console/page errors.
 
+### Milestone 2 — Interactive World (`rogor-island`, commit `9ddc1e5`, 2026-12-17)
+- [x] Unified proximity-based interaction system (`Props.tsx`, `Island.tsx`, `Scene.tsx` `control.view`) targeting nearest eligible stop with `E` / tap prompt, smooth camera/UI transitions, and conflict prevention against cycling, swimming, sitting, and movement.
+- [x] 15 interactive locations across all 4 regions (`stops.ts`, `Props.tsx`, `Landscape.tsx`): Welcome Village sign, local guide Isla, local Cabin Guestbook (`rogor-island-guestbook-v1`); Sunset Beach pier/lighthouse signs, pier telescope vista, tidepool shell; Whispering Forest Starlight Lily, Honey Bloom, Dewdrop Bell, pond lantern, hideaway note; Moonlight Hills interactive campfire, hilltop lookout scope, and summit cairn.
+- [x] Discovery Journal (`J` key + Journal button, `rogor-island-journal-v1`) with overall discovery percentage, per-region progress tabs, and mysterious `"Unexplored"` placeholders with hints.
+
+### Milestone 3 — Immersive Atmosphere (`rogor-island`, 2026-12-17)
+- [x] Procedural Web Audio ambience engine (`app/island/ambience.ts`) with smooth spatial crossfading across Welcome Village, Sunset Beach, Whispering Forest, Moonlight Hills, campfire crackle, and night crickets; gesture-gated initialization and hidden-tab suspension.
+- [x] Minimal mute/unmute button + volume slider + local audio/Day-Night preference persistence (`rogor-island-prefs-v1`), keeping manual Day/Night toggle without real-world clock sync.
+- [x] Grounded steep-slope hillside bushes/trees (`Landscape.tsx`) and updated stale `Startup Town` selector in `launch.mjs`.
+
 ## Pending (Per `ISLAND.md` Roadmap)
 
-- [ ] **Milestone 2 (Places and interactions)**:
-  - Implement unified `E` / tap interaction system for signs, benches, flowers, telescope lookout, campfire rest, and a local island guide.
-  - Ensure clean enter/exit of every activity back to walking.
-- [ ] **Milestone 3 (Atmosphere and discovery)**:
-  - Wire local ambience audio + mute toggle into `/island` (reusing/extracting Web Audio logic from `Game.tsx`).
-  - Decide local clock vs manual time-of-day behavior on `/island` (currently hardcoded to 930 / 1320 min toggle).
-  - Add personal local discovery journal (`localStorage`, persistent across reload, deduplicated).
 - [ ] **Milestone 4 (Performance and accessibility)**:
-  - Measure cold transfer (< 3 MB target), FPS, draw calls, and asset requests on `/island` (and test on mobile/touch).
-  - Verify touch targets, reduced visual clutter, mute behavior, and region travel.
+  - Profile real Android/touch device performance, verify cold load targets and reduced motion/accessibility refinements.
 - [ ] **Separate Approved Milestone — Cutover & Legacy Retirement**:
-  - Promote `/island` to `/` (or redirect/replace Venture Valley UI) and retire/archive legacy directory/payment/submission surfaces only after explicit approval and review of `SYSTEMS.md` gates.
+  - Promote `/island` to `/` and retire/archive legacy directory/payment/submission surfaces only after explicit approval and review of `SYSTEMS.md` gates.

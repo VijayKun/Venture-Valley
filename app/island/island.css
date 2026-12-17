@@ -4,6 +4,10 @@
 .isleName{left:18px;top:18px;padding:10px 19px;font-size:19px;font-weight:900}
 .isleName small{display:block;font-size:10px;letter-spacing:.19em;color:#9d532e}
 .isleActions{right:18px;top:18px;display:flex;gap:9px;align-items:center}
+.isleAudio{display:flex;align-items:center;gap:6px;position:relative}
+.isleAudio.active{background:#fff9ebfa;border:1px solid #ffffffe6;border-radius:40px;padding-right:10px;box-shadow:0 3px 14px #45392328}
+.isleAudio.active button{box-shadow:none;border:0;background:transparent}
+.isleVol{width:68px;accent-color:#24594a;cursor:pointer}
 .isleActions button,.atlas button,.isleCard button,.isleSceneCard button,.islePrompt{display:flex;align-items:center;gap:8px;font:inherit;font-weight:850;min-height:44px;background:#fff9eb;color:#214d41;cursor:pointer}
 .countBadge{font-size:12px;font-weight:800;color:#8e4f2c;background:#f3e5c7;padding:2px 7px;border-radius:999px}
 .islePrompt{bottom:68px;left:50%;transform:translateX(-50%);padding:10px 18px;background:#24594a;color:#fff9eb;border-color:#f9edd0;box-shadow:0 8px 24px #17302644;z-index:11;animation:isleRise .18s ease-out}
@@ -74,6 +78,9 @@
  .isleActions{right:8px;top:10px;gap:5px}
  .isleActions button{padding:9px;gap:5px;font-size:13px}
  .isleActions span{display:none}
+ .isleAudio.active{padding-right:0;background:transparent;border:0;box-shadow:none}
+ .isleAudio.active button{background:#fff9eb;border:1px solid #ffffffe6;box-shadow:0 3px 14px #45392328}
+ .isleVol{position:absolute;top:50px;right:0;width:96px;padding:8px 10px;background:#fff9ebfa;border-radius:16px;box-shadow:0 5px 16px #24362028;border:2px solid white}
  .islePrompt{bottom:188px;left:auto;right:14px;transform:none;padding:9px 14px;font-size:14px;animation:isleCardRise .18s ease-out}
  .islePrompt:hover{transform:translateY(-2px)}
  .islePrompt kbd,.isleSceneCard kbd{display:none}

@@ -137,11 +137,17 @@ function scenery(){
      homes.some(h=>Math.hypot(x-h.x,z-h.z)<7)||stops.some(s=>Math.hypot(x-s.x,z-s.z)<3.2)||Math.hypot(x,z+76)<19)continue
   const y=elevation(x,z)
   if(x> -34&&rand()<.72){
-   b(x,y+.29,z,2,.96,1.7,'#68a348',1)
-   for(let k=0;k<4;k++)b(x+rand()-.5,y+.72,z+rand()-.5,.26,.28,.24,k%2?cream:'#f7a144',1)
+   const baseY=Math.min(y,elevation(x-.75,z),elevation(x+.75,z),elevation(x,z-.75),elevation(x,z+.75))
+   const bushY=baseY+.08
+   b(x,bushY,z,2,.96,1.7,'#68a348',1)
+   for(let k=0;k<4;k++){
+    const fx=x+rand()-.5,fz=z+rand()-.5
+    b(fx,Math.min(bushY+.38,elevation(fx,fz)+.45),fz,.26,.28,.24,k%2?cream:'#f7a144',1)
+   }
   }else{
    const h=5+rand()*4
-   tree((...args:Parameters<typeof b>)=>{args[1]+=y;b(...args)},x,z,h,h*.48,Math.hypot(x,z)<31?'blossom':i%2?'#45865e':'#72a449',i)
+   const treeY=Math.min(y,elevation(x-.35,z),elevation(x+.35,z),elevation(x,z-.35),elevation(x,z+.35))
+   tree((...args:Parameters<typeof b>)=>{args[1]+=treeY;b(...args)},x,z,h,h*.48,Math.hypot(x,z)<31?'blossom':i%2?'#45865e':'#72a449',i)
    solid(x,z,.8,.8,h)
   }
  }

@@ -35,11 +35,14 @@ Verified from `package.json`, `tsconfig.json`, `next.config.mjs`, `edge-build.ts
 
 Key paths inside `work/publish/`:
 - `app/page.tsx`, `app/layout.tsx`, `app/Game.tsx`, `app/style.css` — Root `/` entry point (currently Venture Valley experience).
-- `app/island/` — In-progress ROGOR Island route (`/island`):
-  - `page.tsx`, `layout.tsx`, `island.css` — Client bootstrap (`ROGOR Island` title/styles, mobile touch stick, map dialog).
+- `app/island/` — ROGOR Island route (`/island`):
+  - `page.tsx`, `layout.tsx`, `island.css` — Client bootstrap (`ROGOR Island` title/styles, mobile touch stick, map & journal dialogs, audio controls, interaction overlays).
   - `land.ts` — Shared coastline math (`radius`, `outline`, `shore`), `pond`, `rise`, `ground`, `deck`, `elevation`, `immersion`, `trails`, `pathDistance`, `regionAt`, `destinations`, and `homes` (7 cottages/buildings).
-  - `Landscape.tsx` — Procedural vertex-colored island terrain, custom GLSL `Sea`, `Plaza`, `Cottage` LOD GLB loader, wooden piers, lighthouse, palms, lookout/campfire, deterministic trees/bushes, shoreline colliders, and Rapier `<Physics>` + `<Player island .../>`.
-  - `Island.tsx` — HUD, map `<dialog>` with SVG island trail map & fast travel, day/night toggle, keyboard/touch input bindings, `TravelTools`, `Emotes`.
+  - `stops.ts` — Typed catalog of `15` interactive stops across the 4 regions (`sign`, `guide`, `guestbook`, `view`, `flower`, `detail`, `campfire`, `spot`), plus versioned localStorage persistence for the Discovery Journal (`rogor-island-journal-v1`) and Cabin Guestbook (`rogor-island-guestbook-v1`).
+  - `Props.tsx` — Instanced 3D props for signs, guestbook lectern, pier telescope, tidepool shell, 3 forest wildflowers, pond lantern, hideaway note, hill cairn, campfire embers, forest fireflies, `GuideCharacter` (reusing `TrailRig.ts`), and `IslandProps` proximity sensor.
+  - `ambience.ts` — Procedural Web Audio engine (`IslandAmbience`) with continuous spatial region weights (`regionWeights`), smooth crossfading across Village/Beach/Forest/Hills/Campfire/Night crickets, autoplay unlock-on-gesture, hidden-tab `AudioContext` suspension, and `rogor-island-prefs-v1` persistence.
+  - `Landscape.tsx` — Procedural vertex-colored island terrain, custom GLSL `Sea`, `Plaza`, `Cottage` LOD GLB loader (`?v=6`), wooden piers, lighthouse, palms, lookout/campfire, terrain-grounded groves/bushes, shoreline/prop colliders, and Rapier `<Physics>` + `<Player island .../>`.
+  - `Island.tsx` — HUD, `E`/tap unified interaction handler, `J` Discovery Journal dialog, `M` SVG trail map & fast-travel dialog, Day/Night toggle (persisted locally), mute/volume controls, touch joystick, `TravelTools`, and `Emotes`.
 - Shared 3D / Gameplay Engine (`app/`):
   - `Scene.tsx` — `<Canvas>` wrapper, `StableResolution` adaptive DPR, `Player` (Rapier `CapsuleCollider`, walking/running/jumping/cycling/swimming/seating, camera orbit & box-occlusion raycast, `island` elevation lift), `House`, `Sign`, `World`, `Life`, `Petals`.
   - `models.ts` — `batch()` instanced geometry batcher (`Box`, `Dodecahedron`, `Cylinder`, `Cone`, `Icosahedron`, `Plane`, foliage variants), `town()`, `neighborhood()`, `townScenery()`.

@@ -1,12 +1,13 @@
 "use client"
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BookOpen, Compass, Flame, Flower2, Map as Atlas, Moon, Sparkles, Sun, Trash2, X } from 'lucide-react'
+import { BookOpen, Compass, Flame, Flower2, Map as Atlas, Moon, Sparkles, Sun, Trash2, Volume2, VolumeX, X } from 'lucide-react'
 import Scene from '../Scene'
 import { TravelTools } from '../TravelTools'
 import { Emotes } from '../Emotes'
 import { useWorld, set, control as c } from '../data'
 import Landscape from './Landscape'
 import { destinations, outline, trails, homes } from './land'
+import { IslandAmbience, loadPrefs, savePrefs } from './ambience'
 import {
  stops,
  Stop,
@@ -358,6 +359,8 @@ function Stick() {
 export default function Island() {
  const zone = useWorld(s => s.zone),
   night = useWorld(s => s.night),
+  sound = useWorld(s => s.sound),
+  volume = useWorld(s => s.volume),
   panel = useWorld(s => s.panel),
   swimming = useWorld(s => s.swimming),
   ride = useWorld(s => s.ride),
@@ -372,6 +375,7 @@ export default function Island() {
 
  const nearRef = useRef<Stop | null>(null)
  const activeRef = useRef<Stop | null>(null)
+ const ambienceRef = useRef<IslandAmbience | null>(null)
  nearRef.current = nearStop
  activeRef.current = activeStop
 
@@ -395,14 +399,32 @@ export default function Island() {
  }, [])
 
  useEffect(() => {
-  set({ minutes: 930, night: false })
+  const prefs = loadPrefs()
+  const ambience = new IslandAmbience()
+  ambienceRef.current = ambience
+  ambience.setConfig(prefs.sound, prefs.volume, prefs.night, false)
+  ;(window as unknown as { __islandAudio?: () => ReturnType<IslandAmbience['stateSummary']> }).__islandAudio = () =>
+   ambience.stateSummary()
+
+  const unlock = () => ambience.unlockFromGesture()
+  window.addEventListener('pointerdown', unlock, { once: true })
+  window.addEventListener('keydown', unlock, { once: true })
+
+  set({
+   sound: prefs.sound,
+   volume: prefs.volume,
+   night: prefs.night,
+   minutes: prefs.night ? 1320 : 930,
+  })
   setJournal(journalLoad())
   setGuestbook(guestbookLoad())
   travel(destinations[0])
   function down(e: KeyboardEvent) {
    if (e.ctrlKey || e.metaKey || e.altKey) return
    const target = e.target as HTMLElement | null
-   const typing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
+   const typing =
+    target instanceof HTMLTextAreaElement ||
+    (target instanceof HTMLInputElement && target.type !== 'range')
    const key = e.key.toLowerCase()
    if (key === 'escape') {
     if (useWorld.getState().panel === 'Interact') {
@@ -446,11 +468,38 @@ export default function Island() {
    release()
    c.view = null
    set({ panel: '' })
+   ambience.dispose()
+   ambienceRef.current = null
+   delete (window as unknown as { __islandAudio?: unknown }).__islandAudio
+   window.removeEventListener('pointerdown', unlock)
+   window.removeEventListener('keydown', unlock)
    window.removeEventListener('keydown', down)
    window.removeEventListener('keyup', up)
    window.removeEventListener('blur', release)
   }
  }, [closeInteraction, openStop])
+
+ function toggleSound() {
+  const next = !sound
+  const nextVol = next && volume === 0 ? 0.52 : volume
+  set({ sound: next, volume: nextVol })
+  savePrefs({ version: 1, sound: next, volume: nextVol, night })
+  ambienceRef.current?.setConfig(next, nextVol, night, true)
+ }
+
+ function changeVolume(nextVol: number) {
+  const nextSound = nextVol > 0
+  set({ volume: nextVol, sound: nextSound })
+  savePrefs({ version: 1, sound: nextSound, volume: nextVol, night })
+  ambienceRef.current?.setConfig(nextSound, nextVol, night, true)
+ }
+
+ function toggleNight() {
+  const nextNight = !night
+  set({ night: nextNight, minutes: nextNight ? 1320 : 930 })
+  savePrefs({ version: 1, sound, volume, night: nextNight })
+  ambienceRef.current?.setConfig(sound, volume, nextNight, false)
+ }
 
  const stats = journalStats(journal)
  const showPrompt = !panel && !swimming && !ride && !sit && !seat && nearStop
@@ -465,9 +514,31 @@ export default function Island() {
     {(destinations[zone] ?? destinations[0]).name}
    </div>
    <div className="isleActions">
+    <div className={'isleAudio' + (sound ? ' active' : '')}>
+     <button
+      aria-label={sound ? 'Mute sound' : 'Enable sound'}
+      aria-pressed={sound}
+      onClick={toggleSound}
+     >
+      {sound ? <Volume2 size={19} /> : <VolumeX size={19} />}
+     </button>
+     {sound && (
+      <input
+       className="isleVol"
+       type="range"
+       min={0}
+       max={1}
+       step={0.05}
+       aria-label="Ambient volume"
+       value={volume}
+       onChange={e => changeVolume(Number(e.target.value))}
+      />
+     )}
+    </div>
     <button
      aria-label={night ? 'Daylight' : 'Nightfall'}
-     onClick={() => set({ night: !night, minutes: night ? 930 : 1320 })}
+     aria-pressed={night}
+     onClick={toggleNight}
     >
      {night ? <Sun /> : <Moon />}
     </button>
@@ -478,9 +549,9 @@ export default function Island() {
       {stats.found}/{stats.total}
      </small>
     </button>
-    <button onClick={toggleMap}>
+    <button aria-label="Open map" onClick={toggleMap}>
      <Atlas size={20} />
-     Map
+     <span>Map</span>
     </button>
    </div>
    {showPrompt && (

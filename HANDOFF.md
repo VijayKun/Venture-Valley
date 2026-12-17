@@ -7,47 +7,39 @@
 
 ## 1. Current Development State
 
-- **Workspace reconciliation complete**: The latest `/island` implementation, shared 3D component updates (`app/Plaza.tsx`, `app/Property.tsx`, `app/Scene.tsx`), and ROGOR Island documentation from `../outputs` have been reconciled into `work/publish` on branch `rogor-island` (keeping the newer `docs/featured.jpg` from `work/publish`). `npm ci` and local D1 migrations (`.wrangler/clean-test`) are set up in `work/publish`.
+- **Milestones 2 & 3 implemented and verified** on `/island` in `work/publish` (branch `rogor-island`).
 - **Root route (`/`)**: Preserved intact as Venture Valley (`app/page.tsx` -> `app/Game.tsx`).
-- **Island route (`/island`)**: Verified working in Chrome via isolated local Cloudflare Worker preview (`wrangler dev --local --persist-to .wrangler/clean-test`).
-- **No push, no Cloudflare deploy, and no production DB changes** were performed.
+- **No GitHub push, no Cloudflare deploy, and no production DB changes** were performed.
 
-## 2. Changes Applied (Phases 4–5)
+## 2. Changes Applied in Milestones 2 & 3
 
-- `edge-build.ts`: Replaced hardcoded `['index.html', '404.html']` script-hash extraction with recursive `.html` discovery across `.world-next/out` so `/island` inline hydration scripts are allowed by `_headers` CSP.
-- `eslint.config.mjs`, `app/Game.tsx`, `website.mjs`, `map-stability.test.mjs`: Added missing browser/Web API globals (`Event`, `OfflineAudioContext`, `MutationObserver`, `getComputedStyle`, `localStorage`, `TextDecoder`, `btoa`), added comments to empty blocks (`Game.tsx:498`, `map-stability.test.mjs:19`), and constructed the control-char regex in `website.mjs` via `String.fromCharCode` to satisfy `no-control-regex` with identical behavior.
-- `app/registry.ts`, `app/Property.tsx`, `app/island/Landscape.tsx`: Exported `assetVersion = '?v=6'` and applied it consistently to GLB loads in both `Property.tsx` and `Landscape.tsx`.
-- `app/Scene.tsx`: Updated `island` terrain floor clamping (`minY = elevation(...) + 0.36`) to recalculate `aimPitch` toward `focus` when clamped upward, keeping the explorer centered when the camera is uphill behind the player.
-- `app/island/*`, `app/Plaza.tsx`, `AGENTS.md`, `ISLAND.md`, `SYSTEMS.md`, `VENTURE_VALLEY_HISTORY.md`, `PROJECT_CONTEXT.md`, `PROGRESS.md`, `HANDOFF.md`, and historical `.md` notices reconciled into `work/publish`.
+### Milestone 2 (Commit `9ddc1e5`)
+- `app/island/stops.ts`: Added `15` interactive stops across Welcome Village, Sunset Beach, Whispering Forest, and Moonlight Hills, plus versioned `localStorage` persistence (`rogor-island-journal-v1`, `rogor-island-guestbook-v1`).
+- `app/island/Props.tsx`: Built instanced 3D props (wooden signs, guestbook stand, pier telescope, shell, 3 flowers, pond lantern, porch note, stone cairn, campfire embers, night fireflies, `GuideCharacter` reusing `TrailRig.ts`) and nearest-eligible `IslandProps` proximity sensor.
+- `app/data.ts`, `app/Scene.tsx`: Added `control.view` smooth camera interpolation for scenic views (`beach-telescope`, `hills-lookout`, `hills-campfire`, `village-guide`) and guarded pointer drag while a panel is open.
+- `app/island/Landscape.tsx`, `app/island/Island.tsx`, `app/island/island.css`: Wired prop colliders, floating `E`/tap prompt, interaction cards/scenic bottom cards, local guide dialogue topics, cabin guestbook form, and `J` / button Discovery Journal modal with overall & per-region progress and mysterious `Unexplored` placeholders.
+
+### Milestone 3 (Current Checkpoint)
+- `app/island/ambience.ts`: Implemented procedural Web Audio `IslandAmbience` with smooth continuous spatial blending (`regionWeights`) across Welcome Village, Sunset Beach, Whispering Forest, Moonlight Hills, campfire crackle, and night crickets; gesture-gated initialization; `document.hidden` suspension; and `rogor-island-prefs-v1` persistence.
+- `app/island/Island.tsx`, `app/island/island.css`: Added minimal mute/unmute button, volume slider (`.isleVol`), persisted manual Day/Night toggle (`930` / `1320` min), and ensured range slider focus does not block keyboard navigation (`M`, `J`, `E`, `WASD`).
+- `app/island/Landscape.tsx`: Grounded hillside bushes (`baseY + 0.08` from footprint min elevation) and tree bases on slopes.
+- `launch.mjs`: Updated stale `Startup Town` map button selector to regex `/Startup Town/` inside `.mapPanel`.
 
 ## 3. Verified Checks (2026-12-17 in `work/publish/`)
 
-| Check | Result | Notes |
+| Check | Result | Details |
 |---|---|---|
 | `npm run typecheck` | **PASS** | `tsc --noEmit` exited `0` |
-| `npm run lint` | **PASS** | `eslint app *.mjs *.ts` exited `0` (`0` errors, `66` pre-existing unused-var warnings) |
+| `npm run lint` | **PASS** | `eslint app *.mjs *.ts` exited `0` (`0` errors, `71` pre-existing/type-param `no-unused-vars` warnings) |
 | `npm run build:edge` | **PASS** | Exported `/`, `/_not-found`, `/icon.svg`, `/island` to `.world-next/out` with full CSP `_headers` |
-| `npm run test:allocations` | **PASS** | `100,000` plot coordinates verified (Postgres section skipped; `VALLEY_LOCAL_URL` unset) |
+| `npm run test:allocations` | **PASS** | `100,000` plot coordinates verified |
 | `npm run test:d1` | **PASS** | `database.test.mjs` passed against isolated `node:sqlite` |
-| `node website.test.mjs` | **PASS** | Metadata parser & SSRF guards passed |
-| `node --import tsx rings.test.ts` | **PASS** | `100` plot footprints, spawns, NPCs & arrivals passed |
-| `node --import tsx scenery.test.ts` | **PASS** | Scenery clearance at all `100` plots passed |
-| Local Chrome `/island` verification (`wrangler dev --local`) | **PASS** | `1,761,580` bytes cold transfer, `3` GLBs (`?v=6`), `59.9` FPS, `61.7` avg draws, `0` desktop/mobile/root errors; tested hydration+CSP, movement, jump, camera drag/wheel, hill travel, ocean & forest pond swim, bike (`B`), bench sit (`F`), emotes (`G`/`3`), Day/Night, Map (`M`), `390x844` touch stick & mobile brake |
-| `node grove.test.mjs` & `node emotes.test.mjs` on `/` | **PASS** | Root Venture Valley grove day/night + keyboard/touch emotes passed |
-| `node launch.mjs` on `/` | **FAIL (stale test)** | Pre-existing Dec 13 test failed at line 43 (`getByRole('button', { name: 'Startup Town', exact: true })`) because commit `78e227b` added MRR range subtitles to map buttons |
+| `node website.test.mjs`, `rings.test.ts`, `scenery.test.ts` | **PASS** | All passed |
+| Milestone 2 Chrome E2E (`verify-m2.mjs`) | **PASS** | Verified proximity targeting, cycling suppression, `E` / tap interactions, guide topics, guestbook persistence, telescope/campfire scenic views, journal `J` + region tabs + `Unexplored` hints, `6/15` reload persistence, `390x844` mobile touch, `0` errors |
+| Milestone 3 Chrome E2E (`verify-m3.mjs`) | **PASS** | Verified autoplay compliance (`uninitialized` pre-gesture), mute/unmute, volume slider, smooth regional weight crossfades (`village: 1`, `beach: 0.74`, `forest: 0.81`, `hills: 0.78`, `campfire: 0.76`), Day/Night persistence, `document.hidden` suspend/resume, `59.9` FPS, `73.4` avg draws, `81` MB heap, `390x844` mobile layout, `0` errors |
+| `launch.mjs`, `grove.test.mjs`, `emotes.test.mjs` on `/` | **PASS** | All passed with `0` errors |
 
-## 4. Remaining / Unresolved Items
+## 4. Remaining / Next Steps
 
-1. **Unimplemented Milestone 2 & 3 `/island` features** (awaiting approval before implementation):
-   - Unified `E` / tap interactions for island stops (signs, flowers, telescope, campfire, cabin guestbook, local guide).
-   - Persistent local discovery journal (`localStorage`).
-   - Island Web Audio ambience + mute button (and deciding local time vs manual Day/Night toggle).
-2. **Minor visual observation on `/island` hills**: A few procedural roadside bushes on steep slopes of Moonlight Hills sit slightly proud of the incline (`b(x, y + 0.29, z, ...)` in `Landscape.tsx`); non-blocking, left untouched to avoid unrequested redesign.
-3. **Pre-existing `launch.mjs` selector drift** on `/` (`Startup Town` exact button name) and `66` pre-existing `no-unused-vars` ESLint warnings across legacy Venture Valley files.
-4. **Remote sync/deploy**: Branch `rogor-island` is local only; not pushed to `origin` and not deployed to Cloudflare.
-
-## 5. Recommended Next Steps (Awaiting User Approval)
-
-1. Proceed to **Milestone 2** on `/island`: add typed interactive stops + unified `E`/tap prompt & dialogue/inspection UI (including local guide).
-2. Proceed to **Milestone 3** on `/island`: extract shared Web Audio ambience + mute toggle and add a persistent local discovery journal (`localStorage`).
-3. Keep `/` (`Game.tsx`) untouched until a separate approved cutover milestone.
+1. **Milestone 4** (`ISLAND.md`): Real mobile/Android device performance & accessibility verification (touch targets, cold load profiling, reduced clutter).
+2. **Approved Cutover Milestone (requires separate approval)**: Decide when to promote `/island` to `/` and review `SYSTEMS.md` retirement gates before removing Venture Valley surfaces or deploying/pushing.
