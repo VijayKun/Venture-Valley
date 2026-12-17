@@ -99,3 +99,13 @@
 @media(prefers-reduced-motion:reduce){
  .islePrompt,.isleCard,.isleSceneCard,.isleCardWrap,.journalBar i,.isle button{animation:none!important;transition:none!important}
 }
+
+.isleSceneCard{max-height:78dvh;overflow:auto}
+.scope{text-align:center}
+.scope svg{display:block;width:min(42vh,100%);margin:8px auto;background:radial-gradient(circle at 31% 22%,#34487a,#0a193c 68%,#02091b);border:6px solid #917044;border-radius:50%}
+.meteor{animation:shoot 7s infinite;opacity:0}
+@keyframes shoot{5%{opacity:1}17%,100%{opacity:0;transform:translate(65px,40px)}}
+.guestForm input[type=checkbox]{width:auto;margin-right:7px}
+.letterText{white-space:pre-wrap;overflow-wrap:anywhere}
+.isleSceneCard button:disabled{opacity:.7;cursor:default}
+@media(prefers-reduced-motion:reduce){.meteor{display:none}}

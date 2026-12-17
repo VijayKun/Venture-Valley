@@ -12,10 +12,11 @@ windows.onBeforeCompile=s=>{
  vec3 occupied=vColor.rgb;
  diffuseColor.rgb=mix(vec3(.105,.285,.38),vec3(.027,.065,.14),dusk);
  `).replace('#include <emissivemap_fragment>',`
- totalEmissiveRadiance=occupied*.83*smoothstep(.12,.94,dusk);
+ totalEmissiveRadiance=occupied*.94*smoothstep(.12,.94,dusk);
  `)
 }
-const palette=['#65c6f9','#d3f2ff','#142449','#526492','#fff2de','#aac9ff','#fff1d5','#adc8ff','#e59578','#ffcf98','#ffdfba','#7894c0'].map(v=>new T.Color(v))
+import {season,winter} from './island/season'
+const palette=[...season.sky,'#fff2de','#aac9ff','#fff1d5','#adc8ff','#e59578','#ffcf98','#ffdfba','#7894c0'].map(v=>new T.Color(v))
 export function Atmosphere(){
  const main=useRef<T.DirectionalLight|null>(null)
  const hemi=useRef<T.HemisphereLight>(null!)
@@ -29,15 +30,16 @@ export function Atmosphere(){
  const fog=scene.fog as T.Fog
  const [sky,horizon,dark,blue,day,moon,gold,ice,rose,apricot,soil,bounce]=palette
  const sun=main.current??(main.current=scene.getObjectByName('mainSun') as T.DirectionalLight)
- if(sun){sun.intensity=2.1-1.57*n;sun.color.copy(gold).lerp(ice,n).lerp(apricot,sunset*.8)}
+ if(sun){sun.intensity=winter?1.63-1.21*n:2.1-1.57*n;sun.color.copy(gold).lerp(ice,n).lerp(apricot,sunset*.8)}
  const light=hemi.current
- light.intensity=1.65-.65*n
+ light.intensity=winter?1.51-.62*n:1.62-.6*n
  light.color.copy(day).lerp(moon,n)
+ if(winter)light.color.lerp(blue,n*.31)
  light.groundColor.copy(soil).lerp(bounce,n)
  top.copy(sky).lerp(dark,n).lerp(rose,sunset*.54)
  bottom.copy(horizon).lerp(blue,n).lerp(apricot,sunset*.95)
  fog.color.copy(bottom)
- fog.far=Math.max(control.zoom*2.5,quality==='Low'?105:quality==='High'?235:175)
+ fog.far=Math.max(control.zoom*2.5,quality==='Low'?105:winter?156:quality==='High'?235:175)
  if(Math.abs(previous.current-n)>.001){
  gl.domElement.style.background='linear-gradient('+top.getStyle()+','+bottom.getStyle()+' 58%)'
  previous.current=n

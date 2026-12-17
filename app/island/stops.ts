@@ -37,7 +37,21 @@ const lookFrom = (x: number, z: number, dy: number, tx: number, ty: number, tz: 
  hidePlayer,
 })
 
+import {constellations,snowSite,swing,mailbox} from './moments'
+import {winter,treeSite} from './season'
+const christmasTree:Stop={
+ id:'village-christmas',region:0,category:'Landmark',kind:'detail',name:'Christmas tree',
+ prompt:'Make a Christmas wish',...treeSite,radius:4.1,
+ mysteryHint:'Follow the golden lights near the fountain',
+ subtitle:'Welcome Village',
+ lines:['Merry Christmas, wanderer. May you find a little peace in this world.']
+}
+const snowStop:Stop={...snowSite,id:'village-snow',kind:'detail',region:0,category:'Landmark',radius:2.45,name:'Snow friend',prompt:'Build a snowman',subtitle:'Welcome Village',mysteryHint:'A cluster of snowballs by the square',lines:['Stack three snowballs and choose a winter outfit.']}
 export const stops: Stop[] = [
+ ...(winter?[snowStop]:[]),
+ {...swing,id:'forest-swing',kind:'detail',region:2,category:'Location',radius:2.7,name:'Branch swing',prompt:'Sit on the swing',subtitle:'Whispering Forest',mysteryHint:'A seat east of the pond',lines:['Lean into the arc, then let the branches carry you.']},
+ {...mailbox,id:'village-mail',kind:'detail',region:0,category:'Note',radius:2.6,name:'Letter to your future self',prompt:'Open mailbox',subtitle:'Welcome Village',mysteryHint:'The red box on the beach road',lines:['A letter for a day you haven’t met yet.']},
+ ...(winter?[christmasTree]:[]),
  // Welcome Village (region 0)
  {
   id: 'village-sign',
@@ -361,7 +375,7 @@ export function journalLoad(): JournalData {
  try {
   const raw = JSON.parse(localStorage.getItem(JOURNAL_KEY) || 'null')
   if (raw && raw.version === 1 && raw.discovered && typeof raw.discovered === 'object') {
-   const validIds = new Set(stops.map(s => s.id))
+   const validIds = new Set([...stops.map(s => s.id),christmasTree.id,snowStop.id,...constellations.map((_,i)=>'stars-'+i)])
    const discovered: Record<string, string> = {}
    for (const [k, v] of Object.entries(raw.discovered)) {
     if (validIds.has(k) && typeof v === 'string') discovered[k] = v

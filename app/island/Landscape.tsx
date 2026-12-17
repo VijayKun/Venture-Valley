@@ -15,16 +15,40 @@ import {shore,pond,lake,ground,elevation,homes,outline,pathDistance} from './lan
 import {stops,Stop} from './stops'
 import {IslandProps} from './Props'
 
+import {winter} from './season'
+import {Campfires,hearths} from './Campfires'
+import {details} from './details'
+import {Moments} from './MomentProps'
+import {Life} from './Life'
+import {decorations} from './decorations'
+import {WinterEffects} from './WinterEffects'
+
+const snowyRoof=new T.MeshStandardMaterial({color:'#833d39',flatShading:true})
+snowyRoof.onBeforeCompile=s=>{
+ s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`
+  #include <normal_fragment_maps>
+  float up=inverseTransformDirection(normal,viewMatrix).y;
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.91,1.),smoothstep(.19,.58,up));
+ `)
+}
+
 function terrain(){
  const geo=new T.PlaneGeometry(302,302,240,240).rotateX(-Math.PI/2)
  const p=geo.attributes.position,colors=[]
- const color=new T.Color(),sand=new T.Color('#f6d696'),trail=new T.Color('#eac18b')
+ const bedrock=new T.Color(winter?'#8e91a0':'#877766')
+ const color=new T.Color(),sand=new T.Color(winter?'#e6e6df':'#f6d696'),trail=new T.Color(winter?'#b99d89':'#eac18b')
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),z=p.getZ(i),y=ground(x,z)
   p.setY(i,y)
-  color.set(x< -33?'#77ae65':y>10?'#a8bc70':'#98c96b')
+  color.set(winter?(x< -33?'#c0d7e6':y>10?'#d8e8ff':'#e1edf5'):x< -33?'#77ae65':y>10?'#a8bc70':'#98c96b')
   color.lerp(sand,1-T.MathUtils.smoothstep(Math.min(shore(x,z),83-z,pond(x,z)+9,lake(x,z)+8.5),7,14))
-  color.lerp(trail,1-T.MathUtils.smoothstep(pathDistance(x,z),1.45,2.7))
+  const mottling=Math.sin(x*.49+Math.cos(z*.45))*Math.cos(z*.67+x*.23)
+  color.lerp(trail,1-T.MathUtils.smoothstep(pathDistance(x,z)+mottling*.34,1.14,3.02))
+  color.multiplyScalar(1+.065*mottling)
+  if(y>1){
+   const slope=Math.hypot(ground(x+.6,z)-ground(x-.6,z),ground(x,z+.6)-ground(x,z-.6))
+   color.lerp(bedrock,T.MathUtils.smoothstep(slope,.57,.93)*(.4+.17*mottling)*T.MathUtils.smoothstep(pathDistance(x,z),1.6,4))
+  }
   color.multiplyScalar(.97+.045*Math.sin(2*x+z)+.06*Math.sin(x*.53)*Math.cos(z*.42))
   colors.push(color.r,color.g,color.b)
  }
@@ -179,7 +203,7 @@ function Cottage({home}:{home:typeof homes[number]}){
   model.traverse(o=>{
    if(!(o instanceof T.Mesh))return
    const slot=o.material.name
-   o.material=slot==='glass'?windows:shared(slot==='roof'?home.color:'#ffffff',slot)
+   o.material=slot==='glass'?windows:winter&&slot==='roof'?snowyRoof:shared(slot==='roof'?home.color:'#ffffff',slot)
    o.castShadow=k==='near'&&slot!=='glass'
    o.receiveShadow=true
   })
@@ -198,7 +222,21 @@ function scenery(){
   b(0,y+1.25,2.57,1.62,2.5,.47,wood)
   b(0,y+1.79,2.82,1,.72,.06,'#ffcd66')
   b(.52,y+1,2.86,.13,.13,.13,cream,1)
-  b(0,y+.1,2.88,2,.2,.85,trim)
+  b(0,y+.1,2.88,2.28,.2,.85,trim)
+  b(0,y+.058,3.48,2.52,.116,.42,'#94857b')
+  for(const side of [-1,1]){
+   b(side*.85,y+1.33,2.83,.16,2.66,.21,trim)
+   b(side*.56,y+1.79,2.87,.09,.88,.08,cream)
+   b(side*.34,y+.77,2.816,.58,.81,.061,'#ac693e')
+   b(side*.34,y+.77,2.858,.43,.64,.03,wood)
+   b(side*1.2,y+2.19,2.83,.21,.38,.22,'#ffc43c',2)
+   b(side*1.2,y+2.44,2.83,.4,.18,.4,trim,3)
+   b(side*2.22,y+1.69,2.53,.16,3.39,.18,trim)
+  }
+  for(const h of [1.39,1.8,2.19])b(0,y+h,2.868,1.16,.07,.08,cream)
+  b(0,y+1.79,2.865,.061,.81,.083,cream)
+  b(0,y+2.68,2.85,2.98,.18,.95,trim)
+  b(0,y+2.83,2.85,3.12,.17,1.07,winter?'#e9f3fe':'#92573c',0,0,0,.08)
   solid(x,z,5.6,5.6,7,yaw)
  }
  at()
@@ -216,6 +254,7 @@ function scenery(){
  at(51.2,8.2,Math.PI/2)
  const benchY=elevation(51.2,8.2)
  b(0,benchY+.44,0,2.2,.12,.72,wood)
+ if(winter)b(0,benchY+1.13,-.3,2.26,.11,.18,'#e6f3ff')
  b(0,benchY+.82,-.3,2.2,.52,.1,wood)
  for(const side of [-.8,.8])b(side,benchY+.22,0,.14,.44,.58,trim)
  solid(51.2,8.2,2.3,.9,1.2,Math.PI/2)
@@ -235,6 +274,7 @@ function scenery(){
    if(Math.abs(pz+8)<2&&px>-73&&px<-48)continue
    const sy=elevation(px,pz)
    if(i%2===0){
+    if(winter)b(px,sy+.3,pz,.85+.3*(i%3),.28,.76,'#edf6ff',4,0,a)
     b(px,sy+.14,pz,.95+.3*(i%3),.48,.82,'#8d877a',4,0,a)
    }else{
     for(let k=-1;k<=1;k++){
@@ -271,8 +311,7 @@ function scenery(){
  b(0,22.2,2.13,1.6,2.5,.1,trim)
  solid(-6,-78,4,4,3)
  at()
- for(let j=0;j<11;j++)b(-3+Math.sin(j*6.28/11),21.22,-73+Math.cos(j*6.28/11),.61,.54,.61,'#867874',1)
- b(-3,21.72,-73,1.24,1.8,1.24,'#ffc43c',3)
+ hearths({at,b})
  solid(-3,-73,1.5,1.5,1)
  b(6,22,-71,.18,2,.18,trim,2)
  b(6,23,-71,.52,2,.52,wood,2,1.24)
@@ -284,23 +323,43 @@ function scenery(){
  for(let i=0;i<660;i++){
   const x=rand()*230-115,z=rand()*180-105
  if(Math.hypot(x,z)<18||shore(x,z)<12||Math.min(pond(x,z),lake(x,z))<3||pathDistance(x,z)<3.8||
-     homes.some(h=>Math.hypot(x-h.x,z-h.z)<7)||stops.some(s=>Math.hypot(x-s.x,z-s.z)<3.2)||Math.hypot(x,z+76)<19)continue
+     homes.some(h=>Math.hypot(x-h.x,z-h.z)<7)||stops.some(s=>!['forest-swing','village-mail','village-snow'].includes(s.id)&&Math.hypot(x-s.x,z-s.z)<3.2)||Math.hypot(x,z+76)<19)continue
   const y=elevation(x,z)
   if(x> -34&&rand()<.72){
    const baseY=Math.min(y,elevation(x-.75,z),elevation(x+.75,z),elevation(x,z-.75),elevation(x,z+.75))
    const bushY=baseY+.08
+   if(winter)b(x,bushY+.22,z,1.96,.78,1.64,'#eaf5ff',1)
    b(x,bushY,z,2,.96,1.7,'#68a348',1)
    for(let k=0;k<4;k++){
     const fx=x+rand()-.5,fz=z+rand()-.5
     b(fx,Math.min(bushY+.38,elevation(fx,fz)+.45),fz,.26,.28,.24,k%2?cream:'#f7a144',1)
    }
   }else{
-   const h=5+rand()*4
+   const h=4.25+rand()*5.3
    const treeY=Math.min(y,elevation(x-.35,z),elevation(x+.35,z),elevation(x,z-.35),elevation(x,z+.35))
-   tree((...args:Parameters<typeof b>)=>{args[1]+=treeY;b(...args)},x,z,h,h*.48,Math.hypot(x,z)<31?'blossom':i%2?'#45865e':'#72a449',i)
+   tree((...args:Parameters<typeof b>)=>{args[1]+=treeY;b(...args)},x,z,h,h*(.42+.074*Math.sin(i)),winter?'winter':Math.hypot(x,z)<31?'blossom':i%2?'#45865e':'#72a449',i)
+   for(let j=0;j<3;j++){
+    const a=j*2.1+i*1.73
+    const u=x+.27*Math.sin(a),v=z+.27*Math.cos(a)
+    b(u,elevation(u,v)+.18,v,.21,.91,.26,'#795143',8,0,a,-.67)
+   }
    solid(x,z,.8,.8,h)
   }
  }
+ details({at,b,solid})
+ // Existing grove tree 594 supports the swing.
+ b(-42.14,3.68,-7,3.85,.24,.28,wood)
+ b(-41.78,3.23,-7,1.62,.14,.19,wood,0,-.61)
+ at(4.1,16.9)
+ b(0,.77,0,.2,1.54,.2,wood)
+ b(0,1.57,0,.84,.69,.68,'#ad2736')
+ b(0,1.97,0,1,.16,.84,winter?'#edf6ff':trim)
+ b(0,1.69,-.35,.64,.098,.06,trim)
+ b(0,1.69,.35,.64,.098,.06,trim)
+ b(.47,1.96,0,.08,.82,.08,trim)
+ b(.65,2.28,0,.42,.19,.11,'#ffc43c')
+ solid(4.1,16.9,.79,.68,1.9)
+ at()
  for(const s of stops){
   if(s.kind==='sign')solid(s.x,s.z,.8,.45,1.7,s.yaw??0)
   else if(s.kind==='guide')solid(s.x,s.z,.6,.6,1.9)
@@ -318,24 +377,25 @@ function scenery(){
 
 export default function Landscape({speaking,onNear}:{speaking:boolean;onNear:(stop:Stop|null)=>void}){
  const {regions,walls,seats,geo,groundMat,grass}=useMemo(()=>{
-  const regions=[plazaGround(true,true),scenery()]
-  return {regions,walls:regions.flatMap(r=>r.solids),seats:regions.flatMap(r=>r.seats),geo:terrain(),groundMat:terrainMaterial(),grass:meadowGrass()}
+  const regions=[plazaGround(true,true,winter),scenery(),...(winter?[decorations()]:[])]
+  return {regions,walls:regions.flatMap(r=>r.solids),seats:regions.flatMap(r=>r.seats),geo:terrain(),groundMat:terrainMaterial(),grass:winter?null:meadowGrass()}
  },[])
  useEffect(()=>()=>{
   geo.dispose()
   groundMat.dispose()
-  grass.geometry.dispose()
-  ;(grass.material as T.Material).dispose()
+  grass?.geometry.dispose()
+  ;(grass?.material as T.Material|undefined)?.dispose()
   for(const r of regions)r.group.traverse(o=>{
   if(o instanceof T.InstancedMesh){o.dispose();o.material.dispose()}
   else if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}
  })},[regions,geo,groundMat,grass])
  return <>
-  <Atmosphere/><Sea/>
+  <Atmosphere/><Sea/><Life/><Campfires/><Moments/>
   <mesh geometry={geo} material={groundMat} receiveShadow/>
-  <primitive object={grass}/>
+  {grass&&<primitive object={grass}/>}
+  {winter&&<WinterEffects/>}
   {regions.map(r=><primitive object={r.group} key={r.group.uuid}/>)}
-  <Plaza island/>
+  <Plaza island winter={winter}/>
   <IslandProps speaking={speaking} onNear={onNear}/>
   <Suspense fallback={null}>{homes.map(h=><Cottage key={h.x} home={h}/>)}</Suspense>
   <Physics gravity={[0,-16,0]}>

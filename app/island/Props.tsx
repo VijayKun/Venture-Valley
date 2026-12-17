@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import { control as c, useWorld } from '../data'
 import { batch, wood, cream, trim } from '../models'
 import { trailRig } from '../TrailRig'
+import {winter} from './season'
 import { elevation } from './land'
 import { stops, Stop } from './stops'
 
@@ -17,6 +18,11 @@ function buildStaticProps() {
    b(0, y + 0.72, 0, 0.16, 1.44, 0.16, wood)
    b(0, y + 1.24, 0.04, 1.25, 0.64, 0.12, '#be8453')
    b(0, y + 1.24, 0.11, 1.08, 0.48, 0.03, cream)
+   if(winter){
+    b(0,y+1.67,.04,1.36,.082,.2,'#ebf5ff')
+    for(let j=0;j<3;j++)b(0,y+1.17+j*.08,.16,.45-.092*j,.176,.055,'#166858',3)
+    for(const side of [-1,1])b(side*.365,y+1.24,.15,.094,.094,.05,'#bf233b',1)
+   }
    b(0, y + 1.6, 0.04, 1.32, 0.09, 0.16, trim)
   } else if (stop.kind === 'guestbook') {
    at(stop.x, stop.z, yaw)
@@ -87,11 +93,11 @@ function GuideCharacter({ speaking }: { speaking: boolean }) {
     name: 'Welcome Village',
     founder: 'Isla',
     accessory: 'Scarf',
-    shirt: '#19796a',
+    shirt: winter?'#a0273c':'#19796a',
     hair: '#813923',
     cut: 'Bun',
     slot: 1,
-   }),
+   },false,winter),
   [],
  )
  useEffect(() => () => rig.dispose(), [rig])

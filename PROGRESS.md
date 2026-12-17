@@ -1,5 +1,29 @@
 # Development Progress
 
+## Local Christmas edition · 17 December 2026
+
+This checkpoint is on the canonical island at `/`. The deployed site is unchanged. Open `/?season=default` to visit the green island, or reload `/` for winter. The client reads the season once per navigation.
+
+- Welcome Village now has a signed wooden arch, directions, stone approach, flower beds and cottage porches. The fountain and spawn coordinates are unchanged. The festive tree, gifts, winter clothes, snow, lanterns and bell melody are seasonal. Sound still needs a user gesture.
+- The previous summit flame was one cone. Both fires now use a shared animated flame shader, batched logs, charred ends, ash, coals and stone rings. One flickering light follows the closer hearth. The original summit sparks remain.
+- The hill and forest detail pass uses the existing elevation field, seeded variation, trail clearance, embedded rocks, root flares, evergreens, logs, mushrooms, chimney smoke, fog, birds and temporary snow tracks. The terrain grid, shore, docks, pond, lake and existing routes are unchanged.
+- The journal has 19 stops in winter and 17 in the green season. Three constellations appear separately under Moonlight Hills. Switching seasons retains seasonal entries.
+
+### Visual audit and priorities
+
+1. Replace the conspicuous fire cone, move an obstructing lantern and frame the snow-building area. Preserve E/tap and the existing camera transitions.
+2. Break up repeated tree silhouettes, ground tree bases and add stone clusters on slopes. Fit chimney height to each of the three existing cottage models. Add door panels, trim, mullions, porch light and steps.
+3. Keep the wind-animated leaf cards, signs, distant glows and GPU snow. Reuse batched surfaces, shadow throttling and building LOD. Avoid new model downloads, shadow-casting point lights or a full-screen bloom pass.
+
+### Verification on the local static production export
+
+- Typecheck and edge build passed. ESLint reported 0 errors and 71 warnings. The existing scenery and ring checks also passed.
+- Chrome passed all three browser suites. Tests covered day and night, green season, travel, swimming, snowman customization, saving a letter with an opening date and deleting it, swing, roasting, constellations, opt-in lantern persistence, local journal, audio activation and 390 × 844 touch emulation. Physical mobile performance remains untested. The existing island keeps cycling disabled so the ride path was not exercised.
+- Cold local Chrome at 1152 × 768 with a stubbed activity response. The earlier Christmas build measured 1,771,444 bytes, 2.19 s to first WebGL scene, 59.9 FPS and 86.8 draws/frame. After the detail, interaction and fire passes the two samples were 1,779,706 and 1,779,708 bytes, 4.25 and 4.12 s, 59.9 FPS and 101.2 draws/frame. These are local samples, not production benchmarks. Startup needs profiling before release. The regular island suite recorded 59.7 FPS.
+- Local evidence is under `test-results/` including `christmas-plaza.jpg`, `christmas-tree.jpg`, `snowy-forest.jpg`, `hills.jpg`, `mobile-village.jpg`, `mobile-hills.jpg` and the interaction screenshots.
+
+## Earlier progress notes
+
 Status derived from canonical repository `work/publish` (branch `rogor-island`) and verified command/browser outputs on 2026-12-17.
 
 ## Completed (Verified in Codebase & Git History)

@@ -61,6 +61,7 @@ function smoothstep(edge0: number, edge1: number, x: number) {
  return t * t * (3 - 2 * t)
 }
 
+import {winter,fireSite} from './season'
 export function regionWeights(x: number, z: number): Weights {
  // Continuous spatial blending across the 4 island regions + local features
  const beach = smoothstep(48, 84, z)
@@ -71,7 +72,7 @@ export function regionWeights(x: number, z: number): Weights {
  const total = village + beach + hills + forest || 1
  const s = shore(x, z)
  const coastal = Math.max(beach, 1 - smoothstep(0, 26, s))
- const campfire = 1 - smoothstep(2, 24, Math.hypot(x + 3, z + 73))
+ const campfire = 1 - smoothstep(2, 24, Math.min(Math.hypot(x + 3, z + 73),winter?Math.hypot(x-fireSite.x,z-fireSite.z):Infinity))
  const fountain = 1 - smoothstep(2, 16, Math.hypot(x, z))
  return {
   village: village / total,
@@ -99,6 +100,8 @@ export class IslandAmbience {
  private nextRustle = 0
  private nextCrackle = 0
  private nextCricket = 0
+ private nextBell = 0
+ private melody = 0
  private nextWave = 0
  private smoothW: Weights = { village: 1, beach: 0, forest: 0, hills: 0, campfire: 0, fountain: 0 }
  private smoothNight = 0
@@ -269,13 +272,30 @@ export class IslandAmbience {
   // Master & continuous beds
   this.master.gain.setTargetAtTime(this.volume, t, 0.2)
   const windLevel = (0.016 * w.village + 0.032 * w.beach + 0.012 * w.forest + 0.028 * w.hills) * (1 - 0.25 * n)
-  const windHz = 360 + 220 * w.beach + 140 * w.hills - 80 * n
+  const windHz = (winter?290:360) + 220 * w.beach + 140 * w.hills - 80 * n
   this.windGain?.gain.setTargetAtTime(windLevel, t, 0.3)
   this.windFilter?.frequency.setTargetAtTime(windHz, t, 0.3)
 
   const surfBase = 0.055 * w.beach + 0.016 * w.fountain
   this.surfGain?.gain.setTargetAtTime(surfBase, t, 0.35)
 
+  // Slow original bell phrase over a soft octave below. Uses the same mute and visibility gate.
+  if(winter && t>=this.nextBell){
+   const i=this.melody++%8
+   const hz=[587.33,739.99,659.26,440,493.88,659.26,554.37,440][i]
+   this.nextBell=t+(i===7?7:i===3?4:1.65)
+   for(const ratio of [.5,1,2.01]){
+    const osc=ctx.createOscillator(),gain=ctx.createGain()
+    osc.frequency.value=hz*ratio
+    gain.gain.setValueAtTime(0,t)
+    gain.gain.linearRampToValueAtTime((ratio>2?.003:.009)*(.55+w.village*.45),t+(ratio<1?.52:.05))
+    gain.gain.exponentialRampToValueAtTime(.00001,t+3.9)
+    osc.connect(gain).connect(this.master)
+    osc.onended=()=>gain.disconnect()
+    osc.start(t)
+    osc.stop(t+4)
+   }
+  }
   // Ocean wave swells
   if (t >= this.nextWave) {
    const dur = 3.2 + Math.random() * 2.4

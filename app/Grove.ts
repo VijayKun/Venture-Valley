@@ -86,7 +86,7 @@ export function foliage(mesh:T.InstancedMesh<T.BufferGeometry,T.MeshStandardMate
 type Piece=(x:number,y:number,z:number,w:number,h:number,d:number,tint:string,kind:number,roll?:number,yaw?:number,tilt?:number)=>void
 export function tree(b:Piece,x:number,z:number,h:number,r:number,tint:string,seed:number){
  const wood='#805749',pink=tint==='blossom'
- const colors=pink?['#eaaac0','#ffc7d5','#ffdae3']:[tint,tint,'#a7c76b']
+ const colors=tint==='winter'?['#60928d','#adc9d7','#edf7ff']:pink?['#eaaac0','#ffc7d5','#ffdae3']:[tint,tint,'#a7c76b']
  const trunk=Math.min(.55,r*.21)
  b(x,h*.39,z,trunk,h*.8,trunk,wood,8)
  b(x,.36,z,trunk*1.4,.72,trunk*1.4,wood,8)
@@ -103,6 +103,7 @@ export function tree(b:Piece,x:number,z:number,h:number,r:number,tint:string,see
    const u=a+side*.91,d=r*.35
    b(X+Math.sin(u)*d*.48,y+.18,Z+Math.cos(u)*d*.48,width*.39,Math.hypot(d,.38),width*.39,wood,8,0,u,Math.atan2(d,.38))
   }
+  if(tint==='winter')b(X,y+.65,Z,r*.97,r*.48,r*.91,'#e3f2ff',1,0,a)
   for(let j=0;j<3;j++){
    const u=a+j*2.094
    const span=r*(1.02+.13*Math.sin(i*9+j))

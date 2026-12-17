@@ -22,6 +22,8 @@ import {
  guestbookAdd,
  guestbookRemove,
 } from './stops'
+import {Hold,Letter,Sky,SnowBuilder,Wish} from './Activities'
+import {begin,useMoment,constellations} from './moments'
 import './island.css'
 
 const coast = outline().join(' ')
@@ -146,6 +148,7 @@ function JournalDialog({ journal }: { journal: JournalData }) {
     </span>
    </div>
    <ul className="journalList" role="tabpanel" aria-label={destinations[region].name + ' discoveries'}>
+    {region===3&&constellations.map((name,i)=>journal.discovered['stars-'+i]&&<li key={name} className="found">★ {name} · {journal.discovered['stars-'+i]}</li>)}
     {list.map(stop => {
      const date = journal.discovered[stop.id]
      return (
@@ -190,11 +193,21 @@ function InteractionView({
  onRemoveNote: (id: string) => void
  onClose: () => void
 }) {
+ const {flying,roast}=useMoment()
+ const [sky,gaze]=useState(false)
+ const night=useWorld(s=>s.night)
  const [topicIdx, setTopicIdx] = useState<number | null>(null)
  const [lineIdx, setLineIdx] = useState(0)
  const [author, setAuthor] = useState('')
  const [note, setNote] = useState('')
 
+ if(flying||stop.id==='village-snow'||stop.id==='forest-swing'){
+  return <div className="isleSceneCard" role="dialog" aria-label={stop.name}>
+   <div className="cardTop"><strong>{flying?'Your lantern is on its way':stop.name}</strong>
+   <button onClick={onClose}>Close</button></div>
+   {!flying&&(stop.id==='village-snow'?<SnowBuilder/>:<Hold swing/>)}
+  </div>
+ }
  if (stop.kind === 'view' || stop.kind === 'campfire') {
   const line = stop.lines[lineIdx % stop.lines.length]
   return (
@@ -215,9 +228,14 @@ function InteractionView({
       </button>
      </div>
     </div>
-    <p>{line}</p>
+    {sky?<Sky/>:roast?<Hold/>:<p>{line}</p>}
+    {stop.id==='hills-lookout'&&<button onClick={()=>gaze(!sky)} disabled={!night&&!sky}>{sky?'Panorama':night?'Stargaze':'Switch to night to stargaze'}</button>}
+    {stop.kind==='campfire'&&!roast&&<button onClick={()=>{
+     c.view={pos:[-3.65,23.17,-69.32],look:[-3,21.98,-73],hidePlayer:true}
+     useMoment.setState({roast:true})
+    }}>Roast marshmallows</button>}
     <div className="cardActions">
-     {stop.kind === 'campfire' && stop.lines.length > 1 && (
+     {!roast && stop.kind === 'campfire' && stop.lines.length > 1 && (
       <button onClick={() => setLineIdx(v => (v + 1) % stop.lines.length)}>
        <Flame size={16} /> Another thought
       </button>
@@ -268,6 +286,8 @@ function InteractionView({
       ))}
      </div>
     )}
+    {stop.id==='village-christmas'&&<Wish/>}
+    {stop.id==='village-mail'&&<Letter/>}
     {stop.kind === 'guestbook' && (
      <div className="guestbook">
       <ul className="guestEntries">
@@ -389,11 +409,15 @@ export default function Island() {
   setJournal(data)
   setJustDiscovered(isNew)
   c.view = stop.camera ?? null
+  begin(stop.id)
   setActiveStop(stop)
   set({ panel: 'Interact' })
  }, [])
 
  const closeInteraction = useCallback(() => {
+  begin()
+  release()
+  setJournal(journalLoad())
   c.view = null
   setActiveStop(null)
   setJustDiscovered(false)
@@ -435,6 +459,7 @@ export default function Island() {
     }
    }
    if (typing) return
+   if(useWorld.getState().panel==='Interact'&&['j','m'].includes(key))closeInteraction()
    if (key === 'm' && !e.repeat) {
     if (useWorld.getState().panel === 'Interact') setActiveStop(null)
     toggleMap()
@@ -544,14 +569,14 @@ export default function Island() {
     >
      {night ? <Sun /> : <Moon />}
     </button>
-    <button aria-label="Open journal" onClick={toggleJournal}>
+    <button aria-label="Open journal" onClick={()=>{if(activeStop)closeInteraction();toggleJournal()}}>
      <BookOpen size={19} />
      <span>Journal</span>
      <small className="countBadge">
       {stats.found}/{stats.total}
      </small>
     </button>
-    <button aria-label="Open map" onClick={toggleMap}>
+    <button aria-label="Open map" onClick={()=>{if(activeStop)closeInteraction();toggleMap()}}>
      <Atlas size={20} />
      <span>Map</span>
     </button>

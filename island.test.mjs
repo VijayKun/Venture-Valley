@@ -92,7 +92,7 @@ try {
  await page.waitForSelector('.isleCard')
  await page.keyboard.press('e')
  await page.waitForSelector('.isleCard', { state: 'hidden' })
- assert.match(await page.locator('.countBadge').innerText(), /1\/15/)
+ assert.match(await page.locator('.countBadge').innerText(), /1\/19/)
 
  // Travel to Moonlight Hills + toggle Nightfall + reload persistence
  await page.keyboard.press('m')
@@ -107,7 +107,7 @@ try {
 
  await page.reload({ waitUntil: 'domcontentloaded' })
  await page.waitForSelector('button[aria-label="Daylight"]')
- assert.match(await page.locator('.countBadge').innerText(), /1\/15/)
+ assert.match(await page.locator('.countBadge').innerText(), /1\/19/)
  assert.equal((await page.evaluate(() => window.__islandAudio())).ctxState, 'uninitialized')
 
  // 2. Mobile 390x844 touch target & accessibility checks
@@ -126,6 +126,14 @@ try {
  await mobile.waitForSelector('.isleStick')
  await mobile.waitForTimeout(1500)
 
+ await mobile.screenshot({path:'test-results/mobile-village.jpg',quality:90})
+ await mobile.getByRole('button',{name:'Open map'}).tap()
+ await mobile.getByRole('button',{name:/Moonlight Hills/}).tap()
+ await mobile.locator('.islePrompt').tap()
+ await mobile.locator('.isleCard').waitFor()
+ await mobile.getByRole('button',{name:'Continue'}).tap()
+ await mobile.waitForTimeout(550)
+ await mobile.screenshot({path:'test-results/mobile-hills.jpg',quality:90})
  const touchCheck = await mobile.evaluate(() => {
   const buttons = [...document.querySelectorAll('.isleActions button, .emotes > button')]
   const boxes = buttons.map(el => {

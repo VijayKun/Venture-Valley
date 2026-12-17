@@ -1,5 +1,18 @@
 # Handoff Document
 
+## Local handoff · Christmas and small activities
+
+The local checkpoint supersedes the feature counts below. No deployment or production data changes are part of this work.
+
+- `app/island/season.ts` controls the edition at page load. The existing root route remains the only game page. The terrain math is still in `land.ts`. Scenery uses `details.ts`, `decorations.ts`, `Campfires.tsx`, `Life.tsx` and `WinterEffects.tsx`.
+- Approach a prompt and press E or tap it. Escape or Close returns to play. In winter, build the snowman on the east side of the fountain, or release a lantern at the tree on the west side. Try the red mailbox on the beach road in either season.
+- At the forest pond walk east to the swing. Hold Space or press and hold the on-screen control. At the summit use the same controls to roast over the fire. Turn on night mode and use the lookout scope to trace three constellations.
+- All interactions share the stop registry and player panel lock. The swing uses the existing seat pose, without translating the physics body. Its support is tied to tree 594 of the seeded grove. Check this alignment if changing the random sequence. The original HUD disables the cycle button and B shortcut. The bicycle rig is retained.
+- Private browser data uses `rogor-letter-v1`, `rogor-snowfriend-v1`, `rogor-island-wish-v1` and the existing journal. The mailbox stores one letter locally. Its opening date is a UI reminder, not encryption. Clearing site data removes these items. Lantern text is only persisted on opt-in. No new network requests or credentials are required.
+- Run `npm run typecheck`, `npm run lint` and `npm run build:edge`. Use local Wrangler with isolated test state. Pass its URL to `node island.test.mjs`, `node moments.test.mjs` and `node christmas.test.mjs`. Captures go to ignored `test-results/`. Check on a physical phone before making mobile performance claims.
+
+## Earlier deployment notes
+
 **Date**: 2026-12-17  
 **Canonical Workspace**: `C:\Users\HP\Desktop\Codex\2026-12-13\hi\work\publish`  
 **Git Branch**: `main` (merged from `rogor-island` and deployed to `rogor.fun`)  

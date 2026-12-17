@@ -5,6 +5,8 @@ import {transport} from './TravelTools'
 import {StreetLife} from './StreetLife'
 import {pose} from './Emotes'
 import {Coast} from './Coast'
+import {motion,useMoment} from './island/moments'
+import {winter} from './island/season'
 import {trailRig} from './TrailRig'
 import {assetFor,facadeScale} from './registry'
 import {ValleyDetails} from './ValleyDetails'
@@ -149,7 +151,7 @@ function House({ p, i }: { p: Product; i: number }) {
 }
 export function Player({ walls,seats,island=false }: { walls: Solid[],seats:number[][],island?:boolean }) {
   const body = useRef<RapierRigidBody>(null!),
-    scout = useMemo(()=>trailRig({hair:'#422534',skin:'#ffbf88',outfit:'Jacket',cut:'Crop',accessory:'Backpack',shirt:'#177f80'},true),[])
+    scout = useMemo(()=>trailRig({hair:'#422534',skin:'#ffbf88',outfit:'Jacket',cut:'Crop',accessory:'Backpack',shirt:'#177f80'},true,island&&winter),[island])
   const model=useMemo(()=>{
     const pivot=new T.Group()
     scout.root.rotation.set(0,Math.PI,0,'YXZ')
@@ -315,7 +317,7 @@ useEffect(()=>{const sh=sun.current.shadow
       c.z,
     );
     model.scale.y = riding?1:1 + 0.014 * Math.sin(clock.elapsedTime * 3);
-    gear.update(model,warped?0:Math.min(step,1),warped?1:dt,sitting?seat:null,riding,Math.hypot(v.x,v.z),turn,!!len&&!jumping&&!state.panel)
+    gear.update(model,warped?0:Math.min(step,1),warped?1:dt,island&&state.panel==='Interact'&&useMoment.getState().id==='forest-swing'?motion.seat:sitting?seat:null,riding,Math.hypot(v.x,v.z),turn,!!len&&!jumping&&!state.panel)
     swim(model,dt,wet,island?-.24:offshore?-.44:.071,Math.hypot(v.x,v.z),warped,wake.current,spray.current)
     gear.group.visible=gear.group.visible&&state.panel!=="Conversation"
     if(island){
@@ -335,7 +337,7 @@ useEffect(()=>{const sh=sun.current.shadow
       light.shadow.needsUpdate=true
       shadowTime.current=clock.elapsedTime
     }
-    sun.current.position.set(sx+15,26+lift,sz+10)
+    sun.current.position.set(sx+17,24+lift,sz+12)
     sun.current.target.position.set(sx,lift,sz)
     sun.current.target.updateMatrixWorld();
     focus.lerp(
@@ -444,7 +446,7 @@ useEffect(()=>{const sh=sun.current.shadow
         shadow-camera-right={22}
         shadow-camera-top={22}
         shadow-camera-bottom={-22}
-        shadow-bias={-0.00015} shadow-camera-far={78}
+        shadow-radius={island?2:1} shadow-bias={-0.00015} shadow-camera-far={78}
         shadow-normalBias={0.045}
       />
       <RigidBody
@@ -658,6 +660,7 @@ export default memo(function Scene({children}:{children?:React.ReactNode}) {
       }}
       onPointerDown={(e) => {
         if (useWorld.getState().panel) return;
+        if (useWorld.getState().panel==='Interact')return
         if ((e.target as HTMLElement).tagName === "CANVAS") {
           e.currentTarget.setPointerCapture(e.pointerId);
           c.intro=0;drag.current = [e.clientX, e.clientY];

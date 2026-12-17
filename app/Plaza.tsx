@@ -9,7 +9,7 @@ import {batch,wood,cream,trim} from './models'
 
 export const guide:Product={category:'Guide',date:'2026-01-01',url:'/',status:'Undisclosed',visits:0,description:'Welcome to Venture Valley',id:'guide',name:'Welcome Plaza',founder:'Venture Guide',accessory:'Scarf',shirt:'#19796a',hair:'#813923',cut:'Bun',slot:1}
 export const places:[string,number,number][]=[['Leaderboard',-6.7,2],['Guide',3,3.55],['World map',-5.6,-3.9],['List your building',6.7,2]]
-export function plazaGround(night:boolean,island=false){
+export function plazaGround(night:boolean,island=false,winter=false){
  const {b,solid,finish,seats}=batch()
  b(0,.052,0,23,.09,23,'#c0a384',2)
  // Shallow circular inlays leave the path to the fountain open.
@@ -26,7 +26,7 @@ export function plazaGround(night:boolean,island=false){
  b(x,2,z,.16,4,.16,trim,2);b(x,4.25,z,.66,.92,.66,night?'#ffc43c':cream)
  b(x,4.87,z,1.09,.45,1.09,trim,3);solid(x,z,.24,.24,4)
  }else if(k%4===0||k===7||k===9||k===1||k===15){
- tree(b,x,z,4.75,2.68,k%2?"blossom":"#77aa58",k);solid(x,z,.66,.66,5)
+ tree(b,x,z,4.75,2.68,winter?'winter':k%2?"blossom":"#77aa58",k);solid(x,z,.66,.66,5)
 
  b(x,.24,z,3.2,.48,3.2,'#b49272',2)
  for(let j=0;j<23;j++){const u=x+Math.sin(j)*1.22,v=z+Math.cos(j)*1.22;b(u,.64,v,.89,.74,.87,'#78ad3a',1);b(u,.99,v,.28,.31,.3,j%2?'#ffb632':'#fff3cb',1)}
@@ -87,7 +87,7 @@ function Board({x,y,z,w,h,text,map=false}:{x:number;y:number;z:number;w:number;h
  canvas.width=1024
  canvas.height=Math.round(1024*h/w)
  const g=canvas.getContext('2d')!
- g.fillStyle=text==='List a product'?'#853e2e':'#265749'
+ g.fillStyle=text==='Hot Cocoa'||text==='Noël Post'?'#8d3d2b':text==='List a product'?'#853e2e':'#265749'
  g.fillRect(0,0,1024,canvas.height)
  g.strokeStyle='#f2cb84';g.lineWidth=5
  g.beginPath();g.roundRect(12,12,1000,canvas.height-24,16);g.stroke()
@@ -115,14 +115,18 @@ function Board({x,y,z,w,h,text,map=false}:{x:number;y:number;z:number;w:number;h
  useEffect(()=>()=>texture.dispose(),[texture])
  return <mesh position={[x,y,z]} rotation-x={map ? .32-Math.PI/2 : 0}><planeGeometry args={[w,h]}/><meshBasicMaterial map={texture} side={T.DoubleSide}/></mesh>
 }
-export function Plaza({island=false}:{island?:boolean}){
+export function Plaza({island=false,winter=false}:{island?:boolean;winter?:boolean}){
  const jets=useRef<T.InstancedMesh>(null!),m=useMemo(()=>new T.Matrix4(),[])
  useFrame(({clock})=>{for(let i=0;i<96;i++){const a=(i%8)*Math.PI*.25,t=(Math.floor(i/8)/12+clock.elapsedTime*.8)%1,r=.85+t*.99;m.makeTranslation(Math.sin(a)*r,2.16+t*.66-2*t*t,Math.cos(a)*r);jets.current.setMatrixAt(i,m)}jets.current.instanceMatrix.needsUpdate=true})
  return <>
  <instancedMesh ref={jets} args={[undefined,undefined,96]}><sphereGeometry args={[.074,6,4]}/><meshBasicMaterial color="#a0ecf8"/></instancedMesh>
- <Board x={-6.7} y={2.28} z={2.12} w={2.9} h={.69} text={island?"Postcards":"Leaderboard"}/>
+ {island&&<>
+  <Board x={0} y={4.57} z={-6.59} w={5.64} h={1.06} text="ROGOR Island"/>
+  {['← Whispering Forest','↑ Moonlight Hills','↓ Sunset Beach'].map((text,i)=><Board key={text} x={3.94} y={2.56-i*.52} z={8.78} w={2.28} h={.43} text={text}/>)}
+ </>}
+ <Board x={-6.7} y={2.28} z={2.12} w={2.9} h={.69} text={winter?"Noël Post":island?"Postcards":"Leaderboard"}/>
  <Board x={-5.6} y={1.385} z={-3.869} w={2.6} h={1.38} text={island?"Island trails":"World map"} map={!island}/>
- <Board x={6.7} y={2.28} z={2.12} w={2.9} h={.69} text={island?"Gelato":"List a product"}/>
+ <Board x={6.7} y={2.28} z={2.12} w={2.9} h={.69} text={winter?"Hot Cocoa":island?"Gelato":"List a product"}/>
  {!island&&<Founder p={guide} i={-5} position={[3,3.55]}/>}
  </>
 }
