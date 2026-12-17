@@ -231,11 +231,70 @@ export function townScenery(a:ReturnType<typeof batch>, d:number, products:Produ
 }
 
 // The starting districts share a continuous park, with one boulevard per MRR band.
+// Vacant business lots become street frontage until a listing takes the space.
+function cityBlock(a:ReturnType<typeof batch>,d:number,i:number){
+ const {b,solid}=a,{x,z,yaw}=site(d,i)
+ const steel='#34495a',stone='#efddbe',accent=['#127c80','#bd613f','#496f9c','#bc4951'][(i+d)%4]
+ if(i%2===0){
+  b(2.54,1.85,3.37,.13,3.7,.13,steel,2)
+  b(2.54,3.7,3.58,.23,.18,.72,steel)
+  b(2.54,3.52,3.82,.5,.18,.49,'#ffcd66')
+  b(2.54,2.7,3.37,.91,1.28,.09,accent)
+  b(2.54,2.78,3.43,.46,.46,.05,stone,0,.785)
+  solid(x+2.54*Math.cos(yaw)+3.37*Math.sin(yaw),z-2.54*Math.sin(yaw)+3.37*Math.cos(yaw),.18,.18,3.7)
+ }
+ if(i%3===0){
+  b(0,.28,-.53,4.85,.56,2.45,stone)
+  b(0,.59,-.53,4.58,.14,2.18,'#547851')
+  solid(x-.53*Math.sin(yaw),z-.53*Math.cos(yaw),4.85,2.45,.73,yaw)
+  for(const s of [-1,1]){
+   b(s*1.52,1.82,-.55,.25,2.8,.25,wood,2)
+   b(s*1.52,3.56,-.55,2.18,2.86,2.17,s<0?'#4c936c':'#77af65',1)
+   b(s*1.09,.32,2.76,.13,.56,.55,steel)
+  }
+  for(const j of [-1,0,1]){
+   b(0,.55,2.76+j*.21,2.7,.13,.18,wood)
+   b(0,.99+j*.2,2.46,2.7,.16,.09,wood)
+  }
+  a.seats.push([x+Math.sin(yaw)*2.87,z+Math.cos(yaw)*2.87,yaw,.21])
+  solid(x+Math.sin(yaw)*2.76,z+Math.cos(yaw)*2.76,2.7,.68,1.12,yaw)
+  return
+ }
+ const floors=d-1+i%3,height=floors*3.7
+ solid(x,z,5.9,5.5,height+1,yaw)
+ b(0,height/2,0,5.9,height,5.5,['#ae6249','#ddbd99','#88a6af','#f1d7af'][(i*3+d)%4])
+ b(0,1.7,0,6,3.4,5.58,steel)
+ for(const s of [-1,1]){
+  b(s*1.86,1.65,2.82,1.81,2.63,.08,'#f7bd6a')
+  b(s*1.86,2.43,2.89,1.84,.095,.09,steel)
+  b(s*1.86,1.63,2.89,.09,2.64,.09,steel)
+  b(s*.37,1.4,2.82,.67,2.7,.09,'#6295aa')
+  b(s*.12,1.24,2.93,.06,.64,.12,stone)
+ }
+ b(0,3.22,3.06,6.27,.28,1.17,accent)
+ b(0,3.05,3.54,6.18,.065,.12,'#ffcd66')
+ for(let side=0;side<4;side++){
+  a.at(x,z,yaw+side*Math.PI/2)
+  const r=side%2?2.95:2.75
+  for(let j=1;j<floors;j++){
+   const y=j*3.7+1.72
+   b(0,y,r+.04,5.04,2.38,.13,steel)
+   for(const k of [-1,0,1])b(k*1.6,y,r+.13,1.43,2.1,.07,(i+j+k+side)%5?'#618394':'#ffcd66')
+   b(0,y+.5,r+.2,5.05,.09,.1,steel)
+   b(0,y-1.27,r+.13,5.34,.14,.42,stone)
+  }
+ }
+ a.at(x,z,yaw)
+ b(0,height,0,6.22,.34,5.89,stone)
+ b(-.8,height+.65,-.55,3.32,1.17,2.62,steel)
+ b(-.8,height+1.27,-.55,3.56,.15,2.82,stone)
+ for(const j of [-1,0,1])b(1.7,height+.42,j*.99,1.05,.68,.79,stone)
+}
 export function town(products:Product[]){
  const a=batch(),{b,solid,at}=a
  b(0,-.32,0,edge*2,.6,edge*2,'#94c85f')
  const roads:T.BufferGeometry[]=[]
- const street=['#e2b879','#e8cb99','#d8a887','#c69478','#778996']
+ const street=['#e2b879','#e8cb99','#d8a887','#6a7786','#586879']
  // Shared, indexed strips follow the same samples as the atlas.
  function strip(points:number[][],width:number,y:number,color:string){
   const vertices:number[]=[],indices:number[]=[],rgb:number[]=[],tint=new T.Color(color)
@@ -257,9 +316,18 @@ export function town(products:Product[]){
   roads.push(g)
  }
  streets.forEach(({points,width,d},i)=>{
+  if(d>=3)strip(points,21,-.013+i*.00085,d===4?'#c3c7c6':'#d5c6ae')
   strip(points,width+.65,.008+i*.0012,'#fff0c9')
   strip(points,width,.035+i*.0012,street[d]??'#ebcd99')
-  if(d===4)strip(points,.13,.061,'#f8d886')
+  if(d>=3){
+   strip(points,.11,.061,'#f8d886')
+   for(const k of [12,28,36]){
+    const [x,z]=points[k],angle=Math.atan2(points[k+1][0]-x,points[k+1][1]-z)
+    at(x,z,angle)
+    for(let j=-3;j<=3;j++)b(j*width/8,.065,0,width/13,.005,1.58,'#fff5df')
+    at()
+   }
+  }
  })
 
 
@@ -291,6 +359,7 @@ export function town(products:Product[]){
    const {x,z,yaw}=site(d,i)
    const busy=occupied.has(d+':'+i)||[[4,5,1],[2,5,3],[4,5,1],[4,5,0],[5,10,7,12,8]][d].includes(i)
    at(x,z,yaw)
+   if(!busy&&d>=3){cityBlock(a,d,i);continue}
    if(busy){
     b(0,.004,0,8.6,.04,8.3,d>=3?'#cbbda8':'#d8c38d')
     b(0,.03,3.9,3,.035,1.8,'#f6e1b7')

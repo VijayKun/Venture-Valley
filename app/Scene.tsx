@@ -1,3 +1,4 @@
+import {swimmer} from './Swimmer'
 import {depth} from './Water'
 import {transport} from './TravelTools'
 import {StreetLife} from './StreetLife'
@@ -148,7 +149,7 @@ function Player({ walls,seats }: { walls: Solid[],seats:number[][] }) {
     scout = useMemo(()=>trailRig({hair:'#422534',skin:'#ffbf88',outfit:'Jacket',cut:'Crop',accessory:'Backpack',shirt:'#177f80'},true),[])
   const model=useMemo(()=>{
     const pivot=new T.Group()
-    scout.root.rotation.y=Math.PI
+    scout.root.rotation.set(0,Math.PI,0,'YXZ')
     pivot.add(scout.root)
     return pivot
   },[scout])
@@ -171,7 +172,7 @@ function Player({ walls,seats }: { walls: Solid[],seats:number[][] }) {
   );
   const q=useWorld(s=>s.quality)
  const mobile=useMemo(()=>window.matchMedia('(pointer:coarse)').matches,[])
- const shadowTime=useRef(-1),stroke=useRef(0),wake=useRef<T.Mesh<T.RingGeometry,T.MeshBasicMaterial>>(null!)
+ const shadowTime=useRef(-1),swim=useMemo(()=>swimmer(scout),[scout]),spray=useRef<T.InstancedMesh>(null!),wake=useRef<T.Mesh<T.RingGeometry,T.MeshBasicMaterial>>(null!)
  const size=q==='Low'||mobile?512:q==='High'?2048:1024
  const followPitch = 0.165, followRange = 5.25, focusHeight = 1.84
  const scratch=useMemo(()=>({dir:new T.Vector3(),ray:new T.Ray(),pt:new T.Vector3(),dest:new T.Vector3(),prev:new T.Vector3(),rotation:new T.Quaternion(),zoom:c.zoom,pitch:c.pitch,range:c.zoom,mix:0,lastX:c.x,lastZ:c.z}),[])
@@ -278,6 +279,7 @@ useEffect(()=>{const sh=sun.current.shadow
     scout.head.rotation.y=.07*Math.sin(clock.elapsedTime*1.32)*(1-run)
     scout.head.rotation.z=.035*Math.sin(phase.current)*run
     scout.torso.rotation.z=.03*Math.sin(phase.current)*run
+    scout.left.rotation.y=scout.right.rotation.y=0
     scout.left.rotation.z=-.12
     scout.right.rotation.z=.12
     pose(scout,swimming||sitting||riding||warped||jumping||len>0||!!state.panel,c.angle,model.rotation.y)
@@ -288,25 +290,7 @@ useEffect(()=>{const sh=sun.current.shadow
     );
     model.scale.y = riding?1:1 + 0.014 * Math.sin(clock.elapsedTime * 3);
     gear.update(model,warped?0:Math.min(step,1),warped?1:dt,sitting?seat:null,riding,Math.hypot(v.x,v.z),turn,!!len&&!jumping&&!state.panel)
-    wake.current.visible=swimming&&wet>.32
-    if(swimming){
-     const motion=T.MathUtils.smoothstep(Math.hypot(v.x,v.z),0,3)
-     stroke.current+=dt*(2.7+motion*3.6)
-     const a=stroke.current,pitch=wet*(.22+.47*motion),level=offshore?-.44:.071
-     model.position.y+=wet*(level-.71+.046*Math.sin(a)-.18*(1-motion))
-     scout.root.rotation.x=pitch
-     scout.head.rotation.x=-pitch*.92
-     scout.root.rotation.z=.095*wet*Math.sin(a)
-     scout.left.rotation.z=-wet*(1.55+.82*Math.sin(a))
-     scout.right.rotation.z=-scout.left.rotation.z
-     scout.left.rotation.x=scout.right.rotation.x=-wet*(.46+.97*Math.cos(a))
-     scout.legs[0].rotation.x=-pitch*.54+.28*Math.sin(a*2)
-     scout.legs[1].rotation.x=-pitch*.54-.28*Math.sin(a*2)
-     wake.current.position.set(c.x,level+.027,c.z)
-     const radius=.48+.53*(stroke.current/Math.PI%1)
-     wake.current.scale.setScalar(radius)
-     wake.current.material.opacity=wet*(1-radius)*.83
-    }
+    swim(model,dt,wet,offshore?-.44:.071,Math.hypot(v.x,v.z),warped,wake.current,spray.current)
     gear.group.visible=gear.group.visible&&state.panel!=="Conversation"
     shadow.current.position.set(model.position.x, Math.hypot(c.x,c.z)<11.6?.121:.072, model.position.z);
     const grid=42/size
@@ -427,6 +411,9 @@ useEffect(()=>{const sh=sun.current.shadow
         <CapsuleCollider args={[0.49, 0.37]} />
       </RigidBody>
       <primitive object={model} /><primitive object={gear.group}/>
+      <instancedMesh ref={spray} args={[undefined,undefined,14]} frustumCulled={false} visible={false}>
+       <icosahedronGeometry args={[1,0]}/><meshStandardMaterial color="#d7fcff" flatShading/>
+      </instancedMesh>
       <mesh ref={wake} rotation-x={-Math.PI/2} visible={false}>
        <ringGeometry args={[.95,1,32]}/><meshBasicMaterial transparent depthWrite={false} color="#d3ffff"/>
       </mesh>

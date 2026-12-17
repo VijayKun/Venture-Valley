@@ -43,6 +43,17 @@ try{
  await p.locator('.cycle').click()
  await move('w',1,107,1)
  await wet()
+ await p.waitForTimeout(900)
+ await shot('treading')
+ for(const [key,name] of [['w','away'],['a','side'],['s','front']]){
+  await p.keyboard.down(key)
+  await p.waitForTimeout(660)
+  await shot('stroke-'+name)
+  await p.waitForTimeout(220)
+  await shot('pull-'+name)
+  await p.keyboard.up(key)
+  await wet()
+ }
  await shot('ocean')
  await move('s',1,100,-1)
  assert.equal(await p.locator('.cycle').getAttribute('aria-pressed'),'false')
