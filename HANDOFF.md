@@ -25,6 +25,10 @@
 - `app/island/Landscape.tsx`: Grounded hillside bushes (`baseY + 0.08` from footprint min elevation) and tree bases on slopes.
 - `launch.mjs`: Updated stale `Startup Town` map button selector to regex `/Startup Town/` inside `.mapPanel`.
 
+### Milestone 4 (Current Checkpoint)
+- `app/island/Island.tsx`, `app/island/island.css`: Added `<main className="isle">`, `aria-live="polite"` region label, `role="tabpanel"` on journal entries, `>= 44×44` px touch target sizing, `:focus-visible` keyboard outlines, and `@media (prefers-reduced-motion: reduce)`.
+- `island.test.mjs`: Added reproducible `/island` Chrome E2E, cold-transfer, FPS/draw-call, and mobile touch-target verification script.
+
 ## 3. Verified Checks (2026-12-17 in `work/publish/`)
 
 | Check | Result | Details |
@@ -37,9 +41,10 @@
 | `node website.test.mjs`, `rings.test.ts`, `scenery.test.ts` | **PASS** | All passed |
 | Milestone 2 Chrome E2E (`verify-m2.mjs`) | **PASS** | Verified proximity targeting, cycling suppression, `E` / tap interactions, guide topics, guestbook persistence, telescope/campfire scenic views, journal `J` + region tabs + `Unexplored` hints, `6/15` reload persistence, `390x844` mobile touch, `0` errors |
 | Milestone 3 Chrome E2E (`verify-m3.mjs`) | **PASS** | Verified autoplay compliance (`uninitialized` pre-gesture), mute/unmute, volume slider, smooth regional weight crossfades (`village: 1`, `beach: 0.74`, `forest: 0.81`, `hills: 0.78`, `campfire: 0.76`), Day/Night persistence, `document.hidden` suspend/resume, `59.9` FPS, `73.4` avg draws, `81` MB heap, `390x844` mobile layout, `0` errors |
+| `island.test.mjs` | **PASS** | Automated cold transfer `< 3 MB`, FPS/draws, touch target sizing (`>= 42` px), interactions, journal, and audio |
 | `launch.mjs`, `grove.test.mjs`, `emotes.test.mjs` on `/` | **PASS** | All passed with `0` errors |
 
 ## 4. Remaining / Next Steps
 
-1. **Milestone 4** (`ISLAND.md`): Real mobile/Android device performance & accessibility verification (touch targets, cold load profiling, reduced clutter).
-2. **Approved Cutover Milestone (requires separate approval)**: Decide when to promote `/island` to `/` and review `SYSTEMS.md` retirement gates before removing Venture Valley surfaces or deploying/pushing.
+1. **Physical Android device check** (`ISLAND.md`): Automated Chrome desktop + `390x844` touch emulation passed; physical phone testing remains manual.
+2. **Approved Cutover Milestone (requires separate approval)**: Decide when to promote `/island` to `/` and review `SYSTEMS.md` retirement gates before removing Venture Valley surfaces or deploying.

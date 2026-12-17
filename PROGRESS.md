@@ -33,9 +33,12 @@ Status derived from canonical repository `work/publish` (branch `rogor-island`) 
 - [x] Minimal mute/unmute button + volume slider + local audio/Day-Night preference persistence (`rogor-island-prefs-v1`), keeping manual Day/Night toggle without real-world clock sync.
 - [x] Grounded steep-slope hillside bushes/trees (`Landscape.tsx`) and updated stale `Startup Town` selector in `launch.mjs`.
 
+### Milestone 4 — Performance & Accessibility (`rogor-island`, 2026-12-17)
+- [x] Enforced minimum `44×44` px touch targets on island action buttons and coarse-pointer dialogue/guestbook controls, added `:focus-visible` outlines, `@media (prefers-reduced-motion: reduce)` rules, `<main>` landmark, `aria-live="polite"` region announcement, and `role="tabpanel"` on the journal list.
+- [x] Added reproducible automated verification suite `island.test.mjs` covering cold transfer `< 3 MB`, FPS, WebGL draw calls, `?v=6` GLB cache consistency, touch target bounds (`>= 42` px), interactions, journal persistence, and audio behavior.
+- [ ] **Real Android device check (manual)**: Automated Chrome desktop & `390x844` touch emulation passed; physical Android phone verification remains a manual check per `ISLAND.md`.
+
 ## Pending (Per `ISLAND.md` Roadmap)
 
-- [ ] **Milestone 4 (Performance and accessibility)**:
-  - Profile real Android/touch device performance, verify cold load targets and reduced motion/accessibility refinements.
 - [ ] **Separate Approved Milestone — Cutover & Legacy Retirement**:
   - Promote `/island` to `/` and retire/archive legacy directory/payment/submission surfaces only after explicit approval and review of `SYSTEMS.md` gates.

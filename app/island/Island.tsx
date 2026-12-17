@@ -143,7 +143,7 @@ function JournalDialog({ journal }: { journal: JournalData }) {
      {activeRegion.found} / {activeRegion.total} discovered
     </span>
    </div>
-   <ul className="journalList">
+   <ul className="journalList" role="tabpanel" aria-label={destinations[region].name + ' discoveries'}>
     {list.map(stop => {
      const date = journal.discovered[stop.id]
      return (
@@ -505,11 +505,11 @@ export default function Island() {
  const showPrompt = !panel && !swimming && !ride && !sit && !seat && nearStop
 
  return (
-  <div className="isle">
+  <main className="isle">
    <Scene>
     <Landscape speaking={activeStop?.kind === 'guide'} onNear={setNearStop} />
    </Scene>
-   <div className="isleName">
+   <div className="isleName" aria-live="polite">
     <small>ROGOR ISLAND</small>
     {(destinations[zone] ?? destinations[0]).name}
    </div>
@@ -582,6 +582,6 @@ export default function Island() {
      onClose={closeInteraction}
     />
    )}
-  </div>
+  </main>
  )
 }

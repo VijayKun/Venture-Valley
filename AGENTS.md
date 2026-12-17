@@ -31,5 +31,6 @@ Read [ISLAND.md](ISLAND.md) for the current product direction and [SYSTEMS.md](S
   - `node website.test.mjs`
   - `node --import tsx rings.test.ts`
   - `node --import tsx scenery.test.ts`
+  - `node island.test.mjs http://127.0.0.1:8792` (against local Wrangler preview)
 - Static edge build (writes `.world-next/`): `npm run build:edge`
 - Local Worker preview (isolated state): `npx wrangler d1 migrations apply venture-valley-db --local --persist-to .wrangler/clean-test` then `npx wrangler dev --local --persist-to .wrangler/clean-test --port 8791`
