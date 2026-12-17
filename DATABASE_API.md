@@ -1,3 +1,5 @@
+> **Superseded product direction.** This Venture Valley document describes the previous system. See [ROGOR Island](ISLAND.md) for current goals and [the audit](SYSTEMS.md) for dependencies. Historical instructions do not authorize changes or deployment.
+
 # Worker API
 
 Use /api/world on the same origin. All successful public reads are JSON cached for up to 20 seconds. Request fields and HTTP responses never include database credentials. Browser saves and visitor identity are scoped to the hostname. Use one consistent hostname when returning to edit.

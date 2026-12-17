@@ -1,3 +1,5 @@
+> **Superseded product direction.** This Venture Valley document describes the previous system. See [ROGOR Island](ISLAND.md) for current goals and [the audit](SYSTEMS.md) for dependencies. Historical instructions do not authorize changes or deployment.
+
 # Production infrastructure
 
 [rogor.fun](https://rogor.fun), [www.rogor.fun](https://www.rogor.fun) and the [Worker address](https://venture-valley.vijaykun-venture.workers.dev) serve venture-valley. The Cloudflare Worker uses the DB binding for venture-valley-db and ASSETS for a Next.js static export and shared GLBs. The legacy Next PostgreSQL API is excluded from the upload. The database is the source of published products. The launch release contains no fictional listings or static world snapshot.

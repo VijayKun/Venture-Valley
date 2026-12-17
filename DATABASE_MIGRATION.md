@@ -1,3 +1,5 @@
+> **Superseded product direction.** This Venture Valley document describes the previous system. See [ROGOR Island](ISLAND.md) for current goals and [the audit](SYSTEMS.md) for dependencies. Historical instructions do not authorize changes or deployment.
+
 # Database operations
 
 The legacy public site used a static snapshot. There were no production founder listings to migrate. Development PostgreSQL rows and browser drafts were excluded. The existing Neon project is separate and untouched by this cutover.

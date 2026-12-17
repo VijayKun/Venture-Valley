@@ -1,3 +1,5 @@
+> **Superseded product direction.** This Venture Valley document describes the previous system. See [ROGOR Island](ISLAND.md) for current goals and [the audit](SYSTEMS.md) for dependencies. Historical instructions do not authorize changes or deployment.
+
 # Database validation
 
 Remote venture-valley-db in APAC accepted the first four migrations during initial testing and 0005_checkout.sql at launch. A read-only count query returned 0 products, 100 plots, 54 compatible building templates and 5 chunks. D1 reported 0.2745 ms SQL time for that single count query. All synthetic submissions, payment rows and webhook events were isolated from production.

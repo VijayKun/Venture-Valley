@@ -1,3 +1,5 @@
+> **Superseded product direction.** This Venture Valley document describes the previous system. See [ROGOR Island](ISLAND.md) for current goals and [the audit](SYSTEMS.md) for dependencies. Historical instructions do not authorize changes or deployment.
+
 # One-time listing checkout
 
 Checkout defaults to off. The current release saves private text drafts, tied to the original browser and hostname. No payment credentials are included. The listing fee buys publication. USD MRR sets the building tier. Manual figures can earn at most a Cottage. User counts are display-only. Higher tiers require independent revenue verification, which is currently unavailable.

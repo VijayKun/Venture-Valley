@@ -1,3 +1,5 @@
+> **Superseded product direction.** This Venture Valley document describes the previous system. See [ROGOR Island](ISLAND.md) for current goals and [the audit](SYSTEMS.md) for dependencies. Historical instructions do not authorize changes or deployment.
+
 # D1 schema
 
 Venture Valley uses the DB binding to venture-valley-db (APAC). The four migrations are authoritative. The launch migration contains five districts, 100 authored plots, nine tiers, 54 tier-compatible models from 30 architectural designs and no product records.

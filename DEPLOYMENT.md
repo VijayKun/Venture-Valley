@@ -1,3 +1,5 @@
+> **Superseded product direction.** This Venture Valley document describes the previous system. See [ROGOR Island](ISLAND.md) for current goals and [the audit](SYSTEMS.md) for dependencies. Historical instructions do not authorize changes or deployment.
+
 # Release procedure
 
 [Production](https://rogor.fun) runs on the venture-valley Worker with [www](https://www.rogor.fun) and [workers.dev](https://venture-valley.vijaykun-venture.workers.dev) aliases. The 17 December release is ccd47bc4-3410-4013-a824-c1a18e615dec. GitHub pushes alone do not deploy.

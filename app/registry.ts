@@ -7,6 +7,7 @@ export const templates=[
  ['Future HQ','Skybridge','Rotunda','Megatower','Crown','Campus']
 ]
 export const facadeScale=1.24
+export const assetVersion='?v=6'
 export const library=styles.flatMap((label,t)=>[0,1,2,3,4,5].map(v=>{
  const id=modelKey(t,v),{w,h}=plot({assigned:t,variant:v,slot:v} as Product)
  const height=t<2?[5.4,6.6,6.4,6.2,5,5.4][v]:t<4?(t===2?4.4:6.4)+[1.12,2.1,.95,1.49,.92,1.52][v]:h+(t===8?6.4:t===7||t===6?4.2:2)

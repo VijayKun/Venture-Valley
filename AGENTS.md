@@ -1,0 +1,35 @@
+# ROGOR Island contributor guidance
+
+Read [ISLAND.md](ISLAND.md) for the current product direction and [SYSTEMS.md](SYSTEMS.md) for technical boundaries. These take precedence over historical Venture Valley materials and old UI copy.
+
+- Build toward a peaceful single-player browser island. Favor low-friction exploration, mobile controls and local simulation.
+- Do not treat startup discovery, founder submissions, metric-based buildings, business rankings, paid placements or an optional directory district as requirements.
+- Preserve reusable systems. Keep legacy functionality and data intact until a separately approved cleanup milestone. Check shared dependencies before proposing retirement.
+- Keep planned features distinct from tested behavior. Documentation work does not authorize code changes, database operations or deployment.
+
+## Permanent development instructions
+
+### Workspace and Git hygiene
+- **Canonical primary workspace & Git repository**: `C:\Users\HP\Desktop\Codex\2026-12-13\hi\work\publish` (active branch: `rogor-island`, branched from `main` at `c9f5a66`; `origin` = `https://github.com/VijayKun/Venture-Valley.git`).
+- Historical pre-reconciliation workspace (`../outputs`) should no longer be treated as primary; develop, build, test, and commit inside `work/publish`.
+- Never commit `node_modules`, `.next*`, `.world-next`, `.wrangler`, `test-results`, `.env*`, `.dev.vars*`, or temporary screenshots/archives.
+- Never read, print, or commit `.env.local`, `.dev.vars`, or Wrangler secrets.
+
+### Engineering & architecture rules
+- **Tech stack**: Keep Next.js 15 (`output: "export"` via `edge-build.ts`), React 19, Three.js / `@react-three/fiber` / `@react-three/drei`, `@react-three/rapier`, Zustand, Tailwind CSS 4, TypeScript, and Cloudflare Workers + D1 (`worker.mjs`, `wrangler.jsonc`). Do not replace the stack or rebuild from scratch.
+- **No unnecessary UI redesigns**: Preserve existing UI styling, HUD conventions, controls (`WASD`, `Shift`, `Space`, `M`, `E`, `B`, `F`, `G`/`1-5`, touch joystick), and responsive mobile support.
+- **Reusable 3D systems**: Share `Scene.tsx` (`Player`, `StableResolution`, shadow throttling), `TrailRig.ts`, `TravelTools.tsx`, `Emotes.tsx`, `Swimmer.ts`, `Lighting.tsx`, `Grove.ts`, `Surfaces.ts`, `models.ts` (`batch()`), `Property.tsx` (`shared()`), and `public/buildings/*.glb`.
+- **Legacy retirement gate**: Do not delete Venture Valley routes, `worker.mjs` endpoints, D1 tables/migrations (`migrations/0001_valley.sql`–`0009_visitors.sql`), or `localStorage` keys (`valley-visits`, `valley-draft`, `valley-settings`, `vv-activity`) without a separately approved cleanup plan per `SYSTEMS.md`.
+- **Deployment gate**: Never run `npm run deploy`, `wrangler deploy`, or remote D1 commands (`--remote`) without explicit user approval.
+
+### Verification commands (run in `work/publish/`)
+- Typecheck: `npm run typecheck`
+- Lint: `npm run lint`
+- Unit / offline tests:
+  - `npm run test:allocations`
+  - `npm run test:d1`
+  - `node website.test.mjs`
+  - `node --import tsx rings.test.ts`
+  - `node --import tsx scenery.test.ts`
+- Static edge build (writes `.world-next/`): `npm run build:edge`
+- Local Worker preview (isolated state): `npx wrangler d1 migrations apply venture-valley-db --local --persist-to .wrangler/clean-test` then `npx wrangler dev --local --persist-to .wrangler/clean-test --port 8791`

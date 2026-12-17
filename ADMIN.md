@@ -1,3 +1,5 @@
+> **Superseded product direction.** This Venture Valley document describes the previous system. See [ROGOR Island](ISLAND.md) for current goals and [the audit](SYSTEMS.md) for dependencies. Historical instructions do not authorize changes or deployment.
+
 # Venture Valley administration
 
 Open the assigned admin URL directly on the production domain. Only the sign-in page is public. Sign in using the Worker secret VV_ADMIN_KEY. Keep it outside Git, screenshots and logs. The key stays in page memory until refresh, sign-out or 15 minutes without keyboard or pointer input. Rotate it via Wrangler secret put if disclosed. Anyone with the key can view private submissions and manage publication.

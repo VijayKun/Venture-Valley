@@ -16,7 +16,7 @@ try{
   observer.observe(canvas,{attributes:true,attributeFilter:['width','height']})
   for(let i=0;i<6;i++){
    const end=performance.now()+68
-   while(performance.now()<end){}
+   while(performance.now()<end){ /* intentional busy wait for stall test */ }
    await new Promise(resolve=>setTimeout(resolve,510))
   }
   observer.disconnect()

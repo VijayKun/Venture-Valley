@@ -3,10 +3,10 @@ import {useGLTF,Detailed} from '@react-three/drei'
 import {useMemo,Suspense} from 'react'
 import * as T from 'three'
 import {Product,variant,useWorld} from './data'
-import {assetFor} from './registry'
+import {assetFor,assetVersion} from './registry'
 import {windows} from './Lighting'
 const materials=new Map<string,T.Material>()
-function shared(color:string,slot:string){
+export function shared(color:string,slot:string){
  const h={h:0,s:0,l:0}
  new T.Color(color).getHSL(h)
  const tint=color==='#ffffff'?color:'#'+new T.Color().setHSL(Math.round(h.h*24)/24,Math.min(.62,Math.round(h.s*4)/4),Math.max(.22,Math.min(.74,Math.round(h.l*6)/6))).getHexString()
@@ -16,7 +16,7 @@ function shared(color:string,slot:string){
  return materials.get(key)!
 }
 function Asset({p}:{p:Product}){
- const info=assetFor(p),{scene}=useGLTF(info.asset+'?v=6')
+ const info=assetFor(p),{scene}=useGLTF(info.asset+assetVersion)
  const quality=useWorld(s=>s.quality)
  const objects=useMemo(()=>{
  const v=variant(p)

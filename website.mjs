@@ -76,10 +76,11 @@ const topics=[
  ['Entertainment',/\b(games?|movies?|music|entertainment)\b/i],
  ['Productivity',/\b(tasks?|notes?|workspace|planner|productivity|project management)\b/i]
 ]
+const controlChars=new RegExp('['+String.fromCharCode(0)+'-'+String.fromCharCode(31)+String.fromCharCode(127)+'\\u202a-\\u202e\\u2066-\\u2069]','g')
 export function extractPage(html,url){
  const meta=new Map()
  let title='',inside=false,icon='',score=0,ended=false
- const clean=(s,n)=>s.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim().slice(0,n)
+ const clean=(s,n)=>s.replace(controlChars,' ').replace(/\s+/g,' ').trim().slice(0,n)
  function asset(s){
   try{const u=publicPage(s,url);return u.href.length<=1500?u.href:''}catch{return ''}
  }

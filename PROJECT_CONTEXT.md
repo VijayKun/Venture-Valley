@@ -1,0 +1,77 @@
+# Project Context
+
+## 1. Product Vision & Strategic Shift
+
+The project is transitioning from **Venture Valley** (a single-player 3D SaaS product directory hosted at `rogor.fun`) to **ROGOR Island** (*"A little world away from the world."*), a peaceful single-player 3D exploration island in the browser.
+
+- **Authoritative vision**: [ISLAND.md](ISLAND.md) and [README.md](README.md).
+- **System inventory & retirement gates**: [SYSTEMS.md](SYSTEMS.md).
+- **Historical specification**: [VENTURE_VALLEY_HISTORY.md](VENTURE_VALLEY_HISTORY.md) and the Venture Valley operational docs (`ADMIN.md`, `PAYMENTS.md`, `DATABASE_*.md`, `DEPLOYMENT*.md`, `INFRASTRUCTURE.md`, `COST_ESTIMATION.md`), all marked with superseded-direction notices.
+- **Scope boundary**: ROGOR Island has **no** accounts, **no** scores/rankings, **no** paid listings/monetization, and **no** startup/creator directory district (explicitly superseding the earlier hybrid draft in `../work/pre-clarification-iqRwPn/IslandPlan.ts.txt`).
+- **Four target island regions** (planned in `ISLAND.md` and partially scaffolded in `app/island/land.ts`):
+  1. **Welcome Village** — central fountain plaza, flowering trees, café/library/bakery/post office/cottages.
+  2. **Sunset Beach** — sandy shore, palms, calm ocean water, wooden pier, lighthouse.
+  3. **Whispering Forest** — winding trails, woodland pond with deck, fireflies/flowers, hidden cabin.
+  4. **Moonlight Hills** — elevated northern terrain, lookout building, telescope, campsite/campfire, open horizon.
+
+## 2. Technology Stack
+
+Verified from `package.json`, `tsconfig.json`, `next.config.mjs`, `edge-build.ts`, `wrangler.jsonc`, and `eslint.config.mjs`:
+
+- **Runtime**: Node.js `v24.20.0`, TypeScript `^5.9.3` (`strict: false`, `noEmit: true`).
+- **Frontend Framework**: Next.js `^15.5.29` (App Router; static export via `edge-build.ts`), React `^19.3.1`, React DOM `^19.3.1`.
+- **3D & Physics**: `three` `^0.187.0`, `@react-three/fiber` `^9.8.2`, `@react-three/drei` `^10.7.9`, `@react-three/rapier` `^2.2.0`.
+- **State & UI**: `zustand` `^5.1.0`, `lucide-react` `^1.91.0`, Tailwind CSS `^4.3.5` (`@tailwindcss/postcss`), `@fontsource-variable/nunito`.
+- **Backend & Validation (Legacy / Active Production Worker)**:
+  - Primary production backend: Cloudflare Worker (`worker.mjs`, `payments.mjs`, `website.mjs`) + Cloudflare D1 (`venture-valley-db`) + `ASSETS` binding + rate-limit bindings (`METADATA_LIMIT`, `WRITE_LIMIT`, `READ_LIMIT`).
+  - Dependencies: `zod` `^4.6.7`, `htmlparser2` `^12.0.0`, `ipaddr.js` `^2.5.0`, `standardwebhooks` `^1.4.2`.
+  - Secondary/legacy local dev backend (excluded from `edge-build.ts` export): Next.js API route `app/api/world/*` using PostgreSQL (`pg`, `@neondatabase/serverless`, `@electric-sql/pglite`, `schema.sql`).
+- **Tooling & Testing**: `wrangler` `^4.173.1`, `tsx` `^4.23.16`, `playwright` `^1.66.0`, `eslint` `^9.39.5` + `typescript-eslint` `^8.75.0`.
+
+## 3. Repository & Directory Structure
+
+- **Canonical primary workspace & Git repository**: `C:\Users\HP\Desktop\Codex\2026-12-13\hi\work\publish` (branch `rogor-island`, branched from `main` at `c9f5a66`, reconciled with `../outputs` on 2026-12-17).
+- `../outputs` was the earlier Codex working copy; its `/island` implementation, shared 3D updates, and updated docs have been reconciled into `work/publish`, and `npm ci` + `.wrangler/clean-test` are configured directly in `work/publish`.
+
+Key paths inside `work/publish/`:
+- `app/page.tsx`, `app/layout.tsx`, `app/Game.tsx`, `app/style.css` — Root `/` entry point (currently Venture Valley experience).
+- `app/island/` — In-progress ROGOR Island route (`/island`):
+  - `page.tsx`, `layout.tsx`, `island.css` — Client bootstrap (`ROGOR Island` title/styles, mobile touch stick, map dialog).
+  - `land.ts` — Shared coastline math (`radius`, `outline`, `shore`), `pond`, `rise`, `ground`, `deck`, `elevation`, `immersion`, `trails`, `pathDistance`, `regionAt`, `destinations`, and `homes` (7 cottages/buildings).
+  - `Landscape.tsx` — Procedural vertex-colored island terrain, custom GLSL `Sea`, `Plaza`, `Cottage` LOD GLB loader, wooden piers, lighthouse, palms, lookout/campfire, deterministic trees/bushes, shoreline colliders, and Rapier `<Physics>` + `<Player island .../>`.
+  - `Island.tsx` — HUD, map `<dialog>` with SVG island trail map & fast travel, day/night toggle, keyboard/touch input bindings, `TravelTools`, `Emotes`.
+- Shared 3D / Gameplay Engine (`app/`):
+  - `Scene.tsx` — `<Canvas>` wrapper, `StableResolution` adaptive DPR, `Player` (Rapier `CapsuleCollider`, walking/running/jumping/cycling/swimming/seating, camera orbit & box-occlusion raycast, `island` elevation lift), `House`, `Sign`, `World`, `Life`, `Petals`.
+  - `models.ts` — `batch()` instanced geometry batcher (`Box`, `Dodecahedron`, `Cylinder`, `Cone`, `Icosahedron`, `Plane`, foliage variants), `town()`, `neighborhood()`, `townScenery()`.
+  - `Plaza.tsx` — `plazaGround(night, island)` and `Plaza({island})` (fountain jets, benches, arch, kiosks, boards, `guide` NPC).
+  - `Property.tsx` — `shared(color, slot)` quantized material cache and `Property` LOD GLB renderer (`/buildings/property-{t}-{v}.glb?v=6`).
+  - `TrailRig.ts` — Procedural explorer/founder skeletal rig (`scout` + blink).
+  - `TravelTools.tsx` — Bike riding (`B` key, procedural bike + ik-like leg animation, brake) & bench seating (`F` key).
+  - `Emotes.tsx` — 5 local gestures (`Wave`, `Cheer`, `Dance`, `Bow`, `Spin` via `G` or `1`–`5`).
+  - `Swimmer.ts` & `Water.ts` — Swimming animation/wake/spray and Venture Valley water depth mask.
+  - `Lighting.tsx` — `Atmosphere` sky/fog/sun/hemisphere clock and `windows` emissive shader (`dusk` uniform).
+  - `Grove.ts`, `Canopy.ts`, `Surfaces.ts` — Procedural branching trees, 512×512 canvas leaf/blossom/bark textures with wind shader, and procedural surface grain textures.
+  - `Coast.tsx`, `Falls.tsx`, `Skyline.tsx`, `StreetLife.tsx`, `ValleyDetails.tsx` — Venture Valley environment scenery, animated boats, waterfall, mountain lettering, street life, stars/fireflies/birds.
+- Venture Valley Directory / Submission / Admin Surface:
+  - `app/data.ts`, `app/registry.ts`, `app/stream.ts`, `app/listing.ts`, `app/founders.ts`, `app/Founder.tsx`, `app/Conversation.tsx`, `app/Submit.tsx`, `app/AvatarEditor.tsx`, `app/ListingAccess.tsx`, `app/ValleyLinks.tsx`.
+  - `public/buildings/*.glb` (54 assets), `public/scout.glb`, `public/brands/*.png`, `public/admin881904317.html`, `public/admin.js`, `public/admin.css`, `public/privacy.html`, `public/terms.html`, `public/refunds.html`.
+- Backend, Migrations & Edge Build:
+  - `worker.mjs`, `payments.mjs`, `website.mjs`, `pending.mjs`, `character.mjs`
+  - `migrations/0001_valley.sql` through `0009_visitors.sql` (D1 SQLite schema)
+  - `schema.sql` (alternate PostgreSQL schema for `app/api/world/*`)
+  - `edge-build.ts`, `edge-headers`, `wrangler.jsonc`
+
+## 4. Database Schemas & Integrations (Verified, No Secrets Exposed)
+
+### Cloudflare D1 (`migrations/0001_valley.sql`–`0009_visitors.sql`)
+- Core tables: `users` (browser session/recovery hashes), `founders`, `products` (`pending`/`published`/`hidden`/`demo`), `product_metrics`, `proposals`, `districts`, `building_tiers`, `building_templates`, `world_chunks`, `world_plots`, `product_buildings`, `founder_npcs`, `building_upgrade_history`, `world_state`, `submission_limits`, `search_terms`, `publication_guard`.
+- Payments & analytics tables: `payments`, `payment_webhook_events`, `browser_activity` (`0004`), `daily_sessions` (`0008`), `counted_browsers` & `visitor_totals` (`0009`).
+- Views & triggers: `listing`, `visible`, `enforce_payment`, `no_direct_publish`, `compatible_plot`, `lock_checkout`, `validate_checkout`, `listing_fee`, `session_first`/`session_return`, `visitor_once`/`count_browser`/`count_return`.
+- Note: `DATABASE_SCHEMA.md` historically states "four migrations are authoritative"; actual repository contains 9 numbered migrations (`0001`–`0009`).
+
+### External Integrations & Config (`wrangler.jsonc`, `.env.example`, `worker.mjs`, `payments.mjs`, `website.mjs`)
+- **Cloudflare Workers**: `venture-valley` Worker, routes `rogor.fun` & `www.rogor.fun`, static asset directory `.world-next/out`, `run_worker_first` on `/api/*`, `/admin`, `/admin/`, `/admin.html`.
+- **Dodo Payments (`payments.mjs`)**: Standard Webhooks verification (`DODO_WEBHOOK_SECRET`), `DODO_MODE` (`off` default; `test` only on `localhost`/`127.0.0.1`; `live` only on `rogor.fun`/`www.rogor.fun`), fixed USD 19 (`1900` minor units) checkout flow.
+- **Website Metadata Importer (`website.mjs`)**: Anonymous HTTPS GET with Cloudflare DoH (`cloudflare-dns.com/dns-query`) SSRF/unicast IP validation via `ipaddr.js`, HTML parsing via `htmlparser2`, rate-limited (`METADATA_LIMIT` 6/min).
+- **Admin (`worker.mjs`, `public/admin881904317.html`)**: Bearer token checked against `VV_ADMIN_KEY` (>= 32 chars) via SHA-256 comparison.
+- **Local-only files (gitignored)**: `.env.local`, `.dev.vars`. Contents intentionally not inspected/exposed.

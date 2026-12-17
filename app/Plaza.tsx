@@ -9,7 +9,7 @@ import {batch,wood,cream,trim} from './models'
 
 export const guide:Product={category:'Guide',date:'2026-01-01',url:'/',status:'Undisclosed',visits:0,description:'Welcome to Venture Valley',id:'guide',name:'Welcome Plaza',founder:'Venture Guide',accessory:'Scarf',shirt:'#19796a',hair:'#813923',cut:'Bun',slot:1}
 export const places:[string,number,number][]=[['Leaderboard',-6.7,2],['Guide',3,3.55],['World map',-5.6,-3.9],['List your building',6.7,2]]
-export function plazaGround(night:boolean){
+export function plazaGround(night:boolean,island=false){
  const {b,solid,finish,seats}=batch()
  b(0,.052,0,23,.09,23,'#c0a384',2)
  // Shallow circular inlays leave the path to the fountain open.
@@ -78,7 +78,7 @@ export function plazaGround(night:boolean){
  b(-5.6,.68,-3.9,.55,1.14,.55,wood)
  b(-5.6,1.29,-3.9,2.75,.17,1.52,wood,0,0,0,.32)
  solid(-5.6,-3.9,2.75,1.5,1.6)
- solid(3,3.55,.6,.6,1.9)
+ if(!island)solid(3,3.55,.6,.6,1.9)
  return finish(true)
 }
 function Board({x,y,z,w,h,text,map=false}:{x:number;y:number;z:number;w:number;h:number;text:string;map?:boolean}){
@@ -115,14 +115,14 @@ function Board({x,y,z,w,h,text,map=false}:{x:number;y:number;z:number;w:number;h
  useEffect(()=>()=>texture.dispose(),[texture])
  return <mesh position={[x,y,z]} rotation-x={map ? .32-Math.PI/2 : 0}><planeGeometry args={[w,h]}/><meshBasicMaterial map={texture} side={T.DoubleSide}/></mesh>
 }
-export function Plaza(){
+export function Plaza({island=false}:{island?:boolean}){
  const jets=useRef<T.InstancedMesh>(null!),m=useMemo(()=>new T.Matrix4(),[])
  useFrame(({clock})=>{for(let i=0;i<96;i++){const a=(i%8)*Math.PI*.25,t=(Math.floor(i/8)/12+clock.elapsedTime*.8)%1,r=.85+t*.99;m.makeTranslation(Math.sin(a)*r,2.16+t*.66-2*t*t,Math.cos(a)*r);jets.current.setMatrixAt(i,m)}jets.current.instanceMatrix.needsUpdate=true})
  return <>
  <instancedMesh ref={jets} args={[undefined,undefined,96]}><sphereGeometry args={[.074,6,4]}/><meshBasicMaterial color="#a0ecf8"/></instancedMesh>
- <Board x={-6.7} y={2.28} z={2.12} w={2.9} h={.69} text="Leaderboard"/>
- <Board x={-5.6} y={1.385} z={-3.869} w={2.6} h={1.38} text="World map" map/>
- <Board x={6.7} y={2.28} z={2.12} w={2.9} h={.69} text="List a product"/>
- <Founder p={guide} i={-5} position={[3,3.55]}/>
+ <Board x={-6.7} y={2.28} z={2.12} w={2.9} h={.69} text={island?"Postcards":"Leaderboard"}/>
+ <Board x={-5.6} y={1.385} z={-3.869} w={2.6} h={1.38} text={island?"Island trails":"World map"} map={!island}/>
+ <Board x={6.7} y={2.28} z={2.12} w={2.9} h={.69} text={island?"Gelato":"List a product"}/>
+ {!island&&<Founder p={guide} i={-5} position={[3,3.55]}/>}
  </>
 }

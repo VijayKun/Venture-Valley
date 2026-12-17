@@ -495,7 +495,7 @@ export default function Game() {
   useEffect(() => {
 
     // Every new session starts at the plaza. Only explicit product links travel on boot.
-    try { localStorage.removeItem("valley-lake-view") } catch {}
+    try { localStorage.removeItem("valley-lake-view") } catch { /* ignore storage access errors */ }
     Object.assign(c,{x:spawn[0],z:spawn[1],angle:spawn[2],pitch:.32,zoom:8.4,warp:null,
       intro:new URLSearchParams(location.search).get('product') ? 0 : 2.55})
     const stopStream=startStream()

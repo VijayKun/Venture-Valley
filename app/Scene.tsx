@@ -1,3 +1,4 @@
+import {elevation,immersion,regionAt} from './island/land'
 import {swimmer} from './Swimmer'
 import {depth} from './Water'
 import {transport} from './TravelTools'
@@ -144,7 +145,7 @@ function House({ p, i }: { p: Product; i: number }) {
     </group>
   );
 }
-function Player({ walls,seats }: { walls: Solid[],seats:number[][] }) {
+export function Player({ walls,seats,island=false }: { walls: Solid[],seats:number[][],island?:boolean }) {
   const body = useRef<RapierRigidBody>(null!),
     scout = useMemo(()=>trailRig({hair:'#422534',skin:'#ffbf88',outfit:'Jacket',cut:'Crop',accessory:'Backpack',shirt:'#177f80'},true),[])
   const model=useMemo(()=>{
@@ -165,10 +166,10 @@ function Player({ walls,seats }: { walls: Solid[],seats:number[][] }) {
           ([x, z, w, d, h]) =>
             new T.Box3(
               new T.Vector3(x - w / 2 - 0.3, 0, z - d / 2 - 0.3),
-              new T.Vector3(x + w / 2 + 0.3, h + 0.6, z + d / 2 + 0.3),
+              new T.Vector3(x + w / 2 + 0.3, h + 0.6 + (island?elevation(x,z):0), z + d / 2 + 0.3),
             ),
         ),
-    [walls],
+    [walls,island],
   );
   const q=useWorld(s=>s.quality)
  const mobile=useMemo(()=>window.matchMedia('(pointer:coarse)').matches,[])
@@ -202,19 +203,21 @@ useEffect(()=>{const sh=sun.current.shadow
       c.pitch = followPitch;
       c.zoom = followRange;
       Object.assign(scratch,{lastX:x,lastZ:z,range:c.zoom+portrait*2.05,pitch:c.pitch,zoom:c.zoom+portrait*2.05,mix:0})
-      focus.set(x, focusHeight, z);
+      focus.set(x, focusHeight + (island?elevation(x,z):0), z);
       model.rotation.y = a;
       c.warp = null;
     }
     const pos = rb.translation(),
       v = rb.linvel();
-    if(pos.y< -6||!Number.isFinite(pos.x+pos.z)||Math.abs(pos.x)>680000||Math.abs(pos.z)>680000){location.assign('/?spawn=1');return}
+    if(pos.y< -6||!Number.isFinite(pos.x+pos.z)||Math.abs(pos.x)>680000||Math.abs(pos.z)>680000){if(island)c.warp=spawn.slice();else location.assign('/?spawn=1');return}
     if(state.loaded.length&&!c.warp&&walls.some(([x,z,w,d,h,a=0])=>h>1&&pos.y<1&&Math.abs((x-pos.x)*Math.cos(a)-(z-pos.z)*Math.sin(a))<w/2-.08&&Math.abs((z-pos.z)*Math.cos(a)+(x-pos.x)*Math.sin(a))<d/2-.08)){c.warp=spawn.slice();return}
     c.x = pos.x;
     c.z = pos.z;
-    const wet=depth(c.x,c.z,!state.extent[0]&&!state.extent[2])
+    // Keep horizontal collision in a flat plane and project the rig onto the island.
+    const lift=island?elevation(c.x,c.z):0
+    const wet=island?immersion(c.x,c.z):depth(c.x,c.z,!state.extent[0]&&!state.extent[2])
     const swimming=wet>0
-    const offshore=c.z>102
+    const offshore=island||c.z>102
     if(swimming!==state.swimming)set({swimming})
     const down = (...keys: string[]) => Number(keys.some((key) => k.has(key)));
     let u = down("d", "arrowright") - down("a", "arrowleft") + c.joy[0],
@@ -224,7 +227,7 @@ useEffect(()=>{const sh=sun.current.shadow
      u*=strength;f*=strength
     }
     const len = Math.hypot(u, f),
-      speed = state.panel ? 0 : (swimming ? 3.35 : state.ride ? (k.has("shift")?15:12) : k.has("shift") ? 9 : 4.8) / Math.max(len, 1);
+      speed = state.panel ? 0 : (swimming ? 3.35 : state.ride ? (k.has("shift")?15:12) : island ? (k.has("shift")?5.6:2.4) : k.has("shift") ? 9 : 4.8) / Math.max(len, 1);
     const dx = (u * Math.cos(c.angle) + f * Math.sin(c.angle)) * speed,
       dz = (f * Math.cos(c.angle) - u * Math.sin(c.angle)) * speed;
     const damp = (a: number, b: number) => T.MathUtils.damp(a, b, 14, dt);
@@ -285,14 +288,14 @@ useEffect(()=>{const sh=sun.current.shadow
     pose(scout,swimming||sitting||riding||warped||jumping||len>0||!!state.panel,c.angle,model.rotation.y)
     model.position.set(
       c.x,
-      pos.y - 0.86 + 0.035 * Math.abs(Math.sin(phase.current)) * run,
+      lift + pos.y - 0.86 + 0.035 * Math.abs(Math.sin(phase.current)) * run,
       c.z,
     );
     model.scale.y = riding?1:1 + 0.014 * Math.sin(clock.elapsedTime * 3);
     gear.update(model,warped?0:Math.min(step,1),warped?1:dt,sitting?seat:null,riding,Math.hypot(v.x,v.z),turn,!!len&&!jumping&&!state.panel)
-    swim(model,dt,wet,offshore?-.44:.071,Math.hypot(v.x,v.z),warped,wake.current,spray.current)
+    swim(model,dt,wet,island?-.24:offshore?-.44:.071,Math.hypot(v.x,v.z),warped,wake.current,spray.current)
     gear.group.visible=gear.group.visible&&state.panel!=="Conversation"
-    shadow.current.position.set(model.position.x, Math.hypot(c.x,c.z)<11.6?.121:.072, model.position.z);
+    shadow.current.position.set(model.position.x, lift+(Math.hypot(c.x,c.z)<11.6?.121:.072), model.position.z);
     const grid=42/size
     const sx=Math.round(c.x/grid)*grid,sz=Math.round(c.z/grid)*grid
     const light=sun.current
@@ -301,11 +304,11 @@ useEffect(()=>{const sh=sun.current.shadow
       light.shadow.needsUpdate=true
       shadowTime.current=clock.elapsedTime
     }
-    sun.current.position.set(sx+15,26,sz+10)
-    sun.current.target.position.set(sx,0,sz)
+    sun.current.position.set(sx+15,26+lift,sz+10)
+    sun.current.target.position.set(sx,lift,sz)
     sun.current.target.updateMatrixWorld();
     focus.lerp(
-      scratch.dest.set(c.x, focusHeight - wet*(offshore?1.19:.78) + (riding ? .32:0) + (pos.y - 0.86) * 0.45, c.z),
+      scratch.dest.set(c.x, focusHeight + lift - wet*(offshore?1.19:.78) + (riding ? .32:0) + (pos.y - 0.86) * 0.45, c.z),
       1 - Math.exp(-12 * dt),
     );
     if(c.intro>0){
@@ -341,7 +344,15 @@ useEffect(()=>{const sh=sun.current.shadow
           dist = Math.min(dist, pt.distanceTo(focus) - 0.18);
     scratch.range=Math.min(dist,T.MathUtils.damp(scratch.range,dist,9,dt))
     camera.position.copy(focus).addScaledVector(dir, Math.max(0.38,scratch.range));
-    camera.rotation.set(-viewPitch, a, 0, "YXZ");
+    let aimPitch=viewPitch
+    if(island){
+      const minY=elevation(camera.position.x,camera.position.z)+.36
+      if(camera.position.y<minY){
+        camera.position.y=minY
+        aimPitch=Math.max(viewPitch,Math.atan2(minY-focus.y,Math.max(.1,Math.hypot(camera.position.x-focus.x,camera.position.z-focus.z))))
+      }
+    }
+    camera.rotation.set(-aimPitch, a, 0, "YXZ");
     const inConversation = state.panel === "Conversation" && state.near >= 0;
     model.visible = !inConversation;shadow.current.visible=!inConversation&&!swimming;
     if (inConversation) {
@@ -381,7 +392,7 @@ useEffect(()=>{const sh=sun.current.shadow
       }
     });
     if (state.target >= 0 && near === -1) set({ target: -1 });
-    const zone = Math.hypot(c.x,c.z)<13?5:district(c.x,c.z);const place=places.find(([name,x,z])=>Math.hypot(c.x-x,c.z-z)<(name==="Guide"?2.5:2.75))?.[0]||"";if(place!==state.place)set({place});
+    const zone = island?regionAt(c.x,c.z):Math.hypot(c.x,c.z)<13?5:district(c.x,c.z);const place=island?'':places.find(([name,x,z])=>Math.hypot(c.x-x,c.z-z)<(name==="Guide"?2.5:2.75))?.[0]||"";if(place!==state.place)set({place});
     if (zone !== state.zone || near !== state.near) set({ zone, near });
   });
   return (
@@ -594,7 +605,7 @@ function StableResolution({ceiling}:{ceiling:number}) {
   })
   return null
 }
-export default memo(function Scene() {
+export default memo(function Scene({children}:{children?:React.ReactNode}) {
   const q = useWorld(v=>v.quality);
   const ceiling=useMemo(()=>{
     const touch=window.matchMedia('(pointer:coarse)').matches
@@ -640,7 +651,7 @@ export default memo(function Scene() {
         camera={{ fov: 56, near:.19, far: 440 }}
         gl={{ alpha: true, antialias: true }}
       >
-        <World />
+        {children??<World />}
         {q === "Auto" && <StableResolution ceiling={ceiling}/>}
       </Canvas>
     </div>

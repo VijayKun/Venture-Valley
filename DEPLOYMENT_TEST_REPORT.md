@@ -1,3 +1,5 @@
+> **Superseded product direction.** This Venture Valley document describes the previous system. See [ROGOR Island](ISLAND.md) for current goals and [the audit](SYSTEMS.md) for dependencies. Historical instructions do not authorize changes or deployment.
+
 # Venture Valley launch checks • 13 December 2026
 
 Cloudflare version e6565d34-09d4-4ffc-b12e-5103be7689a6 passed Chrome smoke checks on both custom domains. Both returned zero public products, private submissions enabled, checkout off and no captured browser errors. We checked terms, privacy, visitor count, search, travel, mobile controls and the submission UI. No synthetic submissions were made on production.

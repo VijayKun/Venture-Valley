@@ -16,8 +16,14 @@ for(let d=0;d<5;d++){
 const result=spawnSync(process.execPath,['node_modules/next/dist/bin/next','build',base],{stdio:'inherit',env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'}})
 if(result.status!==0)process.exit(1)
 const hashes=new Set<string>()
-for(const file of ['index.html','404.html']){
- const html=fs.readFileSync(base+'/out/'+file,'utf8')
+function collectHtml(dir:string):string[]{
+ return fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>{
+  const full=dir+'/'+entry.name
+  return entry.isDirectory()?collectHtml(full):entry.name.endsWith('.html')?[full]:[]
+ })
+}
+for(const file of collectHtml(base+'/out').sort()){
+ const html=fs.readFileSync(file,'utf8')
  for(const script of html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi))if(script[1])hashes.add("'sha256-"+createHash('sha256').update(script[1]).digest('base64')+"'")
 }
 const policy="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js/ https://static.cloudflareinsights.com/beacon.min.js 'wasm-unsafe-eval' "+[...hashes].join(' ')+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"

@@ -1,3 +1,5 @@
+> **Superseded product direction.** This Venture Valley document describes the previous system. See [ROGOR Island](ISLAND.md) for current goals and [the audit](SYSTEMS.md) for dependencies. Historical instructions do not authorize changes or deployment.
+
 # Cost and limits
 
 Expected incremental cost is ₹0/month while usage remains within Free quotas. Billing and competing account usage were not independently inspected. No payment method, paid subscription, R2 bucket or plan upgrade was enabled.
