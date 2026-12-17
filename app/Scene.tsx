@@ -372,12 +372,18 @@ useEffect(()=>{const sh=sun.current.shadow
      model.visible=shadow.current.visible=false
      camera.position.set(2,1.54,6.6);camera.rotation.set(-.23,-.32,0,"YXZ")
     }
-    if(inConversation||state.panel==='Guide')scratch.mix=1
+    const inView=island&&!!c.view
+    if(inView&&c.view){
+     if(c.view.hidePlayer)model.visible=shadow.current.visible=false
+     camera.position.set(...c.view.pos)
+     camera.lookAt(...c.view.look)
+    }
+    if(inConversation||state.panel==='Guide'||inView)scratch.mix=1
     if(scratch.mix&&!warped){
       const blend=Math.exp(-dt*12)
       camera.position.lerp(scratch.prev,blend)
       camera.quaternion.slerp(scratch.rotation,blend)
-      if(!inConversation&&state.panel!=='Guide'&&(scratch.mix*=blend)<.002)scratch.mix=0
+      if(!inConversation&&state.panel!=='Guide'&&!inView&&(scratch.mix*=blend)<.002)scratch.mix=0
     }
     let near = -1,
       best = 3.2;
@@ -620,6 +626,7 @@ export default memo(function Scene({children}:{children?:React.ReactNode}) {
         background:"#a2dff8",
       }}
       onPointerDown={(e) => {
+        if (useWorld.getState().panel) return;
         if ((e.target as HTMLElement).tagName === "CANVAS") {
           e.currentTarget.setPointerCapture(e.pointerId);
           c.intro=0;drag.current = [e.clientX, e.clientY];

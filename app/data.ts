@@ -211,6 +211,7 @@ export const spawn=[0,10.4,0];export const control = { brake:false,intro:0,
   zoom: 8.4,
   x: spawn[0], z:spawn[1],
   warp: null as number[] | null,
+  view: null as { pos: [number, number, number]; look: [number, number, number]; hidePlayer?: boolean } | null,
   opening: -1,
 };
 export function visits(){

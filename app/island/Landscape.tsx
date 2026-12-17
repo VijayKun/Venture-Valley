@@ -11,6 +11,8 @@ import {assetVersion} from '../registry'
 import {Plaza,plazaGround} from '../Plaza'
 import {Player} from '../Scene'
 import {shore,pond,ground,elevation,homes,outline,pathDistance} from './land'
+import {stops,Stop} from './stops'
+import {IslandProps} from './Props'
 
 function terrain(){
  const geo=new T.PlaneGeometry(302,302,240,240).rotateX(-Math.PI/2)
@@ -131,8 +133,8 @@ function scenery(){
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
  for(let i=0;i<660;i++){
   const x=rand()*230-115,z=rand()*180-105
-  if(Math.hypot(x,z)<18||shore(x,z)<12||pond(x,z)<3||pathDistance(x,z)<3.8||
-     homes.some(h=>Math.hypot(x-h.x,z-h.z)<7)||Math.hypot(x,z+76)<19)continue
+ if(Math.hypot(x,z)<18||shore(x,z)<12||pond(x,z)<3||pathDistance(x,z)<3.8||
+     homes.some(h=>Math.hypot(x-h.x,z-h.z)<7)||stops.some(s=>Math.hypot(x-s.x,z-s.z)<3.2)||Math.hypot(x,z+76)<19)continue
   const y=elevation(x,z)
   if(x> -34&&rand()<.72){
    b(x,y+.29,z,2,.96,1.7,'#68a348',1)
@@ -143,6 +145,13 @@ function scenery(){
    solid(x,z,.8,.8,h)
   }
  }
+ for(const s of stops){
+  if(s.kind==='sign')solid(s.x,s.z,.8,.45,1.7,s.yaw??0)
+  else if(s.kind==='guide')solid(s.x,s.z,.6,.6,1.9)
+  else if(s.kind==='guestbook'||s.id==='forest-cabin')solid(s.x,s.z,.65,.65,1.3)
+  else if(s.id==='beach-telescope'||s.id==='forest-deck')solid(s.x,s.z,.5,.5,1.6)
+  else if(s.id==='hills-cairn')solid(s.x,s.z,.85,.85,1.2)
+ }
  const ring=outline(23)
  ring.forEach(([x,z],i)=>{
   const [u,v]=ring[(i+1)%ring.length]
@@ -151,7 +160,7 @@ function scenery(){
  return finish(true)
 }
 
-export default function Landscape(){
+export default function Landscape({speaking,onNear}:{speaking:boolean;onNear:(stop:Stop|null)=>void}){
  const {regions,walls,seats,geo}=useMemo(()=>{
   const regions=[plazaGround(true,true),scenery()]
   return {regions,walls:regions.flatMap(r=>r.solids),seats:regions.flatMap(r=>r.seats),geo:terrain()}
@@ -165,6 +174,7 @@ export default function Landscape(){
   <mesh geometry={geo} receiveShadow><meshStandardMaterial vertexColors/></mesh>
   {regions.map(r=><primitive object={r.group} key={r.group.uuid}/>)}
   <Plaza island/>
+  <IslandProps speaking={speaking} onNear={onNear}/>
   <Suspense fallback={null}>{homes.map(h=><Cottage key={h.x} home={h}/>)}</Suspense>
   <Physics gravity={[0,-16,0]}>
    <RigidBody type="fixed" colliders={false}>
