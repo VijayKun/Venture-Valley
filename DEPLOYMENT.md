@@ -1,6 +1,6 @@
 # Release procedure
 
-[Production](https://rogor.fun) runs on the venture-valley Worker with [www](https://www.rogor.fun) and [workers.dev](https://venture-valley.vijaykun-venture.workers.dev) aliases. The 17 December release is 939f2582-fcbb-418e-bcdc-ab20977ab41a. GitHub pushes alone do not deploy.
+[Production](https://rogor.fun) runs on the venture-valley Worker with [www](https://www.rogor.fun) and [workers.dev](https://venture-valley.vijaykun-venture.workers.dev) aliases. The 17 December release is ccd47bc4-3410-4013-a824-c1a18e615dec. GitHub pushes alone do not deploy.
 
 Use Node 24, npm ci and Chrome. The root wrangler.jsonc config targets production. Use a local Worker with isolated D1 for staging. Do not deploy a duplicate preview Worker or run a demo seed remotely.
 

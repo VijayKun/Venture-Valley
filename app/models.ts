@@ -1,3 +1,4 @@
+import {tree,foliage} from './Grove'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {canopy} from './Canopy'
 import {finishSurface} from './Surfaces'
@@ -14,6 +15,7 @@ const geometries = [
   new T.CylinderGeometry(0.5, 0.5, 1, 9),
   new T.ConeGeometry(0.5, 1, 8),
   new T.IcosahedronGeometry(0.55),new T.ConeGeometry(.5,1,4,1,true),new T.IcosahedronGeometry(.5),
+  new T.PlaneGeometry(),new T.CylinderGeometry(.25,.52,1,6,1,true),new T.PlaneGeometry(),
 ];
 export type Solid = [number, number, number, number, number, number?];
 export function batch() {
@@ -46,7 +48,7 @@ export function batch() {
     if(c==="#ffc43c"&&y>3&&h>.5)lamps.push([x,y,z])
     obj.position.set(x, y, z);
     obj.scale.set(w, h, d);
-    obj.rotation.set(rx, ry, rz);
+    obj.rotation.set(rx, ry, rz, k===8||k===7||k===9?'YXZ':'XYZ');
     obj.updateMatrix();
     if(k===3&&h<.5)k=5;if(k===1&&h<.85)k=6;
     (c === "#ffcd66" || c === "#f7bd6a" || c === "#ffc43c" ? glow : data)[
@@ -92,7 +94,8 @@ export function batch() {
         };
       }
       if(i===1)canopy(mesh.material,wind)
-      mesh.castShadow=i<5;mesh.receiveShadow=true;
+      if(i>=7)foliage(mesh,i)
+      mesh.castShadow=i<5||i>=7;mesh.receiveShadow=true;
       group.add(mesh);
     });
     glow.forEach((list, i) => {
@@ -248,8 +251,7 @@ function cityBlock(a:ReturnType<typeof batch>,d:number,i:number){
   b(0,.59,-.53,4.58,.14,2.18,'#547851')
   solid(x-.53*Math.sin(yaw),z-.53*Math.cos(yaw),4.85,2.45,.73,yaw)
   for(const s of [-1,1]){
-   b(s*1.52,1.82,-.55,.25,2.8,.25,wood,2)
-   b(s*1.52,3.56,-.55,2.18,2.86,2.17,s<0?'#4c936c':'#77af65',1)
+   tree(b,s*1.52,-.55,3.55,1.12,s<0?'#659b62':'#81b557',s+i)
    b(s*1.09,.32,2.76,.13,.56,.55,steel)
   }
   for(const j of [-1,0,1]){
@@ -366,10 +368,10 @@ export function town(products:Product[]){
    }else{
     // Vacant parcels stay green until a listing takes the lot.
     const h=3.1+1.4*Math.sin(i*8+d)+d*.16
-    b(0,h*.4,0,.42,h*.8,.42,wood,2)
+
     solid(x,z,.48,.48,h)
     const tint=['#7db94e','#ef9e92','#4d9d62','#f4b643','#75af41'][(i*3+d)%5]
-    for(let j=0;j<3;j++)b(Math.sin(j*3.7)*.84,h+j*.44,Math.cos(j*3.7)*.83,3.6,3.52,3.5,tint,1)
+    tree(b,0,0,Math.max(3.2,h+.72),2.16,tint==='#ef9e92'?'blossom':tint,i+d*17)
     for(let k=-2;k<=2;k++){
      b(k*.73,.33,1.8,.95,.71,.92,'#649c44',1)
      b(k*.73,.72,1.84,.34,.29,.3,k%2?'#ffbf45':'#fff4bf',1)
@@ -394,10 +396,10 @@ export function town(products:Product[]){
   if(parcels.some(p=>(x-p.x)**2+(z-p.z)**2<64))continue
   if(streets.some(r=>r.points.some(([u,v])=>(x-u)**2+(z-v)**2<32)))continue
   const h=2.5+.7*Math.cos(i)
-  b(x,h/2,z,.43,h,.43,wood,2)
+  if(z<0)b(x,h/2,z,.43,h,.43,wood,2)
   solid(x,z,.43,.43,4)
   if(z<0)for(let k=0;k<3;k++)b(x,h+k*.92,z,3.32-.59*k,2.76,3.32-.59*k,['#307257','#418c60','#73b453'][k],3)
-  else b(x,h+1,z,4.8,5,4.8,i%3?'#63a741':'#ffaeb0',1)
+  else tree(b,x,z,h+1.18,2.16,i%3?'#75af53':'blossom',i)
   for(let k=-1;k<=1;k++)b(x+k*.7,.28,z+1,.75,.64,.78,k?'#649c44':'#ffcf72',1)
  }
  const result=a.finish(true)
@@ -438,7 +440,7 @@ export function neighborhood(X:number,Z:number,d:number,night:boolean,initial?:P
  b(X,.014,Z,5,.04,68,road)
  for(const z of [-28,-21,-14,-7,7,14,21,28])for(const side of [-1,1]){
  const x=X+side*3.9
- b(x,1.5,Z+z,.36,3,.36,wood,2);b(x,3.8,Z+z,3.3,4,3.3,z>0?'#549969':'#a5c453',1);solid(x,Z+z,.4,.4,5)
+ tree(b,x,Z+z,3.9,1.7,z>0?'#549969':'#a5c453',z);solid(x,Z+z,.4,.4,5)
  }
  if(initial)townScenery(a,d,initial)
  return a.finish(true)

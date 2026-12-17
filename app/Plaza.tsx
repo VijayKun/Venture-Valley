@@ -1,3 +1,4 @@
+import {tree} from './Grove'
 import {streets,bridges} from './data'
 import Founder from './Founder'
 import {Product} from './data'
@@ -25,8 +26,8 @@ export function plazaGround(night:boolean){
  b(x,2,z,.16,4,.16,trim,2);b(x,4.25,z,.66,.92,.66,night?'#ffc43c':cream)
  b(x,4.87,z,1.09,.45,1.09,trim,3);solid(x,z,.24,.24,4)
  }else if(k%4===0||k===7||k===9||k===1||k===15){
- b(x,1.8,z,.55,3.65,.55,wood,2);solid(x,z,.66,.66,5)
- for(let j=0;j<4;j++)b(x+Math.sin(j*2),4.25+j*.48,z+Math.cos(j*2),4.35,3.65,4.1,k%2?'#f7a4b3':'#78ad39',1)
+ tree(b,x,z,4.75,2.68,k%2?"blossom":"#77aa58",k);solid(x,z,.66,.66,5)
+
  b(x,.24,z,3.2,.48,3.2,'#b49272',2)
  for(let j=0;j<23;j++){const u=x+Math.sin(j)*1.22,v=z+Math.cos(j)*1.22;b(u,.64,v,.89,.74,.87,'#78ad3a',1);b(u,.99,v,.28,.31,.3,j%2?'#ffb632':'#fff3cb',1)}
  }else if(k===5||k===11){
