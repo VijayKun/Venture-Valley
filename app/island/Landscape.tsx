@@ -1,3 +1,5 @@
+import {lighthouse,wreck} from './maritime'
+import {CoastDetails} from './CoastPlay'
 import {headlands,coconut} from './headlands'
 import {innerShore,innerDistance,outerDistance} from './land'
 import {Wonders} from './Wonders'
@@ -316,14 +318,8 @@ function scenery(){
    if(i%2===0)b(lx+.12,-.16,lz-.08,.24,.12,.24,w?cream:'#f4a2b8',1)
   }
  }
- at(-24,88)
- for(let i=0;i<5;i++)b(0,1.65+3.3*i,0,6-i*.46,3.3,6-i*.46,i%2?'#cc4934':cream,2)
- b(0,16.6,0,5,.4,5,trim,2)
- b(0,18,0,3,2.6,3,'#ffc43c',2)
- b(0,20.1,0,5,2.3,5,'#b43930',3)
- b(0,1.55,2.87,1.6,3,.34,wood)
- solid(-24,88,5.8,5.8,21)
- at()
+ lighthouse({at,b,solid})
+ wreck({at,b,solid})
  for(const x of [-37,-15,-10,12,19,32,46]){
   coconut({at,b,solid},x,86+4*Math.sin(x),x)
  }
@@ -425,7 +421,7 @@ export default function Landscape({speaking,onNear,onReady,witness}:{witness:Rea
   else if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}
  })},[regions,geo,groundMat,grass])
  return <>
-  <Atmosphere/><Wonders walls={walls} witness={witness}/><Sea/><Residents/><Fauna walls={walls}/><Life/><Campfires/><Moments/>
+  <Atmosphere/><Wonders walls={walls} witness={witness}/><Sea/><Residents/><Fauna walls={walls}/><Life/><Campfires/><Moments/><CoastDetails/>
   <mesh geometry={geo} material={groundMat} receiveShadow/>
   {grass&&<primitive object={grass}/>}
   {winter&&<WinterEffects/>}

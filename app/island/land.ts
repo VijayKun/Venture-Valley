@@ -1,8 +1,9 @@
+import {shipFloor} from './coastSites'
 // World units are also the atlas coordinates. Positive Z is south.
 export type Point = [number, number]
 export const destinations = [
   { name: 'Welcome Village', x: 0, z: 10.4, yaw: 0, hint: 'Fountain & flowering trees', color: '#bf6238' },
-  { name: 'Sunset Beach', x: 0, z: 94, yaw: Math.PI, hint: 'Lighthouse & pier', color: '#a25d25' },
+  { name: 'Sunset Beach', x: 0, z: 94, yaw: Math.PI, hint: 'Lighthouse & pirate ship', color: '#a25d25' },
   {
     name: 'Whispering Forest',
     x: -49,
@@ -252,10 +253,12 @@ export function deck(x: number, z: number) {
   )
 }
 export function elevation(x: number, z: number) {
+  const floor = shipFloor(x,z)
+  if (floor>=0) return floor
   return deck(x, z) ? 0.16 : Math.max(0, ground(x, z))
 }
 export function immersion(x: number, z: number) {
-  if (deck(x, z)) return 0
+  if (deck(x, z) || shipFloor(x,z)>=0) return 0
   return smooth((-Math.min(shore(x, z), pond(x, z), lake(x, z)) - 0.55) / 1.7)
 }
 

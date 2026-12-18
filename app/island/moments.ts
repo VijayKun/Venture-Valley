@@ -20,6 +20,7 @@ export function readFriend() {
   return blank
 }
 export const useMoment = create(() => ({
+  chest: false,
   stones: 0,
   id: '',
   friend: readFriend(),

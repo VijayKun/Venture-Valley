@@ -153,6 +153,17 @@ export const stops: Stop[] = [
   ],
  },
  {
+  id: 'tower-stairs', name:'Lighthouse stairs',kind:'detail',category:'Landmark',region:1,
+  prompt:'Enter lighthouse',x:-24,z:91.55,radius:2.7,subtitle:'Sunset Beach',
+  mysteryHint:'A wooden door on the seaward side of the striped tower',lines:['Climb the spiral stairs for a view over the bay.'],
+ },
+ {
+  id:'wreck-chest',name:'The Salt Sparrow',kind:'detail',category:'Location',region:1,
+  prompt:'Inspect pirate chest',x:16.2,z:111,radius:2.95,subtitle:'Sunset Beach',
+  mysteryHint:'Follow the broken mast east of the pier',lines:['The crew left their treasure behind.'],
+  camera:{pos:[18.05,3.68,109.24],look:[16.2,1.94,111],hidePlayer:true},
+ },
+ {
   id: 'beach-lighthouse-sign',
   region: 1,
   kind: 'sign',

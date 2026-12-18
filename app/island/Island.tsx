@@ -28,6 +28,7 @@ import {
  guestbookRemove,
 } from './stops'
 import {SwingControls,StackControls,PierScope,Hold,Letter,Sky,SnowBuilder,Wish} from './Activities'
+import {CoastControls} from './CoastPlay'
 import {begin,useMoment,constellations} from './moments'
 import './island.css'
 
@@ -185,6 +186,7 @@ function InteractionView({
  const [author, setAuthor] = useState('')
  const [note, setNote] = useState('')
 
+ if(stop.id==='tower-stairs'||stop.id==='wreck-chest')return <CoastControls towerMode={stop.id==='tower-stairs'} close={onClose}/>
  const swing=stop.id==='forest-swing'
  if(swing||stop.id==='hills-cairn'||stop.id==='beach-telescope'){
   return <div className="isleSceneCard playPad">
