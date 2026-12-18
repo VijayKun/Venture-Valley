@@ -1,3 +1,4 @@
+import {climate} from './sky'
 import {living} from './living'
 import * as T from 'three'
 import { useFrame } from '@react-three/fiber'
@@ -16,7 +17,7 @@ export function Life() {
     [],
   )
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime
+    const t = living.reduced ? 0 : clock.elapsedTime
     function place(
       mesh: T.InstancedMesh,
       i: number,
@@ -46,7 +47,7 @@ export function Life() {
         place(
           haze.current,
           n++,
-          x + a * a * 2,
+          x + a * a * (2+climate.wind*2),
           elevation(h.x, h.z) + (h.asset === 'property-1-1' ? 6.37 : 8.07) + 4 * a,
           z + 0.2 * Math.sin(i + t),
           r,

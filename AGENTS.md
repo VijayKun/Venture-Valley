@@ -1,5 +1,11 @@
 # ROGOR Island contributor guidance
 
+## Living Island maintenance
+
+- Check PROJECT_CONTEXT.md for schedules and HANDOFF.md for local test controls. Extend the existing R3F frame loop, island minute store, nearest-stop selection and v1 journal. Never expose the local simulation controls through a public query parameter.
+- Keep optional encounters out of landmark totals. Use stable discovery IDs and preserve stored IDs across seasons. Require proximity and interaction for animal sightings and visible effects for sky discoveries.
+- Run node --import tsx wildlife.test.ts plus living.test.mjs and living-performance.mjs against the local production preview. Compare the same viewport and spawn before changing budgets. No remote services are required.
+
 ## Official site and release notes
 
 - Keep the playable root in app/page.tsx and app/Arrival.tsx. Preserve automatic entry after scene readiness and audio unlock on the first gesture.

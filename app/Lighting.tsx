@@ -1,3 +1,4 @@
+import {climate} from './island/sky'
 import * as T from 'three'
 import {useMemo,useRef} from 'react'
 import {useFrame} from '@react-three/fiber'
@@ -31,6 +32,7 @@ export function Atmosphere(){
  const [sky,horizon,dark,blue,day,moon,gold,ice,rose,apricot,soil,bounce]=palette
  const sun=main.current??(main.current=scene.getObjectByName('mainSun') as T.DirectionalLight)
  if(sun){sun.intensity=winter?1.63-1.21*n:2.1-1.57*n;sun.color.copy(gold).lerp(ice,n).lerp(apricot,sunset*.8)}
+ if(sun)sun.intensity*=1-.19*climate.fog-.08*climate.snow
  const light=hemi.current
  light.intensity=winter?1.51-.62*n:1.62-.6*n
  light.color.copy(day).lerp(moon,n)
@@ -40,6 +42,7 @@ export function Atmosphere(){
  bottom.copy(horizon).lerp(blue,n).lerp(apricot,sunset*.95)
  fog.color.copy(bottom)
  fog.far=Math.max(control.zoom*2.5,quality==='Low'?105:winter?156:quality==='High'?235:175)
+ fog.far*=1-.55*climate.fog-.09*climate.snow
  if(Math.abs(previous.current-n)>.001){
  gl.domElement.style.background='linear-gradient('+top.getStyle()+','+bottom.getStyle()+' 58%)'
  previous.current=n

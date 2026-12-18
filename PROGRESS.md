@@ -1,5 +1,14 @@
 # Development Progress
 
+## Living Island · three local checkpoints
+
+- A (14ed78e) reused seven homes and two market kiosks. Added resident routines, timed porch responses and seasonal displays.
+- B (87fc9e3) added Miso, Rowan, Pipkin, the beach flock and dated local encounters. Browser sprint tests showed retreat, freeze/flee and takeoff without invalid positions in the samples.
+- C added scheduled weather, a visiting silver fox, northern sky events, forest fireflies and sight-based journal records. A screenshot caught an invisible aurora during development. The final test verifies visible color and checks for no discovery while facing away.
+- Local Next edge export, TypeScript and Chrome gameplay suites passed. Lint has zero errors and 73 existing warnings. Checked both seasons, reduced motion, touch, journal reload, mute, day skips, jumps, slopes, bench, emotes, collisions, swimming, mailbox, snowman, wishes, telescope, campfires and swing. Cycling was already disabled.
+- Five-second WebGL samples after warmup at Welcome Village, same camera and default automatic quality, device scale 1. Chrome desktop 1366×768 before/after FPS 60.2/60.1, draws 106/109, triangles 444994/447758, JS heap 35/35 MB, requests 22/22. Emulated touch 390×844 FPS 60.0/60.2, draws 80/84, triangles 428195/431772, JS heap 34/36 MB, requests 22/22. These short samples are not physical phone measurements. Pool test after one and three cycles showed 325 buffers and 17 textures in both samples. No long soak performed.
+- See test-results/living-*.jpg for local screenshots. Local changes only. No production database, payment, push or deployment operations.
+
 ## Official site · 18 December 2026 · local checkpoint
 
 - Kept the Christmas poster, loading bar and automatic start on /. Added the menu inside the gamepad dialog with Resume and four public links.

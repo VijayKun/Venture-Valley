@@ -384,6 +384,12 @@ export default function Island({onReady,entered}:{onReady:()=>void;entered:boole
   sit = useWorld(s => s.sit),
   seat = useWorld(s => s.seat)
 
+ const [wonder,announce]=useState<Stop|null>(null)
+ const witness=useCallback((stop:Stop)=>{
+  if(!playing.current)return
+  const record=journalRecord(stop.id)
+  if(record.isNew){setJournal(record.data);announce(stop)}
+ },[])
  const [nearStop, setNearStop] = useState<Stop | null>(null)
  const [activeStop, setActiveStop] = useState<Stop | null>(null)
  const [justDiscovered, setJustDiscovered] = useState(false)
@@ -562,7 +568,7 @@ export default function Island({onReady,entered}:{onReady:()=>void;entered:boole
  return (
   <main className="isle">
    <Scene>
-    <Landscape onReady={prepared} speaking={activeStop?.kind === 'guide'} onNear={setNearStop} />
+    <Landscape witness={witness} onReady={prepared} speaking={activeStop?.kind === 'guide'} onNear={setNearStop} />
    </Scene>
    <div className="isleName">
     <small><span>ROGOR ISLAND</span>{entered && <IslandClock/>}</small>
@@ -617,6 +623,7 @@ export default function Island({onReady,entered}:{onReady:()=>void;entered:boole
      <Stick />
     </>
    )}
+   {wonder&&<Discovery key={wonder.id} name={wonder.name}/>}
    <Activity always />
    {panel==='Help'&&<Help/>}
    {panel === 'Island' && <MapDialog />}

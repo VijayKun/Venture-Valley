@@ -1,3 +1,4 @@
+import {Wonders} from './Wonders'
 import {Fauna} from './Fauna'
 import {Residents} from './Residents'
 import * as T from 'three'
@@ -402,7 +403,7 @@ function FirstIslandFrame({onReady}:{onReady:()=>void}){
  return null
 }
 
-export default function Landscape({speaking,onNear,onReady}:{onReady:()=>void;speaking:boolean;onNear:(stop:Stop|null)=>void}){
+export default function Landscape({speaking,onNear,onReady,witness}:{witness:React.Dispatch<Stop>;onReady:()=>void;speaking:boolean;onNear:(stop:Stop|null)=>void}){
  const {regions,walls,seats,geo,groundMat,grass}=useMemo(()=>{
   const regions=[plazaGround(true,true,winter),scenery(),...(winter?[decorations()]:[])]
   return {regions,walls:regions.flatMap(r=>r.solids),seats:regions.flatMap(r=>r.seats),geo:terrain(),groundMat:terrainMaterial(),grass:winter?null:meadowGrass()}
@@ -417,7 +418,7 @@ export default function Landscape({speaking,onNear,onReady}:{onReady:()=>void;sp
   else if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}
  })},[regions,geo,groundMat,grass])
  return <>
-  <Atmosphere/><Sea/><Residents/><Fauna walls={walls}/><Life/><Campfires/><Moments/>
+  <Atmosphere/><Wonders walls={walls} witness={witness}/><Sea/><Residents/><Fauna walls={walls}/><Life/><Campfires/><Moments/>
   <mesh geometry={geo} material={groundMat} receiveShadow/>
   {grass&&<primitive object={grass}/>}
   {winter&&<WinterEffects/>}

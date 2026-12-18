@@ -1,5 +1,14 @@
 # Project Context
 
+## Living Island architecture
+
+The active map is the root ROGOR Island. Historical directory functionality remains separate. Clock.tsx owns minutes and the HUD retains manual time skips. Residents.tsx advances living.ts from useFrame. Decisions run at roughly 10 Hz or on clock jumps and motion interpolates between decisions. No new network loop, physics bodies, point lights or persistent timers. Two vendors and seven porch fronts share instanced parts, with displays refreshed at 12 Hz on Low or 24 Hz otherwise. Existing smoke, windows and seasonal stalls remain in use.
+
+- Pip serves cocoa or gelato from 07:00 to 23:00. Mira offers seasonal cards from 08:00 to 20:00. Displays rotate every 90 minutes. Each house shifts its local routine by 39 minutes per index. Residents answer between 06:00 and 22:40 except a midday outing from 10:35 to 13:35 in their shifted schedule. Otherwise only written notices appear.
+- wildlife.ts runs deterministic state machines with seeded destinations, bounded territory, shoreline and nearby oriented solid checks. Miso sleeps, stretches, wanders, approaches and accepts pets. Pipkin hops, observes, freezes, flees and hides. Rowan watches, walks up, follows briefly then rests or retreats from a sprint. Three sandpipers perch, hop, take off, fly and land. The silver fox visits the hills. Fauna.tsx animates the shared parts without adding colliders. The active radius is 38 world units. There are at most seven simulated animals plus the existing decorative sky flock.
+- sky.ts controls weather and one event per slot using the existing clock. rhythm sets weatherMinutes (180), eventMinutes (120) and seed (731). Weather blends over several seconds. Snow becomes clear outside winter. Lighting, foliage, ambient wind, existing snow and chimney effects use the blended values. Upper flake budgets are 280 / 540 / 1150 for low, coarse and desktop settings. Reduced motion quiets the new effects.
+- Wonders.tsx renders a northern aurora and shooting stars or a shower. The forest uses the original firefly pool. Screen projection, proximity, coarse obstruction tests, a short viewing interval and modal visibility gate recording. The silver fox requires direct interaction. Wildlife Encounters, Village Discoveries, Rare Sky Events and Natural Wonders appear as dated extras in the regional journal. Sky entries live under Moonlight Hills. The v1 ID-to-date format is unchanged, so no migration is required.
+
 ## 1. Product Vision & Strategic Shift
 
 The project is transitioning from **Venture Valley** (a single-player 3D SaaS product directory hosted at `rogor.fun`) to **ROGOR Island** (*"A little world away from the world."*), a peaceful single-player 3D exploration island in the browser.

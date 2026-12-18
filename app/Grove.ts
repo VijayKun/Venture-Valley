@@ -1,3 +1,4 @@
+import {climate} from './island/sky'
 import * as T from 'three'
 
 // These three tiles are generated once per browser, shared across streamed chunks.
@@ -67,10 +68,11 @@ export function foliage(mesh:T.InstancedMesh<T.BufferGeometry,T.MeshStandardMate
  material.customProgramCacheKey=()=> 'valley-grove'
  material.onBeforeCompile=s=>{
   s.uniforms.wind=wind
-  s.vertexShader='uniform float wind;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+  s.uniforms.breeze=climate.breeze
+  s.vertexShader='uniform float wind,breeze;\n'+s.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
-   transformed.x+=.017*sin(wind+instanceMatrix[3].x+position.y*1.7);
-   transformed.y+=.012*cos(wind*1.3+instanceMatrix[3].z+position.x*2.);
+   transformed.x+=breeze*.017*sin(wind+instanceMatrix[3].x+position.y*1.7);
+   transformed.y+=breeze*.012*cos(wind*1.3+instanceMatrix[3].z+position.x*2.);
   `)
   // Light the whole spray of leaves together, including back-facing petals.
   s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',`

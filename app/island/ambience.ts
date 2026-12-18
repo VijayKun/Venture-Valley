@@ -1,3 +1,4 @@
+import {climate} from './sky'
 import { control as c } from '../data'
 import { shore } from './land'
 
@@ -273,7 +274,7 @@ export class IslandAmbience {
   this.master.gain.setTargetAtTime(this.volume, t, 0.2)
   const windLevel = (0.016 * w.village + 0.032 * w.beach + 0.012 * w.forest + 0.028 * w.hills) * (1 - 0.25 * n)
   const windHz = (winter?290:360) + 220 * w.beach + 140 * w.hills - 80 * n
-  this.windGain?.gain.setTargetAtTime(windLevel, t, 0.3)
+  this.windGain?.gain.setTargetAtTime(windLevel*(1+.48*climate.wind-.24*climate.fog-.12*climate.snow), t, 0.6)
   this.windFilter?.frequency.setTargetAtTime(windHz, t, 0.3)
 
   const surfBase = 0.055 * w.beach + 0.016 * w.fountain

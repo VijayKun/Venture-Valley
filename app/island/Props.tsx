@@ -1,3 +1,4 @@
+import {occurring,climate} from './sky'
 import {encounters} from './living'
 import * as T from 'three'
 import { useEffect, useMemo, useRef } from 'react'
@@ -149,7 +150,7 @@ function FirefliesAndEmbers() {
  const hillY = useMemo(() => elevation(-3, -73), [])
 
  useFrame(({ clock }) => {
-  const t = clock.elapsedTime
+  const t = climate.reduced ? 0 : clock.elapsedTime
   const night = useWorld.getState().night
   if (embers.current) {
    embers.current.visible = Math.hypot(c.x + 3, c.z + 73) < 48
@@ -169,7 +170,7 @@ function FirefliesAndEmbers() {
    }
   }
   if (fireflies.current) {
-   fireflies.current.visible = night && Math.hypot(c.x + 60, c.z + 8) < 55
+   fireflies.current.visible = night && occurring('fireflies') && Math.hypot(c.x + 60, c.z + 8) < 55
    if (fireflies.current.visible) {
     for (let i = 0; i < 18; i++) {
      const a = i * 2.3 + t * 0.25
@@ -179,7 +180,8 @@ function FirefliesAndEmbers() {
       0.95 + 0.55 * Math.sin(t * 1.4 + i * 1.9),
       -8 + Math.sin(a) * r + Math.cos(t * 0.8 + i) * 0.7,
      )
-     dummy.scale.setScalar(0.06 + 0.05 * Math.sin(t * 3 + i * 2))
+     dummy.position.toArray(climate.lights,i*3)
+     dummy.scale.setScalar(0.103 + 0.045 * Math.sin(t * 3 + i * 2))
      dummy.updateMatrix()
      fireflies.current.setMatrixAt(i, dummy.matrix)
     }

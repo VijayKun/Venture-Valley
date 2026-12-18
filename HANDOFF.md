@@ -1,5 +1,13 @@
 # Handoff Document
 
+## Living Island · local review
+
+Build with npm run build:edge. Start the local Wrangler preview on 127.0.0.1:8797 using isolated local state. If a local SQLite reload lock occurs during rebuilding, restart local Wrangler after export completes. Never apply remote migrations for these tests.
+
+- Run node living.test.mjs for visits and wildlife. Add touch summer sky for the normal season with reduced motion, or run node living.test.mjs skip noanimals sky for winter weather and rare events. Run node living.test.mjs skip noanimals pools to compare live WebGL resources across three event cycles. Use node living-performance.mjs separately with other browser runs finished.
+- On localhost or 127.0.0.1 only, window.islandLab exposes go(x,z,yaw), look(yaw,pitch), animals, porches, stalls, w and climate. Set climate.forceWeather to clear, fog, wind or snow. Set climate.forceEvent to off, star, shower, aurora, fireflies or visitor. Assign null to resume schedules. Use night and clear skies, wait for fog or snow to dissipate, then go(0,-76) and look(0,-0.48) for the northern sky. Visit (-49,-8) facing west for fireflies and (-6,-68) for the silver fox. Set off between repeats. Reload resets overrides.
+- Limitations include simplified local avoidance, approximate line of sight and stationary counter routines. Decorative objects without physical bounds can overlap. No full interiors or general pathfinding. The optional entries do not enlarge the original landmark counter. Cycling remains disabled in this build. Mobile checks use Chrome emulation. Production is unchanged and the earlier developer profile edits are separate.
+
 ## Official site · 18 December 2026 · local only
 
 - Baseline 0fd3ec6 already serves the playable island at /. The older Enter Island button notes below are historical. The current poster uses a loading bar and enters after scene readiness. The HUD gamepad opens Menu and Controls.
