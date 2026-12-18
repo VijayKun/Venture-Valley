@@ -56,5 +56,26 @@ assert.match(await p.locator('dialog').innerText(),/2026-12-01/)
 await close()
 console.log('Stalls, porch, old and new entries passed')
 }
+if(!process.argv.includes('noanimals')){
+if(await p.locator('button[aria-label=Daylight]').count())await p.locator('button[aria-label=Daylight]').click()
+for(const [i,name,label] of [[0,'cat',/Miso/],[1,'rabbit',/Pipkin/],[2,'fox',/Rowan/],[3,'bird',/sandpipers/]]){
+ const pos=await p.evaluate(i=>{
+ const a=window.islandLab.animals[i]
+ return [a.x,a.z]
+ },i)
+ await go(pos[0]-(i===0?1:0),pos[1]+(i===0?0:1.9))
+ console.log(name,await p.evaluate(i=>{const lab=window.islandLab,a=lab.animals[i];return [a.state,a.x,a.z,lab.clear(a,a.x,a.z)]},i))
+ await interact(label)
+ await wait(480)
+ await shot(name)
+ await close()
+}
+await p.reload()
+await ready()
+await p.keyboard.press('j')
+await p.getByText('Miso the village cat',{exact:true}).waitFor()
+await close()
+console.log('Wildlife encounters survived reload')
+}
 assert.deepEqual(errors,[])
 }finally{await b.close()}

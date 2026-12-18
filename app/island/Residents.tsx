@@ -1,3 +1,4 @@
+import {animals,clear} from './wildlife'
 import * as T from 'three'
 import {useFrame} from '@react-three/fiber'
 import {useEffect,useMemo,useRef} from 'react'
@@ -45,7 +46,7 @@ export function Residents(){
  const sync=()=>{w.reduced=motion.matches}
  sync();motion.addEventListener('change',sync)
  const local=location.hostname==='127.0.0.1'||location.hostname==='localhost'
- if(local)Object.assign(window,{islandLab:{w,porches,stalls,go(x:number,z:number,yaw=0){c.warp=[x,z,yaw]}}})
+ if(local)Object.assign(window,{islandLab:{w,animals,clear,porches,stalls,go(x:number,z:number,yaw=0){c.warp=[x,z,yaw]}}})
  return ()=>{motion.removeEventListener('change',sync);Reflect.deleteProperty(window,'islandLab')}
  },[])
  useFrame((_,dt)=>{

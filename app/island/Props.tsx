@@ -243,7 +243,7 @@ export function IslandProps({
   for (const stop of nearby) {
    const d = Math.hypot(c.x - stop.x, c.z - stop.z)
    const current=lastId.current===stop.id
-   if (d <= stop.radius-(current?0:.065) && d < bestDist) {
+   if (stop.radius>0 && d <= stop.radius-(current?0:.065) && d < bestDist) {
     best = stop
     bestDist = d
    }

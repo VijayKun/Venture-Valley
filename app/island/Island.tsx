@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BookOpen, Flame, Map as Atlas, Moon, Sun, Trash2, Volume2, VolumeX, X } from 'lucide-react'
 import {IslandClock, startingMinute} from './Clock'
-import {visit,encounters} from './living'
+import {meetAnimal} from './wildlife'
+import {visit,encounters,living} from './living'
 import Scene from '../Scene'
 import { Activity } from '../Activity'
 import { rest } from '../TravelTools'
@@ -418,13 +419,15 @@ export default function Island({onReady,entered}:{onReady:()=>void;entered:boole
  const openStop = useCallback((stop: Stop) => {
   const s = useWorld.getState()
   if (s.panel || s.swimming || s.ride || s.sit || !playing.current) return
+  if(!stop.radius || Math.hypot(c.x-stop.x,c.z-stop.z)>stop.radius)return
   release()
   const { data, isNew } = journalRecord(stop.id)
   setJournal(data)
   setJustDiscovered(isNew)
-  c.view = stop.camera ?? null
+  const sceneStop=meetAnimal(visit(stop),living.time,c.x,c.z)
+  c.view = sceneStop.camera ?? null
   begin(stop.id)
-  setActiveStop(visit(stop))
+  setActiveStop(sceneStop)
   set({ panel: 'Interact' })
  }, [])
 

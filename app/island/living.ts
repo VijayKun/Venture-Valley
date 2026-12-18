@@ -1,3 +1,5 @@
+import {useMoment} from './moments'
+import {animalStops,stepAnimals} from './wildlife'
 import {homes,elevation} from './land'
 import {winter} from './season'
 import type {Stop} from './stops'
@@ -26,7 +28,7 @@ export const stalls:Stop[]=[1,-1].map((side,i)=>({
  prompt:i?'Browse postcards':winter?'Stop for cocoa':'Stop for gelato',subtitle:'Welcome Village · Market',
  mysteryHint:'Visit the village kiosks',lines:[i?'A wooden rack of postcards printed in the village.':winter?'A copper pot of cocoa scented with cinnamon.':'A striped cart with a tray of handmade gelato.']
 }))
-export const encounters=[...porches,...stalls]
+export const encounters=[...porches,...stalls,...animalStops]
 export const living={time:0,minute:930,night:false,reduced:false,low:false,accum:0,
  open:[true,true],home:homes.map(()=>true),knock:homes.map(()=>-10),greet:[-10,-10],close:[false,false],
  display:0}
@@ -34,7 +36,9 @@ export function simulate(dt:number,minute:number,night:boolean,x:number,z:number
  const w=living
  w.time+=Math.min(.25,dt)
  w.accum+=Math.min(.25,dt)
- if(w.accum<.1&&w.minute===minute&&w.night===night)return false
+ const think=w.accum>=.1||w.minute!==minute||w.night!==night
+ stepAnimals(w.time,Math.min(dt,.1),think,x,z,night,0,useMoment.getState().id)
+ if(!think)return false
  w.accum%=.1
  w.minute=minute
  w.night=night

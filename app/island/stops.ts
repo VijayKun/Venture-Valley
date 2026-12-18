@@ -3,7 +3,7 @@ import { elevation } from './land'
 
 export type RegionId = 0 | 1 | 2 | 3
 export type StopKind = 'sign' | 'guide' | 'guestbook' | 'view' | 'flower' | 'detail' | 'campfire' | 'spot'
-export type JournalCategory = 'Location' | 'Flower' | 'Landmark' | 'Note' | 'Village Discoveries'
+export type JournalCategory = 'Location' | 'Flower' | 'Landmark' | 'Note' | 'Village Discoveries' | 'Wildlife Encounters'
 
 export type GuideTopic = {
  label: string

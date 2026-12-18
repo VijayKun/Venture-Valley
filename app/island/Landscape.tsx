@@ -1,3 +1,4 @@
+import {Fauna} from './Fauna'
 import {Residents} from './Residents'
 import * as T from 'three'
 import {useMemo,useEffect,useRef,Suspense} from 'react'
@@ -250,6 +251,11 @@ function scenery(){
   solid(x,z,5.6,5.6,7,yaw)
  }
  at()
+ // Low cover at the rabbit's retreat, clear of the village path.
+ for(let i=-1;i<=1;i++){
+  b(-7.6+i*.58,.36,20.42,.97,.89,.88,'#477e59',1)
+  if(winter)b(-7.6+i*.58,.7,20.42,.86,.37,.84,'#e7f2ff',1)
+ }
  // Build waterfront piers matching dry walking surfaces on beach, forest pond, and east lake.
  for(const [px,pz,yaw,n,w] of [[0,92,0,27,3.6],[-72,-8,Math.PI/2,24,3.3],[51.5,12,Math.PI/2,11,3.0]] as const){
   at(px,pz,yaw)
@@ -411,7 +417,7 @@ export default function Landscape({speaking,onNear,onReady}:{onReady:()=>void;sp
   else if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}
  })},[regions,geo,groundMat,grass])
  return <>
-  <Atmosphere/><Sea/><Residents/><Life/><Campfires/><Moments/>
+  <Atmosphere/><Sea/><Residents/><Fauna walls={walls}/><Life/><Campfires/><Moments/>
   <mesh geometry={geo} material={groundMat} receiveShadow/>
   {grass&&<primitive object={grass}/>}
   {winter&&<WinterEffects/>}
