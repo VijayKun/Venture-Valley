@@ -30,7 +30,9 @@ export function trailRig(p:Partial<Product>,hero=false,winter=false){
  const guide=p.id==='guide',cap=hero||accessory==='Cap'
  const trim=shade(shirt,.58),light=shade(shirt,1.28),hairLight=shade(hair,1.43)
  const root=new T.Group(),stamp=new T.Object3D()
- function joint(parent:T.Group,x:number,y:number,z:number,draw:(piece:Piece)=>void){
+ const flex:((angle:number)=>void)[]=[]
+ function joint(parent:T.Group,x:number,y:number,z:number,draw:(piece:Piece)=>void,hinge=0){
+  const lower:{mesh:T.InstancedMesh,index:number,base:T.Matrix4}[]=[]
   const group=new T.Group()
   const bins=shapes.map(()=>[] as [T.Matrix4,T.Color][])
   const piece:Piece=(x,y,z,w,h,d,color,shape=0,roll=0,yaw=0,tilt=0)=>{
@@ -43,9 +45,30 @@ export function trailRig(p:Partial<Product>,hero=false,winter=false){
    if(!items.length)return
    const mesh=new T.InstancedMesh(shapes[k],cloth,items.length)
    items.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color)})
+   if(hero&&hinge){
+    mesh.frustumCulled=false
+    items.forEach(([base],index)=>{
+     if(base.elements[13]<hinge)lower.push({mesh,index,base})
+    })
+   }
    mesh.castShadow=hero||parent===root
    group.add(mesh)
   })
+  // Bend the lower instances about their local pivot without new draws.
+  if(hero&&hinge){
+   let previous=0
+   const bend=new T.Matrix4(),output=new T.Matrix4()
+   flex.push(angle=>{
+    if(angle===previous)return
+    previous=angle
+    bend.makeRotationX(angle)
+    bend.setPosition(0,hinge*(1-Math.cos(angle)),-hinge*Math.sin(angle))
+    for(const piece of lower){
+     piece.mesh.setMatrixAt(piece.index,output.multiplyMatrices(bend,piece.base))
+     piece.mesh.instanceMatrix.needsUpdate=true
+    }
+   })
+  }
   group.position.set(x,y,z);parent.add(group)
   return group
  }
@@ -181,19 +204,26 @@ export function trailRig(p:Partial<Product>,hero=false,winter=false){
   }
  })
  const legs=sides.map(side=>joint(root,side*.151,.51,0,b=>{
-  b(0,-.179,0,.245,.395,.272,'#334467',2)
+  if(hero){
+   b(0,-.108,0,.245,.29,.272,'#334467',2)
+   b(0,-.267,0,.245,.194,.272,'#334467',2)
+  }else b(0,-.179,0,.245,.395,.272,'#334467',2)
   b(0,-.298,0,winter?.29:.25,winter?.105:.07,winter?.32:.28,cream,2)
   b(0,-.402,.042,.269,.19,.401,hero?leather:ink)
   b(0,-.477,.042,.281,.065,.414,'#523338')
   b(0,-.343,-.085,.258,.048,.135,hero?gold:shirt)
- }))
+ },-.218))
  const [left,right]=sides.map(side=>joint(root,side*.351,1.014,0,b=>{
-  b(0,-.14,0,.239,.399,.257,shirt,2)
+  if(hero){
+   const w=winter?.292:.239
+   b(0,-.074,0,w,.274,w+.02,shirt,2)
+   b(0,-.242,0,w,.197,w+.02,shirt,2)
+  }else b(0,-.14,0,.239,.399,.257,shirt,2)
   b(0,-.305,0,.245,.081,.257,trim,2)
   b(0,-.277,0,.246,.026,.26,hero?gold:light,2)
   if(winter){
    const mitten=hero?'#bc2239':'#e29232'
-   b(0,-.15,0,.292,.409,.313,shirt,2)
+   if(!hero)b(0,-.15,0,.292,.409,.313,shirt,2)
    b(0,-.311,0,.305,.108,.32,cream,2)
    b(0,-.427,.012,.264,.276,.269,mitten,1)
    b(-side*.084,-.39,.102,.123,.154,.134,mitten,1)
@@ -201,11 +231,11 @@ export function trailRig(p:Partial<Product>,hero=false,winter=false){
   }
   b(0,-.401,.008,.216,.221,.222,skin,1)
   b(-side*.056,-.387,.087,.093,.118,.086,skin,1)
- }))
+ },-.182))
  function blink(t:number){
   const cycle=(t+32)%4.13
   eyes.scale.y=.1+.9*Math.min(1,Math.abs(cycle-2.58)/.075)
  }
  function dispose(){root.traverse(m=>{if(m instanceof T.InstancedMesh)m.dispose()})}
- return {root,torso,head,eyes,mouth,left,right,legs,blink,dispose}
+ return {root,torso,head,eyes,mouth,left,right,legs,flex,blink,dispose}
 }

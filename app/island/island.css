@@ -1,111 +1,934 @@
-.isle,.atlas{font-family:"Nunito Variable",sans-serif;color:#20493f}
-.isleName,.isleActions,.isleHelp,.isleStick,.islePrompt,.isleSceneCard{position:fixed;z-index:10}
-.isleName,.isleHelp,.atlas,.isleCard,.isleSceneCard,.islePrompt{background:#fff9ebfa;border:2px solid white;box-shadow:0 5px 22px #24362022;border-radius:22px}
-.isleName{left:18px;top:18px;padding:10px 19px;font-size:19px;font-weight:900}
-.isleName small{display:block;font-size:10px;letter-spacing:.19em;color:#9d532e}
-.isle .activity{left:18px;bottom:18px;z-index:10}
-.isleActions{right:18px;top:18px;display:flex;gap:9px;align-items:center}
-.isleAudio{display:flex;align-items:center;gap:6px;position:relative}
-.isleAudio.active{background:#fff9ebfa;border:1px solid #ffffffe6;border-radius:40px;padding-right:10px;box-shadow:0 3px 14px #45392328}
-.isleAudio.active button{box-shadow:none;border:0;background:transparent}
-.isleVol{width:68px;accent-color:#24594a;cursor:pointer}
-.isleActions button,.atlas button,.isleCard button,.isleSceneCard button,.islePrompt{display:flex;align-items:center;gap:8px;font:inherit;font-weight:850;min-width:44px;min-height:44px;background:#fff9eb;color:#214d41;cursor:pointer}
-.isle :is(button,input,textarea):focus-visible,.atlas :is(button,input,textarea):focus-visible{outline:2.5px solid #24594a;outline-offset:2px}
-.countBadge{font-size:12px;font-weight:800;color:#8e4f2c;background:#f3e5c7;padding:2px 7px;border-radius:999px}
-.islePrompt{bottom:68px;left:50%;transform:translateX(-50%);padding:10px 18px;background:#24594a;color:#fff9eb;border-color:#f9edd0;box-shadow:0 8px 24px #17302644;z-index:11;animation:isleRise .18s ease-out}
-.islePrompt:hover{transform:translate(-50%,-2px)}
-.islePrompt kbd,.isleSceneCard kbd{background:#ffffff24;padding:2px 7px;border-radius:7px;font:700 12px system-ui}
-.isleHelp{bottom:20px;left:50%;transform:translateX(-50%);padding:9px 18px;font-weight:800;white-space:nowrap;pointer-events:none}
-.atlas{position:fixed;margin:auto;width:min(460px,95vw);max-height:92dvh;padding:17px;overflow-y:auto}
-.atlas::backdrop{background:#142f3066}
-.atlasTop{display:flex;align-items:center;justify-content:space-between;font-size:22px;font-weight:900;gap:12px}
-.atlas svg[role]{margin:12px auto;background:#88d4dd;border-radius:16px;width:100%;height:min(42vh,330px)}
-.routes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.routes button{padding:10px 7px;border-radius:14px;text-align:left;background:white;font-size:14px}
-.routes button:hover{background:#e3f2d6}
-.routes span{border-radius:50%;min-width:24px;line-height:24px;text-align:center;color:white}
-.routes small{display:block;color:#636b5e;font-weight:650}
-.journal{width:min(520px,95vw)}
-.journalSub{display:block;font-size:13px;font-weight:700;color:#6b6e58}
-.journalBar{height:8px;border-radius:999px;background:#eadec0;overflow:hidden;margin:10px 0 12px}
-.journalBar i{display:block;height:100%;background:#39876e;border-radius:999px;transition:width .25s ease}
-.journalTabs{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
-.journalTabs button{justify-content:space-between;padding:8px 11px;border-radius:13px;background:white;font-size:13px;min-height:40px;transition:none}
-.journalTabs button.active{background:#24594a;color:#fff9eb}
-.journalTabs button.active small{color:#f5deb4}
-.journalTabs small{color:#6f725e;font-weight:800}
-.journalMeta{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:#7e4e2f;margin:12px 2px 8px}
-.journalList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.journalList li{padding:10px 12px;border-radius:14px;background:white;border:1px solid #ede2c9}
-.journalList li.undiscovered{background:#f7f1e1;opacity:.88}
-.entryHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:3px}
-.journalList p{margin:0;font-size:13.5px;line-height:1.45;color:#41564a}
-.tag{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#e1f1e7;color:#235b49}
-.tag.muted{background:#e7decb;color:#6d6454}
-.isleCardWrap{position:fixed;inset:0;z-index:20;background:#142f3059;display:grid;place-items:center;padding:16px;animation:isleFade .18s ease-out}
-.isleCard{width:min(460px,100%);max-height:88dvh;overflow-y:auto;padding:18px;border-radius:22px;backdrop-filter:none;animation:isleCardRise .18s ease-out}
-.isleSceneCard{bottom:20px;left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 24px));padding:15px 18px;z-index:20;animation:isleRise .2s ease-out}
-.cardTop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.cardTop small{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#9d532e;font-weight:800}
-.cardTop h2{margin:2px 0 0;font-size:21px;font-weight:900;line-height:1.2}
-.cardBadges{display:flex;align-items:center;gap:8px}
-.noted{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;background:#e2f2e4;color:#235c47;white-space:nowrap}
-.closeBtn{padding:8px;min-height:40px;border-radius:12px}
-.cardBody{margin:12px 0;display:flex;flex-direction:column;gap:9px;font-size:15px;line-height:1.55;color:#2d4a3f}
-.cardBody p,.isleSceneCard p{margin:0}
-.isleSceneCard p{margin:9px 0 12px;font-size:15px;line-height:1.5;color:#2d4a3f}
-.topicRow{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
-.topicRow button{min-height:36px;padding:7px 12px;font-size:13px;border-radius:12px;background:white;border:1px solid #e4d8bb}
-.topicRow button.selected{background:#24594a;color:#fff9eb;border-color:#24594a}
-.guestbook{margin:10px 0 12px;display:flex;flex-direction:column;gap:10px}
-.guestEntries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;max-height:190px;overflow-y:auto}
-.guestEntries li{background:white;border-radius:12px;padding:9px 11px;border:1px solid #ede2c9}
-.guestEntries li>div{display:flex;align-items:center;gap:8px;margin-bottom:3px}
-.guestEntries small{color:#7a7465;font-size:12px}
-.guestEntries p{margin:0;font-size:13.5px;line-height:1.45}
-.delNote{margin-left:auto;min-height:28px!important;padding:4px 6px!important;background:transparent!important;color:#8e4f2c!important}
-.guestForm{display:flex;flex-direction:column;gap:7px}
-.guestForm input,.guestForm textarea{font:inherit;font-size:14px;padding:8px 11px;border-radius:11px;border:1.5px solid #dfd2b5;background:white;color:#20493f;resize:vertical}
-.cardActions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
-.primaryBtn{background:#24594a!important;color:#fff9eb!important;padding:9px 16px;border-radius:13px}
-.primaryBtn:disabled{opacity:.5;cursor:default}
-.isleStick{display:none}
-@keyframes isleRise{from{opacity:.85;transform:translate(-50%,5px)}to{opacity:1;transform:translate(-50%,0)}}
-.isleCard{animation:isleCardRise .12s ease-out}
-@keyframes isleCardRise{from{opacity:.85;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
-@keyframes isleFade{from{opacity:.7}to{opacity:1}}
-@media(max-width:780px),(pointer:coarse){
- .isleHelp{display:none}
- .isleName{left:8px;top:10px;padding:8px 11px;font-size:14px}
- .isle .activity{left:8px;top:66px;bottom:auto;padding:5px 0}
- .isleActions{right:8px;top:10px;gap:5px}
- .isleActions button{padding:9px;gap:5px;font-size:13px}
- .isleActions span{display:none}
- .isleAudio.active{padding-right:0;background:transparent;border:0;box-shadow:none}
- .isleAudio.active button{background:#fff9eb;border:1px solid #ffffffe6;box-shadow:0 3px 14px #45392328}
- .isleVol{position:absolute;top:50px;right:0;width:96px;padding:8px 10px;background:#fff9ebfa;border-radius:16px;box-shadow:0 5px 16px #24362028;border:2px solid white}
- .islePrompt{bottom:188px;left:auto;right:14px;transform:none;padding:9px 14px;font-size:14px;animation:isleCardRise .18s ease-out}
- .islePrompt:hover{transform:translateY(-2px)}
- .islePrompt kbd,.isleSceneCard kbd{display:none}
- .routes{grid-template-columns:1fr}
- .routes button{padding:5px 10px}
- .journalTabs{grid-template-columns:1fr}
- .topicRow button,.delNote{min-height:44px!important;min-width:44px}
+.isle {
+  --cream: #fff9ee;
+  --pine: #214a37;
+  --muted: #536c60;
+  --edge: #d2cbbf;
+  --linen: #f1e8d8;
+  --shade: 0 3px 12px #142b3026, 0 1px 2px #142b3014;
+  --gap: clamp(12px, 1.55vw, 24px);
+  --top: max(var(--gap), env(safe-area-inset-top));
+  --bottom: max(var(--gap), env(safe-area-inset-bottom));
+  --left: max(var(--gap), env(safe-area-inset-left));
+  --right: max(var(--gap), env(safe-area-inset-right));
+  font:
+    650 14px/1.4 'Nunito Variable',
+    'Segoe UI',
+    sans-serif;
+  color: var(--pine);
 }
-@media(pointer:coarse){
- .isleStick{display:grid;place-items:center;touch-action:none;left:24px;bottom:30px;background:#25463455;border:2px solid #fffc;width:114px;height:114px;border-radius:50%}
- .isleStick i{border-radius:50%;background:#fff9eb;width:45px;height:45px}
+.isle :is(button, .glass, article) {
+  backdrop-filter: none;
 }
-@media(prefers-reduced-motion:reduce){
- .islePrompt,.isleCard,.isleSceneCard,.isleCardWrap,.journalBar i,.isle button{animation:none!important;transition:none!important}
+.isle :is(button, dialog) {
+  font: inherit;
+  color: inherit;
+}
+.isle button {
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+  gap: 7px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: var(--cream);
+  font-weight: 820;
+  box-shadow: none;
+  padding: 9px 12px;
+  line-height: 1.22;
+  transition:
+    background 0.16s,
+    color 0.16s,
+    box-shadow 0.16s;
+}
+.isle button:hover {
+  filter: none;
+  transform: none;
+  background: #e5eddf;
+}
+.isle button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.isle :is(button, input, textarea):focus-visible {
+  outline: 3px solid #247960;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--cream);
+  z-index: 3;
+}
+.isle
+  :is(
+    .isleName,
+    .isleActions,
+    .activity,
+    .islePrompt,
+    .controlsDock > button,
+    .emotes > button,
+    .gestures,
+    .moveTip,
+    .discovery,
+    .swimming
+  ) {
+  background: #fff9eef5;
+  box-shadow: var(--shade);
+  border: 1px solid #ffffffae;
+  border-radius: 17px;
+  color: var(--pine);
+}
+.isleName,
+.isleActions,
+.controlsDock,
+.islePrompt,
+.isleStick,
+.discovery,
+.isleSceneCard {
+  position: fixed;
+  z-index: 10;
+}
+.isleName {
+  left: var(--left);
+  top: var(--top);
+  padding: 9px 16px;
+  line-height: 1.18;
+  max-width: 48vw;
+}
+.isleName small,
+.cardTop small,
+.discovery small {
+  display: block;
+  font-weight: 900;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.isle strong {
+  font-family: inherit;
+  letter-spacing: normal;
+  font-size: inherit;
+  font-weight: 900;
+}
+.isleName strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 17px;
+  font-weight: 900;
+  animation: hudIn 0.24s ease;
+}
+.isleActions {
+  display: flex;
+  align-items: center;
+  right: var(--right);
+  top: var(--top);
+  gap: 2px;
+  padding: 4px;
+}
+.isleActions span,
+.touchHelp {
+  display: none;
+}
+.isleActions button,
+.isleAudio {
+  position: relative;
+}
+.isleActions button {
+  background: transparent;
+  padding: 8px;
+}
+.isleActions button[aria-pressed='true'],
+.isle .emotes button[aria-expanded='true'] {
+  background: var(--pine);
+  color: var(--cream);
+}
+.isleActions svg,
+.isle .emotes > button svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
+}
+.countBadge {
+  border-radius: 9px;
+  background: var(--linen);
+  font-size: 12px;
+  font-weight: 900;
+  padding: 4px 6px;
+  font-variant-numeric: tabular-nums;
+}
+.isleVol {
+  position: absolute;
+  top: 54px;
+  left: -4px;
+  accent-color: var(--pine);
+  width: 125px;
+  padding: 0 12px;
+  height: 40px;
+  background: var(--cream);
+  border-radius: 14px;
+  box-shadow: var(--shade);
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .isle [data-tip]::after {
+    position: absolute;
+    content: attr(data-tip);
+    top: calc(100% + 12px);
+    right: 0;
+    white-space: nowrap;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--pine);
+    color: white;
+    font-size: 12px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.16s;
+    z-index: 4;
+  }
+  .isle .isleAudio.active button::after {
+    top: 102px;
+  }
+  .isle .emotes button::after {
+    top: auto;
+    bottom: calc(100% + 8px);
+  }
+  .isle [data-tip]:is(:hover, :focus-visible):not([aria-expanded='true'])::after {
+    opacity: 1;
+    transition-delay: 0.28s;
+  }
+}
+.isle .activity {
+  position: fixed;
+  left: var(--left);
+  bottom: var(--bottom);
+  top: auto;
+  z-index: 8;
+  padding: 9px 0;
+  border-radius: 16px;
+  pointer-events: none;
+}
+.isle .activity > div {
+  display: flex;
+  align-items: center;
+  padding: 0 11px;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--muted);
+}
+.isle .activity b {
+  font-size: 14px;
+  gap: 6px;
+  color: var(--pine);
+}
+.isle .activity i {
+  width: 7px;
+  height: 7px;
+  box-shadow: 0 0 0 2px #48976920;
+}
+.controlsDock,
+.isle .islePrompt,
+.isle .swimming,
+.discovery,
+.isleSceneCard {
+  left: 50%;
+  translate: -50% 0;
+  right: auto;
+}
+.controlsDock {
+  bottom: var(--bottom);
+}
+.controlsDock > button {
+  font-size: 13px;
+  padding: 8px 15px;
+}
+.moveTip,
+.discovery {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  animation: hudIn 0.2s ease;
+  pointer-events: none;
+}
+.moveTip {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  bottom: 56px;
+  padding: 9px 13px;
+  font-size: 13px;
+}
+.isle .emotes {
+  bottom: var(--bottom);
+  right: var(--right);
+  z-index: 14;
+}
+.isle .emotes > button {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+}
+.isle .gestures {
+  right: 0;
+  bottom: 56px;
+  padding: 6px;
+  max-width: calc(100vw - 24px);
+  gap: 2px;
+}
+.isle .gestures button {
+  min-width: 0;
+  flex: 1;
+  font-size: 12px;
+  padding: 9px 5px;
+  background: transparent;
+}
+.isle .gestures button:hover {
+  background: var(--linen);
+}
+.isle .gestures svg {
+  color: var(--pine);
+}
+.isle kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 25px;
+  min-height: 24px;
+  font:
+    850 12px 'Nunito Variable',
+    sans-serif;
+  padding: 2px 7px;
+  border: 1px solid #d6ccba;
+  border-bottom-width: 2px;
+  background: var(--cream);
+  color: var(--pine);
+  border-radius: 7px;
+}
+.isle .islePrompt,
+.isle .swimming {
+  bottom: calc(var(--bottom) + 59px);
+  padding: 9px 15px;
+  max-width: calc(100vw - 26px);
+  transform: none;
+  transition:
+    opacity 0.14s,
+    visibility 0.14s;
+  background: var(--cream);
+  font-size: 14px;
+  animation: hudIn 0.18s ease;
+}
+.isle .islePrompt svg {
+  display: none;
+}
+.isle .islePrompt kbd {
+  background: var(--pine);
+  color: var(--cream);
+  border-color: var(--pine);
+}
+.isle .islePrompt:is([inert], [hidden]) {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.isle .islePrompt[hidden] {
+  display: none;
+}
+.isle .swimming {
+  position: fixed;
+  pointer-events: none;
+}
+.discovery {
+  top: calc(var(--top) + 64px);
+  z-index: 45;
+  padding: 10px 15px;
+  font-weight: 900;
+  max-width: 92vw;
+  animation: toast 2.9s both;
+}
+@keyframes toast {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  89% {
+    opacity: 1;
+  }
+}
+@keyframes hudIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.isle :is(.atlas, .isleCard, .isleSceneCard) {
+  background: var(--cream);
+  border-radius: 22px;
+  border: 1px solid var(--edge);
+  box-shadow: 0 12px 40px #172d3838;
+  padding: 0 18px 18px;
+  max-height: calc(100dvh - var(--top) - var(--bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  animation: hudIn 0.2s ease;
+}
+.isle .atlas {
+  height: auto;
+  cursor: default;
+  position: fixed;
+  margin: auto;
+  width: min(480px, 94vw);
+}
+.atlas::backdrop,
+.activityDialog:has(.isleCard)::backdrop {
+  background: #0b253654;
+}
+.activityDialog {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  background: transparent;
+}
+.activityDialog::backdrop {
+  background: transparent;
+}
+.isleCardWrap {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+}
+.isleCard {
+  width: min(430px, 100%);
+  min-width: 0;
+}
+.isle .isleSceneCard {
+  width: min(465px, 94vw);
+  bottom: var(--bottom);
+  max-height: 76dvh;
+}
+.atlasTop,
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  padding: 14px 0 10px;
+  background: var(--cream);
+  font-weight: 900;
+  font-size: 20px;
+}
+.cardTop h2 {
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.16;
+  margin: 4px 0 0;
+}
+.cardTop strong {
+  font-size: 17px;
+}
+.isle :is(.atlasTop, .cardTop) button {
+  background: var(--linen);
+  padding: 8px;
+  font-size: 14px;
+  min-width: 44px;
+}
+.isle .atlasTop button svg {
+  width: 19px;
+}
+.isle :is(.atlas, .isleCard, .isleSceneCard) button {
+  border-color: #e3dbc9;
+}
+.isle :is(.atlas, .isleCard, .isleSceneCard) button:hover {
+  border-color: var(--muted);
+}
+.atlas svg[role] {
+  display: block;
+  margin: 4px auto 12px;
+  background: #9ed4d8;
+  border-radius: 16px;
+  width: 100%;
+  height: min(38dvh, 310px);
+}
+.mapPin {
+  cursor: pointer;
+}
+.mapPin:hover circle {
+  stroke-width: 4px;
+}
+.routes,
+.journalTabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.routes button,
+.journalTabs button {
+  background: #fffdf8;
+  justify-content: flex-start;
+  padding: 9px;
+  text-align: left;
+  font-size: 13px;
+}
+.routes span {
+  border-radius: 50%;
+  min-width: 25px;
+  line-height: 25px;
+  text-align: center;
+  color: white;
+}
+.routes small,
+.journalSub {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 700;
+  line-height: 1.4;
+  margin-top: 3px;
+}
+.isle .routes button[aria-current] {
+  background: #e3eee3;
+  border-color: #7a9e87;
+}
+.journal {
+  width: min(520px, 95vw);
+}
+.journalBar {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--linen);
+  overflow: hidden;
+  margin: 2px 0 14px;
+}
+.journalBar i {
+  display: block;
+  height: 100%;
+  background: #418463;
+  border-radius: 99px;
+  transition: width 0.25s;
+}
+.journalTabs button {
+  justify-content: space-between;
+}
+.journalTabs small {
+  font-size: 12px;
+}
+.isle .journalTabs button.active,
+.topicRow button.selected {
+  background: var(--pine);
+  color: var(--cream);
+}
+.journalMeta,
+.entryHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 7px;
+}
+.journalMeta {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 16px 1px 8px;
+}
+.journalList,
+.guestEntries {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.journalList li,
+.guestEntries li {
+  background: #fffdf9;
+  border: 1px solid #e8dfcf;
+  border-radius: 14px;
+  padding: 11px 13px;
+}
+.journalList .undiscovered {
+  background: #f4eddf;
+}
+.journalList p,
+.guestEntries p,
+.guideKeys p {
+  margin: 5px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #405c50;
+  overflow-wrap: anywhere;
+}
+.tag {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #e1efe4;
+  color: #235b49;
+}
+.tag.muted {
+  background: #e7dfce;
+  color: #645d51;
+}
+.cardBody,
+.isleSceneCard p {
+  display: grid;
+  gap: 9px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #314f43;
+  margin: 2px 0 14px;
+}
+.topicRow,
+.cardActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+.cardActions {
+  justify-content: flex-end;
+}
+.isle .topicRow button,
+.isle .cardActions button {
+  font-size: 13px;
+}
+.isle .primaryBtn {
+  background: var(--pine);
+  color: var(--cream);
+}
+.isle .primaryBtn:hover {
+  background: #32654b;
+}
+.guestbook,
+.guestForm {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.guestEntries {
+  max-height: 175px;
+  overflow: auto;
+}
+.guestEntries li > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.guestEntries small,
+.guestForm small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.isle .delNote {
+  margin-left: auto;
+  color: #8b4433;
+  padding: 4px;
+}
+.guestForm input,
+.guestForm textarea {
+  min-width: 0;
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  border-radius: 11px;
+  border: 1px solid var(--edge);
+  background: #fff;
+  color: var(--pine);
+}
+.guestForm textarea {
+  resize: vertical;
+}
+.guideKeys {
+  width: min(370px, 94vw);
+}
+.shortcuts > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--linen);
+  padding: 6px 0;
+}
+.shortcuts kbd {
+  min-width: 64px;
+}
+.isleStick {
+  display: none;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .isle {
+    --gap: 10px;
+  }
+  .isleName {
+    padding: 8px 10px;
+    max-width: calc(100vw - var(--left) - var(--right) - 228px);
+  }
+  .isleName strong {
+    font-size: 14px;
+  }
+  .isleName small {
+    font-size: 9px;
+  }
+  .isleActions {
+    gap: 0;
+    padding: 2px;
+  }
+  .isleActions button {
+    padding: 7px;
+    gap: 4px;
+  }
+  .countBadge {
+    font-size: 11px;
+    padding: 4px;
+  }
+  .isle .activity {
+    bottom: var(--bottom);
+    padding: 6px 0;
+  }
+  .isle .activity > div {
+    font-size: 10px;
+    flex-direction: column;
+    gap: 1px;
+    padding: 0 8px;
+  }
+  .isle .activity b {
+    font-size: 12px;
+  }
+  .controlsDock {
+    left: auto;
+    translate: none;
+    right: calc(var(--right) + 54px);
+  }
+  .controlsDock > button {
+    padding: 8px;
+  }
+  .controlsDock > button span {
+    display: none;
+  }
+  .moveTip {
+    position: fixed;
+    bottom: calc(var(--bottom) + 174px);
+    white-space: normal;
+    width: max-content;
+    max-width: 90vw;
+  }
+  .isle .islePrompt,
+  .isle .swimming {
+    left: auto;
+    right: var(--right);
+    bottom: calc(var(--bottom) + 66px);
+    translate: none;
+    max-width: calc(100vw - 152px);
+    padding: 9px 12px;
+  }
+  .isle .gestures {
+    bottom: 58px;
+  }
+  .isle .emotes > button {
+    width: 44px;
+    height: 44px;
+  }
+  .guestForm input,
+  .guestForm textarea {
+    font-size: 16px;
+  }
+  .isle :is(.isleCard, .atlas, .isleSceneCard) {
+    padding: 0 13px 13px;
+  }
+  .cardTop h2,
+  .atlasTop {
+    font-size: 18px;
+  }
+}
+@media (pointer: coarse) {
+  .isle kbd,
+  .keyHelp,
+  .shortcuts {
+    display: none;
+  }
+  .touchHelp {
+    display: block;
+  }
+  .isle .islePrompt svg {
+    display: block;
+    flex: none;
+  }
+  .isleStick {
+    display: grid;
+    place-items: center;
+    touch-action: none;
+    left: var(--left);
+    bottom: calc(var(--bottom) + 58px);
+    background: #233d384d;
+    border: 2px solid #fffe;
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+  }
+  .isleStick i {
+    border-radius: 50%;
+    background: var(--cream);
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 475px) {
+  .routes {
+    grid-template-columns: 1fr;
+  }
+  .routes button {
+    padding: 6px 10px;
+  }
+  .journalTabs button {
+    flex-wrap: wrap;
+    font-size: 12px;
+    gap: 3px;
+  }
+  .isle .discovery {
+    top: calc(var(--top) + 85px);
+    width: max-content;
+  }
+}
+@media (max-width: 369px) {
+  .isleName {
+    max-width: calc(100vw - 20px);
+    padding: 6px 9px;
+  }
+  .isleActions {
+    top: calc(var(--top) + 55px);
+  }
+  .isle .discovery {
+    top: calc(var(--top) + 115px);
+  }
+}
+@media (max-height: 480px) {
+  .moveTip {
+    bottom: var(--bottom);
+    left: 50%;
+    font-size: 12px;
+    max-width: 40vw;
+    white-space: normal;
+  }
+  .isleActions {
+    z-index: 12;
+  }
+  .isle .isleSceneCard {
+    max-height: 60dvh;
+  }
+  .isle .discovery {
+    top: var(--top);
+    font-size: 12px;
+    max-width: 30vw;
+  }
+  .isleStick {
+    width: 90px;
+    height: 90px;
+  }
+  .isleStick i {
+    width: 38px;
+    height: 38px;
+  }
+  .atlas svg[role] {
+    height: 55vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .isle *,
+  .isle *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.scope {
+  text-align: center;
+}
+.scope svg {
+  display: block;
+  width: min(42vh, 100%);
+  margin: 8px auto;
+  background: radial-gradient(circle at 31% 22%, #34487a, #0a193c 68%, #02091b);
+  border: 6px solid #917044;
+  border-radius: 50%;
+}
+.meteor {
+  animation: shoot 7s infinite;
+  opacity: 0;
+}
+@keyframes shoot {
+  5% {
+    opacity: 1;
+  }
+  17%,
+  100% {
+    opacity: 0;
+    transform: translate(65px, 40px);
+  }
+}
+.guestForm input[type='checkbox'] {
+  width: auto;
+  margin-right: 7px;
+}
+.letterText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.isleSceneCard button:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+  .meteor {
+    display: none;
+  }
 }
 
-.isleSceneCard{max-height:78dvh;overflow:auto}
-.scope{text-align:center}
-.scope svg{display:block;width:min(42vh,100%);margin:8px auto;background:radial-gradient(circle at 31% 22%,#34487a,#0a193c 68%,#02091b);border:6px solid #917044;border-radius:50%}
-.meteor{animation:shoot 7s infinite;opacity:0}
-@keyframes shoot{5%{opacity:1}17%,100%{opacity:0;transform:translate(65px,40px)}}
-.guestForm input[type=checkbox]{width:auto;margin-right:7px}
-.letterText{white-space:pre-wrap;overflow-wrap:anywhere}
-.isleSceneCard button:disabled{opacity:.7;cursor:default}
-@media(prefers-reduced-motion:reduce){.meteor{display:none}}
+.isle .journalTabs .active small {
+  color: var(--cream);
+}
+.isle .activityDialog button:focus-visible,
+.isle .atlas button:focus-visible {
+  outline-offset: 0;
+}
+.isle .isleCard .cardTop h2 {
+  overflow-wrap: anywhere;
+}
+.isle .atlas .journalList,
+.isle .guestEntries {
+  grid-template-columns: minmax(0, 1fr);
+}
+.isle .atlas small {
+  font-weight: 750;
+}
+.isle .isleSceneCard > button {
+  margin-block: 6px;
+}
+.isle:has(.emotes [aria-expanded='true']) :is(.islePrompt, .moveTip) {
+  visibility: hidden;
+}
+@media (max-height: 480px) and (min-width: 761px) and (pointer: fine) {
+  .moveTip {
+    display: none;
+  }
+}
+@media (max-width: 740px) and (max-height: 480px) {
+  .moveTip {
+    max-width: 37vw;
+    left: 53%;
+    font-size: 11px;
+    padding: 6px 9px;
+  }
+}

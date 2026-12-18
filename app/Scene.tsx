@@ -7,6 +7,7 @@ import {pose} from './Emotes'
 import {Coast} from './Coast'
 import {motion,useMoment} from './island/moments'
 import {winter} from './island/season'
+import {locomotion} from './island/locomotion'
 import {trailRig} from './TrailRig'
 import {assetFor,facadeScale} from './registry'
 import {ValleyDetails} from './ValleyDetails'
@@ -159,6 +160,7 @@ export function Player({ walls,seats,island=false }: { walls: Solid[],seats:numb
     return pivot
   },[scout])
   useEffect(()=>()=>scout.dispose(),[scout])
+  const gait=useMemo(()=>locomotion(scout),[scout])
   const gear=useMemo(()=>transport(scout),[scout])
   useEffect(()=>()=>gear.dispose(),[gear])
   const limbs=useMemo(()=>[...scout.legs,scout.right,scout.left],[scout])
@@ -180,7 +182,7 @@ export function Player({ walls,seats,island=false }: { walls: Solid[],seats:numb
  const shadowTime=useRef(-1),swim=useMemo(()=>swimmer(scout),[scout]),spray=useRef<T.InstancedMesh>(null!),wake=useRef<T.Mesh<T.RingGeometry,T.MeshBasicMaterial>>(null!)
  const size=q==='Low'||mobile?512:q==='High'?2048:1024
  const followPitch = 0.165, followRange = 5.25, focusHeight = 1.84
- const scratch=useMemo(()=>({dir:new T.Vector3(),ray:new T.Ray(),pt:new T.Vector3(),dest:new T.Vector3(),prev:new T.Vector3(),normal:new T.Vector3(0,1,0),rotation:new T.Quaternion(),zoom:c.zoom,pitch:c.pitch,range:c.zoom,mix:0,lastX:c.x,lastY:island?elevation(c.x,c.z):0,lastZ:c.z,slopePitch:0,slopeLift:0}),[island])
+ const scratch=useMemo(()=>({dir:new T.Vector3(),ray:new T.Ray(),pt:new T.Vector3(),dest:new T.Vector3(),prev:new T.Vector3(),normal:new T.Vector3(0,1,0),rotation:new T.Quaternion(),zoom:c.zoom,pitch:c.pitch,range:c.zoom,mix:0,lastX:c.x,lastY:island?elevation(c.x,c.z):0,lastZ:c.z,}),[island])
  const points=useMemo(()=>useWorld.getState().products.map(p=>({...plot(p),foot:doorstep(p)})),[walls])
  const focus = useMemo(() => new T.Vector3(c.x, 1.55, c.z), []),
     phase = useRef(0),
@@ -206,7 +208,7 @@ useEffect(()=>{const sh=sun.current.shadow
       c.angle = a;
       c.pitch = followPitch;
       c.zoom = followRange;
-      Object.assign(scratch,{lastX:x,lastY:island?elevation(x,z):0,lastZ:z,slopePitch:0,slopeLift:0,range:c.zoom+portrait*2.05,pitch:c.pitch,zoom:c.zoom+portrait*2.05,mix:0})
+      Object.assign(scratch,{lastX:x,lastY:island?elevation(x,z):0,lastZ:z,range:c.zoom+portrait*2.05,pitch:c.pitch,zoom:c.zoom+portrait*2.05,mix:0})
       focus.set(x, focusHeight + (island?elevation(x,z):0), z);
       model.rotation.y = a;
       c.warp = null;
@@ -259,15 +261,16 @@ useEffect(()=>{const sh=sun.current.shadow
      vx=-Math.sin(model.rotation.y)*pace
      vz=-Math.cos(model.rotation.y)*pace
     }
+    const launch=!cycling && !swimming && !state.sit && !state.panel && k.has(" ") && pos.y < 0.91 && Math.abs(v.y) < 0.2
     rb.setLinvel(
       {
         x: state.panel ? 0 : vx,
         z: state.panel ? 0 : vz,
-        y: !cycling && !swimming && !state.panel && k.has(" ") && pos.y < 0.91 && Math.abs(v.y) < 0.2 ? 6 : v.y,
+        y: launch ? 6 : v.y,
       },
       true,
     );
-    const jumping=k.has(" ")||pos.y>1.08
+    const jumping=launch||pos.y>.91||Math.abs(v.y)>.5
     const seat=swimming||warped||state.place||state.near>=0?null:seats.find(([x,z,yaw])=>{
      const dx=c.x-x,dz=c.z-z
      return dx*dx+dz*dz<4.84&&dx*Math.sin(yaw)+dz*Math.cos(yaw)>.28
@@ -283,22 +286,26 @@ useEffect(()=>{const sh=sun.current.shadow
     const dLift=island&&!warped?lift-scratch.lastY:0
     const step=Math.hypot(c.x-scratch.lastX,dLift*.85,c.z-scratch.lastZ)
  scratch.lastX=c.x;scratch.lastY=lift;scratch.lastZ=c.z
- const slopeMag=island?Math.hypot(gx,gz):0
- const surfaceSpeed=Math.hypot(v.x,v.z,dt>.004?Math.min(18,Math.abs(dLift)/dt):0)
- const run=swimming||riding||pos.y>1.08?0:Math.min(1,surfaceSpeed*(island?.17:.16))
- const steep=Math.min(1,slopeMag/1.1)
- const swing=0.86*run*(1-0.24*steep)
- phase.current+=Math.min(step,.62)*2.57;
+ const onSwing=island&&state.panel==='Interact'&&useMoment.getState().id==='forest-swing'
+ if(island){
+  const sin=Math.sin(model.rotation.y),cos=Math.cos(model.rotation.y)
+  scout.blink(clock.elapsedTime)
+  gait(dt,clock.elapsedTime,step,model.rotation.y,v.y,launch,jumping,
+   swimming||sitting||riding||onSwing,warped,-gx*sin-gz*cos,-gx*cos+gz*sin)
+  const pitch=scout.head.rotation.x
+  pose(scout,swimming||sitting||riding||warped||jumping||len>0||!!state.panel,c.angle,model.rotation.y)
+  if(!scout.head.rotation.x)scout.head.rotation.x=pitch
+  const paving=.115*(1-T.MathUtils.smoothstep(Math.hypot(c.x,c.z),11.1,11.8))
+  model.position.set(c.x,lift+pos.y-.86+(swimming||sitting||onSwing?0:paving),c.z)
+ }else{
+    const run=swimming||riding||pos.y>1.08?0:Math.min(1,Math.hypot(v.x,v.z)*.16)
+    const swing=.86*run
+    phase.current+=Math.min(step,.62)*2.57;
     limbs.forEach(
       (l, i) =>
         (l.rotation.x =
           Math.sin(phase.current) * (i % 2 ? 1 : -1) * swing),
     );
-    const forwardSlope=island?-(gx*Math.sin(model.rotation.y)+gz*Math.cos(model.rotation.y)):0
-    const targetPitch=island&&!swimming&&!riding&&!sitting&&pos.y<=1.08&&run>.05?T.MathUtils.clamp(forwardSlope*.22,-.14,.24):0
-    const targetLift=island&&!swimming&&!riding&&!sitting&&pos.y<=1.08?Math.min(.22,slopeMag*(.09+.12*run)):0
-    scratch.slopePitch=T.MathUtils.damp(scratch.slopePitch,targetPitch,10,dt)
-    scratch.slopeLift=T.MathUtils.damp(scratch.slopeLift,targetLift,14,dt)
     scout.blink(clock.elapsedTime)
     scout.head.rotation.y=.07*Math.sin(clock.elapsedTime*1.32)*(1-run)
     scout.head.rotation.z=.035*Math.sin(phase.current)*run
@@ -307,17 +314,14 @@ useEffect(()=>{const sh=sun.current.shadow
     scout.left.rotation.z=-.12
     scout.right.rotation.z=.12
     pose(scout,swimming||sitting||riding||warped||jumping||len>0||!!state.panel,c.angle,model.rotation.y)
-    if(!swimming&&!riding&&!sitting){
-      scout.root.rotation.x=scratch.slopePitch
-      if(len>0||Math.abs(scratch.slopePitch)>.005)scout.head.rotation.x=-scratch.slopePitch*.65
-    }
     model.position.set(
       c.x,
-      lift + pos.y - 0.86 + scratch.slopeLift + 0.035 * Math.abs(Math.sin(phase.current)) * run,
+      lift + pos.y - 0.86 +  0.035 * Math.abs(Math.sin(phase.current)) * run,
       c.z,
     );
     model.scale.y = riding?1:1 + 0.014 * Math.sin(clock.elapsedTime * 3);
-    gear.update(model,warped?0:Math.min(step,1),warped?1:dt,island&&state.panel==='Interact'&&useMoment.getState().id==='forest-swing'?motion.seat:sitting?seat:null,riding,Math.hypot(v.x,v.z),turn,!!len&&!jumping&&!state.panel)
+    }
+    gear.update(model,warped?0:Math.min(step,1),warped?1:dt,onSwing?motion.seat:sitting?seat:null,riding,Math.hypot(v.x,v.z),turn,!!len&&!jumping&&!state.panel)
     swim(model,dt,wet,island?-.24:offshore?-.44:.071,Math.hypot(v.x,v.z),warped,wake.current,spray.current)
     gear.group.visible=gear.group.visible&&state.panel!=="Conversation"
     if(island){
@@ -341,7 +345,7 @@ useEffect(()=>{const sh=sun.current.shadow
     sun.current.target.position.set(sx,lift,sz)
     sun.current.target.updateMatrixWorld();
     focus.lerp(
-      scratch.dest.set(c.x, focusHeight + lift - wet*(offshore?1.19:.78) + (riding ? .32:0) + (pos.y - 0.86) * 0.45, c.z),
+      scratch.dest.set(c.x, focusHeight + lift - wet*(offshore?1.19:.78) + (riding ? .32:0) + (pos.y - 0.86) * (island?.35:.45), c.z),
       1 - Math.exp(-12 * dt),
     );
     if(c.intro>0){
@@ -379,7 +383,9 @@ useEffect(()=>{const sh=sun.current.shadow
     camera.position.copy(focus).addScaledVector(dir, Math.max(0.38,scratch.range));
     let aimPitch=viewPitch
     if(island){
-      const minY=elevation(camera.position.x,camera.position.z)+.36
+      const floor=elevation(camera.position.x,camera.position.z)
+      // A narrow gap behind the camera lets the uphill foreground hide the player's boots.
+      const minY=floor+.36+Math.min(1.85,Math.max(0,floor-lift)*.62)
       if(camera.position.y<minY){
         camera.position.y=minY
         aimPitch=Math.max(viewPitch,Math.atan2(minY-focus.y,Math.max(.1,Math.hypot(camera.position.x-focus.x,camera.position.z-focus.z))))

@@ -235,10 +235,13 @@ export function IslandProps({
    return
   }
   let best: Stop | null = null
-  let bestDist = Infinity
+  // Use the same distances for the prompt and the E/F handlers. A small
+  // re-entry margin keeps a stationary player on a boundary from flickering.
+  let bestDist = s.seat?Math.hypot(c.x-s.seat[0],c.z-s.seat[1]):Infinity
   for (const stop of stops) {
    const d = Math.hypot(c.x - stop.x, c.z - stop.z)
-   if (d <= stop.radius && d < bestDist) {
+   const current=lastId.current===stop.id
+   if (d <= stop.radius-(current?0:.065) && d < bestDist) {
     best = stop
     bestDist = d
    }

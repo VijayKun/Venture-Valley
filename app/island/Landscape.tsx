@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {useMemo,useEffect,Suspense} from 'react'
+import {useMemo,useEffect,useRef,Suspense} from 'react'
 import {useFrame} from '@react-three/fiber'
 import {Detailed,useGLTF} from '@react-three/drei'
 import {Physics,RigidBody,CuboidCollider} from '@react-three/rapier'
@@ -18,6 +18,7 @@ import {IslandProps} from './Props'
 import {winter} from './season'
 import {Campfires,hearths} from './Campfires'
 import {details} from './details'
+import {control} from '../data'
 import {Moments} from './MomentProps'
 import {Life} from './Life'
 import {decorations} from './decorations'
@@ -375,7 +376,18 @@ function scenery(){
  return finish(true)
 }
 
-export default function Landscape({speaking,onNear}:{speaking:boolean;onNear:(stop:Stop|null)=>void}){
+// Inside the shared asset/physics boundary. The second frame confirms that
+// the renderer has drawn the committed scene after player placement.
+function FirstIslandFrame({onReady}:{onReady:()=>void}){
+ const frames=useRef(0)
+ useFrame(({gl})=>{
+  if(frames.current>=2 || control.warp || gl.getContext().isContextLost())return
+  if(++frames.current===2)onReady()
+ })
+ return null
+}
+
+export default function Landscape({speaking,onNear,onReady}:{onReady:()=>void;speaking:boolean;onNear:(stop:Stop|null)=>void}){
  const {regions,walls,seats,geo,groundMat,grass}=useMemo(()=>{
   const regions=[plazaGround(true,true,winter),scenery(),...(winter?[decorations()]:[])]
   return {regions,walls:regions.flatMap(r=>r.solids),seats:regions.flatMap(r=>r.seats),geo:terrain(),groundMat:terrainMaterial(),grass:winter?null:meadowGrass()}
@@ -397,13 +409,16 @@ export default function Landscape({speaking,onNear}:{speaking:boolean;onNear:(st
   {regions.map(r=><primitive object={r.group} key={r.group.uuid}/>)}
   <Plaza island winter={winter}/>
   <IslandProps speaking={speaking} onNear={onNear}/>
-  <Suspense fallback={null}>{homes.map(h=><Cottage key={h.x} home={h}/>)}</Suspense>
+  <Suspense fallback={null}>
+  {homes.map(h=><Cottage key={h.x} home={h}/>)}
   <Physics gravity={[0,-16,0]}>
    <RigidBody type="fixed" colliders={false}>
     <CuboidCollider args={[180,.5,180]} position={[0,-.5,0]}/>
     {walls.map(([x,z,w,d,h,yaw=0],i)=><CuboidCollider key={i} args={[w/2,h/2,d/2]} position={[x,h/2,z]} rotation={[0,yaw,0]}/>)}
    </RigidBody>
    <Player island walls={walls} seats={seats}/>
+   <FirstIslandFrame onReady={onReady}/>
   </Physics>
+  </Suspense>
  </>
 }

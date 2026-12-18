@@ -1,5 +1,15 @@
 # Development Progress
 
+## Arrival, interface and player animation · 18 December 2026
+
+- Replaced the module-loading message with the supplied Christmas artwork and a readiness-gated entry button. The poster is preloaded, uses a same-artwork fallback and leaves room for the characters on narrow screens. The island still uses a single canvas.
+- Reworked location, activity counts, icon controls, volume, emotes, Controls help, prompts, discovery notifications, interaction panels, map and journal. The first movement hint disappears automatically. Modals cycle keyboard focus and restore it after closing.
+- Improved the procedural player stride, joints, acceleration, jump phases, landing and uphill camera clearance. The existing player, clothing, spawn, island geography and physics settings remain in place.
+- Local checks passed for the production export and TypeScript. Lint reported 0 errors and 74 warnings, including unused parameters in type declarations.
+- Chrome coverage included 1920 × 1080, 1366 × 768, 960 × 540, 768 × 1024, 390 × 844, 844 × 390 and 320 × 660. Tested delayed GLB responses, blocked WebP, warm reload, reduced motion, keyboard and touch entry, joystick, focus containment, map and journal. Phone and tablet runs used emulation.
+- Desktop local samples before and after were approximately 59.5 and 59.7 FPS. Transfer increased from about 1.78 MB to 2.00 MB including the poster. The latest run measured 105.8 draws per frame and 2.05 s to the first WebGL frame. These are indicative samples with different viewport sizes. The first frame is distinct from the later entry-ready signal.
+- Offline rig checks passed at 24, 30, 60 and 120 Hz in both outfits. The existing cycling switch remains off, so the bike handoff was tested directly on the rig. Browser screenshots are under `test-results/`, including `entry-desktop.jpg`, `entry-phone.jpg`, `hud-390.jpg`, `jump.jpg`, `run.jpg` and `slope-jump.jpg`.
+
 ## Local Christmas edition · 17 December 2026
 
 This checkpoint is on the canonical island at `/`. The deployed site is unchanged. Open `/?season=default` to visit the green island, or reload `/` for winter. The client reads the season once per navigation.

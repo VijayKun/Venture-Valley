@@ -1,0 +1,87 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+const base = process.argv[2] || 'http://127.0.0.1:8797'
+const browser = await chromium.launch({ channel: 'chrome' })
+try {
+  const p = await browser.newPage({ viewport: { width: 1050, height: 690 } })
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  const shot = (name) => p.screenshot({ path: 'test-results/' + name + '.jpg', quality: 88 })
+  const key = (k) => p.keyboard.press(k)
+  const wait = (t) => p.waitForTimeout(t)
+  const trip = async (name) => {
+    await key('m')
+    await p.getByRole('button', { name }).click()
+    await wait(700)
+  }
+  await p.goto(base)
+  await p.getByRole('button', { name: 'Enter Island' }).click()
+  await p.locator('.arrival').waitFor({ state: 'detached' })
+  p.setDefaultTimeout(5000)
+  try {
+    await key('Space')
+    await wait(285)
+    await shot('jump')
+    await wait(600)
+    await shot('landing')
+    await key('g')
+    await p.getByRole('button', { name: /Wave/ }).click()
+    await wait(500)
+    await shot('wave')
+    await trip(/Welcome Village/)
+    await p.keyboard.down('d')
+    await wait(690)
+    await p.keyboard.up('d')
+    await p.keyboard.down('s')
+    try {
+      await p.getByText('Sit on bench', { exact: true }).waitFor({ timeout: 1500 })
+    } finally {
+      await p.keyboard.up('s')
+    }
+    await key('f')
+    await p.getByText('Stand up', { exact: true }).waitFor()
+    await key('Space')
+    await wait(350)
+    await p.getByText('Stand up', { exact: true }).waitFor()
+    await shot('seated')
+    await key('f')
+    await trip(/Moonlight Hills/)
+    await p.keyboard.down('w')
+    await wait(850)
+    await shot('walk')
+    await p.keyboard.down('Shift')
+    await wait(600)
+    await shot('run')
+    await wait(650)
+    await key('Space')
+    await wait(270)
+    await shot('slope-jump')
+    await wait(650)
+    await p.keyboard.up('w')
+    await p.keyboard.down('s')
+    await wait(900)
+    await shot('uphill')
+    await p.keyboard.up('s')
+    await p.keyboard.up('Shift')
+    await wait(450)
+    await shot('idle')
+    await trip(/Welcome Village/)
+    await p.keyboard.down('w')
+    await wait(1200)
+    await key('Space')
+    await wait(1050)
+    await p.keyboard.up('w')
+    await key('m')
+    const z = Number(await p.locator('dialog circle').last().getAttribute('cy'))
+    assert.ok(z > 2.3 && z < 4, 'fountain collision ' + z)
+    await key('Escape')
+    assert.deepEqual(errors, [])
+    console.log('Passed idle, wave, seated Space lock, movement, jump, slopes and fountain collision', z)
+  } catch (e) {
+    console.log(await p.locator('body').innerText())
+    await shot('motion-failure')
+    throw e
+  }
+} finally {
+  await browser.close()
+}

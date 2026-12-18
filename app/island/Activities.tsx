@@ -231,7 +231,7 @@ export function Hold({ swing = false }) {
         }}
         onLostPointerCapture={() => (motion.pushing = false)}
       >
-        {swing ? 'Hold to swing' : 'Hold over fire'} · Space
+        {swing ? 'Hold to swing' : 'Hold over fire'} <kbd>Space</kbd>
       </button>
     </div>
   )

@@ -49,6 +49,8 @@ try {
  })
 
  const res = await page.goto(base + '/', { waitUntil: 'domcontentloaded' })
+ await page.getByRole('button',{name:'Enter Island'}).click({timeout:30000})
+ await page.locator('.arrival').waitFor({state:'detached'})
  assert.equal(res.status(), 200)
  assert.ok((res.headers()['content-security-policy'] || '').includes("'sha256-"))
  await page.waitForSelector('.scene canvas')
@@ -106,9 +108,13 @@ try {
  await page.waitForSelector('button[aria-label="Daylight"]')
 
  await page.reload({ waitUntil: 'domcontentloaded' })
+ await page.getByRole('button',{name:'Enter Island'}).waitFor()
+ assert.equal((await page.evaluate(() => window.__islandAudio())).ctxState, 'uninitialized')
+ await page.getByRole('button',{name:'Enter Island'}).click({timeout:30000})
+ await page.locator('.arrival').waitFor({state:'detached'})
  await page.waitForSelector('button[aria-label="Daylight"]')
  assert.match(await page.locator('.countBadge').innerText(), /1\/19/)
- assert.equal((await page.evaluate(() => window.__islandAudio())).ctxState, 'uninitialized')
+ assert.equal((await page.evaluate(() => window.__islandAudio())).ctxState, 'running')
 
  // 2. Mobile 390x844 touch target & accessibility checks
  const mobile = await browser.newPage({
@@ -122,6 +128,8 @@ try {
   if (m.type() === 'error') mErrors.push(m.text().slice(0, 200))
  })
  await mobile.goto(base + '/', { waitUntil: 'domcontentloaded' })
+ await mobile.getByRole('button',{name:'Enter Island'}).tap({timeout:30000})
+ await mobile.locator('.arrival').waitFor({state:'detached'})
  await mobile.waitForSelector('.scene canvas')
  await mobile.waitForSelector('.isleStick')
  await mobile.waitForTimeout(1500)

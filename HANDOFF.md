@@ -1,5 +1,13 @@
 # Handoff Document
 
+## Poster, HUD and animation handoff · 18 December 2026
+
+- The only island route remains `/`. The initial static HTML preloads `public/arrival-winter.webp` (208,118 bytes), compressed from the supplied 1672 × 941 poster. If it fails before or after hydration, the browser requests the smaller JPEG of the same artwork. Narrow screens frame the center against coordinated colors.
+- `app/page.tsx` mounts the game once, behind an inert entry layer. `FirstIslandFrame` in `Landscape.tsx` signals after the cottages and Rapier boundary resolves, the spawn warp is consumed and the first rendered frame has passed. Entry unlocks audio only if enabled and returns focus to the game. The 520 ms fade respects reduced motion.
+- `app/island/Hud.tsx` owns the modal focus loop, Controls, one-time tip, discovery toast and E/F prompt. `Props.tsx` compares the closest stop with the available seat. Counts still use the existing activity endpoint. The only new saved preference is `rogor-controls-tip-v1`. The island still has cycling disabled and does not advertise B.
+- `app/island/locomotion.ts` uses travelled distance, filtered speed, slope and vertical velocity to animate the existing rig. `TrailRig.ts` rotates lower limb instances around local joints. The controller retains gravity, jump impulse, spawn and collision geometry. The player cannot jump from a seated pose. Swimming, riding, seating and emotes have priority over the gait.
+- After `npm run build:edge`, serve the export in a local Worker with isolated test state. Pass the local URL to `node arrival.test.mjs`, `node movement.test.mjs`, `node island.test.mjs`, `node moments.test.mjs` and `node christmas.test.mjs`. Run `node --import tsx locomotion.test.ts` separately. Screenshots stay in ignored `test-results/`. No Cloudflare release is included in this update.
+
 ## Local handoff · Christmas and small activities
 
 The local checkpoint supersedes the feature counts below. No deployment or production data changes are part of this work.

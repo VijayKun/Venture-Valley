@@ -1,9 +1,10 @@
 "use client"
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BookOpen, Compass, Flame, Flower2, Map as Atlas, Moon, Sparkles, Sun, Trash2, Volume2, VolumeX, X } from 'lucide-react'
+import { BookOpen, Flame, Map as Atlas, Moon, Sun, Trash2, Volume2, VolumeX, X } from 'lucide-react'
 import Scene from '../Scene'
 import { Activity } from '../Activity'
-import { TravelTools } from '../TravelTools'
+import { rest } from '../TravelTools'
+import {Help,HelpButton,toggleHelp,useModal,InteractionModal,Discovery,Prompt} from './Hud'
 import { Emotes } from '../Emotes'
 import { useWorld, set, control as c } from '../data'
 import Landscape from './Landscape'
@@ -50,14 +51,13 @@ function travel(d: (typeof destinations)[number]) {
 }
 
 function MapDialog() {
- const dialog = useRef<HTMLDialogElement>(null)
- useEffect(() => {
-  dialog.current?.showModal()
- }, [])
+ const dialog = useModal()
+ const zone=useWorld(s=>s.zone)
+
  return (
-  <dialog ref={dialog} className="atlas" onCancel={toggleMap}>
+  <dialog ref={dialog} className="atlas" aria-label="Island map" onCancel={toggleMap}>
    <div className="atlasTop">
-    ROGOR Island
+    Island map
     <button aria-label="Close map" onClick={toggleMap}>
      <X />
     </button>
@@ -73,22 +73,22 @@ function MapDialog() {
      <rect key={h.x} x={h.x - 3} y={h.z - 3} width="6" height="6" fill={h.color} />
     ))}
     {destinations.map((d, i) => (
-     <g key={d.name} transform={'translate(' + d.x + ' ' + d.z + ')'}>
-      <circle r="10" fill={d.color} stroke="#fff8df" strokeWidth="2" />
+     <g key={d.name} className="mapPin" onClick={()=>travel(d)} transform={'translate(' + d.x + ' ' + d.z + ')'}>
+      <circle r={zone===i?13:10} fill={d.color} stroke="#fff8df" strokeWidth="2" />
       <text textAnchor="middle" y="4" fontWeight="900" fill="white" fontSize="12">
        {i + 1}
       </text>
      </g>
     ))}
-    <circle cx={c.x} cy={c.z} r="4" stroke="white" strokeWidth="2" fill="#142854" />
+    <circle cx={c.x} cy={c.z} pointerEvents="none" r="4" stroke="white" strokeWidth="2" fill="#142854" />
    </svg>
    <div className="routes">
     {destinations.map((d, i) => (
-     <button key={d.name} onClick={() => travel(d)}>
+     <button aria-current={zone===i?"location":undefined} key={d.name} onClick={() => travel(d)}>
       <span style={{ background: d.color }}>{i + 1}</span>
       <div>
        {d.name}
-       <small>{d.hint}</small>
+       <small>{zone===i?'You’re here · ':''}{d.hint}</small>
       </div>
      </button>
     ))}
@@ -98,16 +98,15 @@ function MapDialog() {
 }
 
 function JournalDialog({ journal }: { journal: JournalData }) {
- const dialog = useRef<HTMLDialogElement>(null)
+ const dialog = useModal()
+ const zone=useWorld(s=>s.zone)
  const stats = journalStats(journal)
- const [region, setRegion] = useState<RegionId>(0)
- useEffect(() => {
-  dialog.current?.showModal()
- }, [])
+ const [region, setRegion] = useState<RegionId>((destinations[zone]?zone:0) as RegionId)
+
  const list = stops.filter(s => s.region === region)
  const activeRegion = stats.byRegion[region]
  return (
-  <dialog ref={dialog} className="atlas journal" onCancel={toggleJournal}>
+  <dialog ref={dialog} className="atlas journal" aria-label="Island journal" onCancel={toggleJournal}>
    <div className="atlasTop">
     <div>
      Island Journal
@@ -128,7 +127,7 @@ function JournalDialog({ journal }: { journal: JournalData }) {
      return (
       <button
        key={d.name}
-       role="tab"
+       role="tab" onKeyDown={e=>{if(!["ArrowLeft","ArrowRight"].includes(e.key))return;const next=(i+(e.key==="ArrowLeft"?3:1))%4;setRegion(next as RegionId);(e.currentTarget.parentElement!.children[next] as HTMLButtonElement).focus()}}
        aria-selected={region === i}
        className={region === i ? 'active' : undefined}
        onClick={() => setRegion(i as RegionId)}
@@ -180,14 +179,14 @@ function JournalDialog({ journal }: { journal: JournalData }) {
 
 function InteractionView({
  stop,
- isNew,
+ onNight,
  guestbook,
  onAddNote,
  onRemoveNote,
  onClose,
 }: {
  stop: Stop
- isNew: boolean
+ onNight: () => void
  guestbook: GuestbookEntry[]
  onAddNote: (author: string, text: string) => void
  onRemoveNote: (id: string) => void
@@ -202,7 +201,7 @@ function InteractionView({
  const [note, setNote] = useState('')
 
  if(flying||stop.id==='village-snow'||stop.id==='forest-swing'){
-  return <div className="isleSceneCard" role="dialog" aria-label={stop.name}>
+  return <div className="isleSceneCard">
    <div className="cardTop"><strong>{flying?'Your lantern is on its way':stop.name}</strong>
    <button onClick={onClose}>Close</button></div>
    {!flying&&(stop.id==='village-snow'?<SnowBuilder/>:<Hold swing/>)}
@@ -211,25 +210,21 @@ function InteractionView({
  if (stop.kind === 'view' || stop.kind === 'campfire') {
   const line = stop.lines[lineIdx % stop.lines.length]
   return (
-   <div className="isleSceneCard" role="dialog" aria-label={stop.name}>
+   <div className="isleSceneCard">
     <div className="cardTop">
      <div>
       <small>{stop.subtitle}</small>
       <h2>{stop.name}</h2>
      </div>
      <div className="cardBadges">
-      {isNew && (
-       <span className="noted">
-        <Sparkles size={13} /> Noted in journal
-       </span>
-      )}
+
       <button className="closeBtn" aria-label="Exit view" onClick={onClose}>
        <X size={18} />
       </button>
      </div>
     </div>
     {sky?<Sky/>:roast?<Hold/>:<p>{line}</p>}
-    {stop.id==='hills-lookout'&&<button onClick={()=>gaze(!sky)} disabled={!night&&!sky}>{sky?'Panorama':night?'Stargaze':'Switch to night to stargaze'}</button>}
+    {stop.id==='hills-lookout'&&<button onClick={()=>{if(!night&&!sky)onNight();gaze(!sky)}}>{sky?'Panorama':night?'Stargaze':'Switch to night to stargaze'}</button>}
     {stop.kind==='campfire'&&!roast&&<button onClick={()=>{
      c.view={pos:[-3.65,23.17,-69.32],look:[-3,21.98,-73],hidePlayer:true}
      useMoment.setState({roast:true})
@@ -251,18 +246,14 @@ function InteractionView({
  const activeLines = topicIdx !== null && stop.topics?.[topicIdx] ? stop.topics[topicIdx].lines : stop.lines
  return (
   <div className="isleCardWrap" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-   <article className="isleCard" role="dialog" aria-label={stop.name}>
+   <article className="isleCard">
     <div className="cardTop">
      <div>
       <small>{stop.subtitle}</small>
       <h2>{stop.name}</h2>
      </div>
      <div className="cardBadges">
-      {isNew && (
-       <span className="noted">
-        {stop.kind === 'flower' ? <Flower2 size={13} /> : <Sparkles size={13} />} Added to journal
-       </span>
-      )}
+
       <button className="closeBtn" aria-label="Close" onClick={onClose}>
        <X size={18} />
       </button>
@@ -321,13 +312,13 @@ function InteractionView({
       >
        <input
         type="text"
-        placeholder="Your name (optional)"
+        aria-label="Your name (optional)" placeholder="Your name (optional)"
         maxLength={32}
         value={author}
         onChange={e => setAuthor(e.target.value)}
        />
        <textarea
-        placeholder="Leave a quiet note in this browser’s guestbook…"
+        aria-label="Guestbook note" placeholder="Leave a quiet note in this browser’s guestbook…"
         maxLength={220}
         rows={2}
         value={note}
@@ -378,7 +369,8 @@ function Stick() {
  )
 }
 
-export default function Island() {
+export default function Island({onReady,entered}:{onReady:(start:()=>void)=>void;entered:boolean}) {
+ const playing=useRef(false)
  const zone = useWorld(s => s.zone),
   night = useWorld(s => s.night),
   sound = useWorld(s => s.sound),
@@ -401,9 +393,15 @@ export default function Island() {
  nearRef.current = nearStop
  activeRef.current = activeStop
 
+ const prepared=useCallback(()=>onReady(()=>{
+  release()
+  playing.current=true
+  ambienceRef.current?.unlockFromGesture()
+ }),[onReady])
+
  const openStop = useCallback((stop: Stop) => {
   const s = useWorld.getState()
-  if (s.panel || s.swimming || s.ride || s.sit) return
+  if (s.panel || s.swimming || s.ride || s.sit || !playing.current) return
   release()
   const { data, isNew } = journalRecord(stop.id)
   setJournal(data)
@@ -432,9 +430,6 @@ export default function Island() {
   ;(window as unknown as { __islandAudio?: () => ReturnType<IslandAmbience['stateSummary']> }).__islandAudio = () =>
    ambience.stateSummary()
 
-  const unlock = () => ambience.unlockFromGesture()
-  window.addEventListener('pointerdown', unlock, { once: true })
-  window.addEventListener('keydown', unlock, { once: true })
 
   set({
    sound: prefs.sound,
@@ -446,7 +441,7 @@ export default function Island() {
   setGuestbook(guestbookLoad())
   travel(destinations[0])
   function down(e: KeyboardEvent) {
-   if (e.ctrlKey || e.metaKey || e.altKey) return
+   if (!playing.current || e.ctrlKey || e.metaKey || e.altKey) return
    const target = e.target as HTMLElement | null
    const typing =
     target instanceof HTMLTextAreaElement ||
@@ -458,7 +453,10 @@ export default function Island() {
      return
     }
    }
-   if (typing) return
+   if (typing || target?.isContentEditable) return
+   if (e.repeat && key===' '&&!useWorld.getState().ride)return
+   if (key==='f'&&!e.repeat&&!useWorld.getState().panel&&!nearRef.current){rest();return}
+   if (key==='escape'&&useWorld.getState().panel==='Help'){e.preventDefault();toggleHelp();return}
    if(useWorld.getState().panel==='Interact'&&['j','m'].includes(key))closeInteraction()
    if (key === 'm' && !e.repeat) {
     if (useWorld.getState().panel === 'Interact') setActiveStop(null)
@@ -498,8 +496,6 @@ export default function Island() {
    ambience.dispose()
    ambienceRef.current = null
    delete (window as unknown as { __islandAudio?: unknown }).__islandAudio
-   window.removeEventListener('pointerdown', unlock)
-   window.removeEventListener('keydown', unlock)
    window.removeEventListener('keydown', down)
    window.removeEventListener('keyup', up)
    window.removeEventListener('blur', release)
@@ -529,22 +525,22 @@ export default function Island() {
  }
 
  const stats = journalStats(journal)
- const showPrompt = !panel && !swimming && !ride && !sit && !seat && nearStop
+ const showPrompt = !panel && !swimming && !ride && !sit ? nearStop : null
 
  return (
   <main className="isle">
    <Scene>
-    <Landscape speaking={activeStop?.kind === 'guide'} onNear={setNearStop} />
+    <Landscape onReady={prepared} speaking={activeStop?.kind === 'guide'} onNear={setNearStop} />
    </Scene>
    <div className="isleName" aria-live="polite">
     <small>ROGOR ISLAND</small>
-    {(destinations[zone] ?? destinations[0]).name}
+    <strong key={zone}>{(destinations[zone] ?? destinations[0]).name}</strong>
    </div>
    <div className="isleActions">
     <div className={'isleAudio' + (sound ? ' active' : '')}>
      <button
       aria-label={sound ? 'Mute sound' : 'Enable sound'}
-      aria-pressed={sound}
+      data-tip={sound?"Mute sound":"Enable sound"} aria-pressed={sound}
       onClick={toggleSound}
      >
       {sound ? <Volume2 size={19} /> : <VolumeX size={19} />}
@@ -558,57 +554,54 @@ export default function Island() {
        step={0.05}
        aria-label="Ambient volume"
        value={volume}
-       onChange={e => changeVolume(Number(e.target.value))}
+       onChange={e => changeVolume(Number(e.target.value))} onKeyDown={e=>{if(e.key.startsWith("Arrow"))e.stopPropagation()}}
       />
      )}
     </div>
     <button
      aria-label={night ? 'Daylight' : 'Nightfall'}
-     aria-pressed={night}
+     data-tip={night?"Daylight":"Nightfall"} aria-pressed={night}
      onClick={toggleNight}
     >
      {night ? <Sun /> : <Moon />}
     </button>
-    <button aria-label="Open journal" onClick={()=>{if(activeStop)closeInteraction();toggleJournal()}}>
+    <button data-tip="Journal · J" aria-label="Open journal" onClick={()=>{if(activeStop)closeInteraction();toggleJournal()}}>
      <BookOpen size={19} />
      <span>Journal</span>
      <small className="countBadge">
       {stats.found}/{stats.total}
      </small>
     </button>
-    <button aria-label="Open map" onClick={()=>{if(activeStop)closeInteraction();toggleMap()}}>
+    <button data-tip="Map · M" aria-label="Open map" onClick={()=>{if(activeStop)closeInteraction();toggleMap()}}>
      <Atlas size={20} />
      <span>Map</span>
     </button>
    </div>
-   {showPrompt && (
-    <button className="islePrompt" onClick={() => openStop(nearStop)}>
-     <Compass size={17} />
-     <span>{nearStop.prompt}</span>
-     <kbd>E</kbd>
-    </button>
-   )}
-   {!panel && (
+   {entered && !panel && (
     <>
-     <div className="isleHelp">WASD to walk · Shift to run · E interact · J journal · M map</div>
-     <TravelTools allowCycle={false} />
+     {swimming?<span className="swimming">Swimming</span>:<Prompt stop={showPrompt} seat={!!seat} sit={sit} open={openStop}/>}
+     <HelpButton showTip={!seat&&!showPrompt&&!swimming}/>
      <Emotes />
      <Stick />
     </>
    )}
    <Activity always />
+   {panel==='Help'&&<Help/>}
    {panel === 'Island' && <MapDialog />}
    {panel === 'Journal' && <JournalDialog journal={journal} />}
    {panel === 'Interact' && activeStop && (
+    <InteractionModal name={activeStop.name} onClose={closeInteraction}>
+    {justDiscovered&&<Discovery name={activeStop.name}/>}
     <InteractionView
      key={activeStop.id}
      stop={activeStop}
-     isNew={justDiscovered}
+     onNight={toggleNight}
      guestbook={guestbook}
      onAddNote={(a, t) => setGuestbook(guestbookAdd(a, t))}
      onRemoveNote={id => setGuestbook(guestbookRemove(id))}
      onClose={closeInteraction}
     />
+    </InteractionModal>
    )}
   </main>
  )

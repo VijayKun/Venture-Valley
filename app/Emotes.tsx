@@ -74,7 +74,7 @@ export function Emotes(){
  }
  useEffect(()=>{
   function key(e:KeyboardEvent){
-   if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||useWorld.getState().panel)return
+   if(e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLInputElement||e.repeat||e.ctrlKey||e.metaKey||e.altKey||useWorld.getState().panel)return
    if(e.key.toLowerCase()==='g')toggle(v=>!v)
    else if(/^[1-5]$/.test(e.key))play(Number(e.key)-1)
    else if(e.key==='Escape'){toggle(false);active=undefined}
@@ -90,7 +90,7 @@ export function Emotes(){
   }
  },[])
  return <div className="emotes" ref={box}>
-  <button title="Emotes (G)" aria-label="Emotes" aria-expanded={open} onClick={()=>toggle(!open)}>{open?<X size={21}/>:<Smile size={21}/>}</button>
+  <button data-tip="Emotes · G" aria-label="Emotes" aria-expanded={open} onClick={()=>toggle(!open)}>{open?<X size={21}/>:<Smile size={21}/>}</button>
   {open&&<div className="glass gestures" role="group" aria-label="Character emotes">
    {gestures.map(({name,icon:Icon},i)=><button key={name} title={name+' ('+(i+1)+')'} onClick={()=>play(i)}>
     <Icon size={20}/>{name}<kbd>{i+1}</kbd>

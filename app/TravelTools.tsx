@@ -5,14 +5,14 @@ import {control,useWorld,set} from './data'
 import {batch} from './models'
 import type {trailRig} from './TrailRig'
 
+export function rest(){
+  const s=useWorld.getState()
+  if(s.seat)set({sit:!s.sit,ride:false})
+ }
 export function TravelTools({allowCycle=true}:{allowCycle?:boolean}={}){
  const swimming=useWorld(s=>s.swimming)
  const ride=useWorld(s=>s.ride),seat=useWorld(s=>s.seat),sit=useWorld(s=>s.sit)
  function bike(){control.brake=false;if(useWorld.getState().swimming)return;set({ride:!useWorld.getState().ride,sit:false})}
- function rest(){
-  const s=useWorld.getState()
-  if(s.seat)set({sit:!s.sit,ride:false})
- }
  useEffect(()=>{
   function key(e:KeyboardEvent){
    if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||useWorld.getState().panel)return

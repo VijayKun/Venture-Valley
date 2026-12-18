@@ -86,7 +86,7 @@ export const stops: Stop[] = [
   subtitle: 'Welcome Village · Local Guide',
   lines: [
    'Hello, traveler. Welcome to ROGOR Island — a quiet little world away from the noise.',
-   'Feel free to walk, take a bicycle out along the paths, rest on a bench, or wade into the sea.',
+   'Feel free to walk along the paths, rest on a bench, or wade into the sea.',
   ],
   topics: [
    {
