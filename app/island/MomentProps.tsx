@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef, useMemo, useEffect } from 'react'
 import * as T from 'three'
-import { useMoment, motion, swing, snowSite } from './moments'
+import { useMoment, motion, advanceSwing, swing, snowSite } from './moments'
 import { batch, wood, trim } from '../models'
 import { winter, treeSite } from './season'
 import { control } from '../data'
@@ -123,16 +123,14 @@ function Marshmallow() {
 export function Moments() {
   const pivot = useRef<T.Group>(null!)
   const { id, flying, roast } = useMoment()
-  useFrame((_, delta) => {
+  useFrame(({ size }, delta) => {
     const m = motion,
       dt = Math.min(delta, 0.05)
     if (id === 'forest-swing') {
-      m.velocity +=
-        (-3.18 * Math.sin(m.angle) - m.velocity * 0.36 + (m.pushing ? 0.57 * Math.sign(m.velocity || 1) : 0)) * dt
-      m.angle = T.MathUtils.clamp(m.angle + dt * m.velocity, -0.51, 0.51)
-      if (Math.abs(m.angle) >= 0.51) m.velocity *= -0.82
-      m.seat[1] = swing.z - 3.06 * Math.sin(m.angle)
-      m.seat[3] = 0.26 + 3.06 * (1 - Math.cos(m.angle))
+      advanceSwing(dt)
+      // Follow part of the arc on narrow screens so the rider stays visible.
+      const follow = T.MathUtils.clamp(1.25 - size.width / size.height, 0, 0.85)
+      if (control.view) control.view.look[2] = swing.z + (m.seat[1] - swing.z) * follow
     }
     pivot.current.rotation.x = m.angle
   }, -1)

@@ -412,6 +412,11 @@ useEffect(()=>{const sh=sun.current.shadow
      camera.position.set(2,1.54,6.6);camera.rotation.set(-.23,-.32,0,"YXZ")
     }
     const inView=island&&!!c.view
+    const magnification = inView ? motion.zoom : 1
+    if (camera.zoom !== magnification) {
+      camera.zoom = magnification
+      camera.updateProjectionMatrix()
+    }
     if(inView&&c.view){
      if(c.view.hidePlayer)model.visible=shadow.current.visible=false
      camera.position.set(...c.view.pos)

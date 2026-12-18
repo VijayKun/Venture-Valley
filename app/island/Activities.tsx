@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { motion, useMoment, blank, letterKey, wishKey, snowKey, constellations } from './moments'
+import { pushSwing, motion, useMoment, blank, letterKey, wishKey, snowKey, constellations } from './moments'
 import { control } from '../data'
 import { journalRecord } from './stops'
 
@@ -40,8 +40,8 @@ export function Wish() {
         onChange={(e) => edit(e.target.value)}
       />
       <label>
-        <input type="checkbox" checked={save} onChange={(e) => remember(e.target.checked)} /> Save this wish in
-        this browser
+        <input type="checkbox" checked={save} onChange={(e) => remember(e.target.checked)} /> Save this wish
+        in this browser
       </label>
       <small role="status">{status || 'Your wish stays private. Only the lantern is visible.'}</small>
       <div className="cardActions">
@@ -189,7 +189,7 @@ export function SnowBuilder() {
     </>
   )
 }
-export function Hold({ swing = false }) {
+export function Hold() {
   const [state, show] = useState('')
   useEffect(() => {
     const release = () => {
@@ -208,7 +208,7 @@ export function Hold({ swing = false }) {
     window.addEventListener('keyup', up)
     window.addEventListener('blur', release)
     const timer = window.setInterval(
-      () => show(swing ? '' : motion.heat < 0.32 ? 'Soft white' : motion.heat < 0.74 ? 'Golden' : 'Burnt'),
+      () => show(motion.heat < 0.32 ? 'Soft white' : motion.heat < 0.74 ? 'Golden' : 'Burnt'),
       170,
     )
     return () => {
@@ -218,7 +218,7 @@ export function Hold({ swing = false }) {
       window.removeEventListener('keyup', up)
       window.removeEventListener('blur', release)
     }
-  }, [swing])
+  }, [])
   return (
     <div className="cardActions">
       <span aria-live="polite">{state}</span>
@@ -231,7 +231,7 @@ export function Hold({ swing = false }) {
         }}
         onLostPointerCapture={() => (motion.pushing = false)}
       >
-        {swing ? 'Hold to swing' : 'Hold over fire'} <kbd>Space</kbd>
+        Hold over fire <kbd>Space</kbd>
       </button>
     </div>
   )
@@ -285,6 +285,120 @@ export function Sky() {
       <small role="status">
         {noted ? noted + ' · Noted in journal' : 'Follow a pattern across the night sky.'}
       </small>
+    </div>
+  )
+}
+
+export function SwingControls() {
+  const [mode, setMode] = useState('Coast')
+  const update = (push: boolean, brake: boolean) => {
+    if (push && !motion.pushing) pushSwing()
+    if (brake && !motion.braking) motion.velocity *= 0.45
+    motion.pushing = push
+    motion.braking = brake
+    setMode(brake ? 'Braking' : push ? 'Pushing' : 'Coast')
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      const push = ['Space', 'ArrowUp', 'KeyW'].includes(e.code)
+      const brake = ['ArrowDown', 'KeyS'].includes(e.code)
+      if (!push && !brake) return
+      e.preventDefault()
+      if (e.repeat) return
+      if (e.type === 'keydown') update(push, brake)
+      else if ((push && motion.pushing) || (brake && motion.braking)) update(false, false)
+    }
+    const clear = () => update(false, false)
+    window.addEventListener('keydown', key)
+    window.addEventListener('keyup', key)
+    window.addEventListener('blur', clear)
+    return () => {
+      motion.pushing = motion.braking = false
+      window.removeEventListener('keydown', key)
+      window.removeEventListener('keyup', key)
+      window.removeEventListener('blur', clear)
+    }
+  }, [])
+  return (
+    <div className="cardActions swingPad">
+      {['Push', 'Brake'].map((label, i) => (
+        <button
+          key={label}
+          className={i ? '' : 'primaryBtn'}
+          aria-pressed={mode === (i ? 'Braking' : 'Pushing')}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId)
+            update(!i, !!i)
+          }}
+          onPointerUp={() => update(false, false)}
+          onPointerCancel={() => update(false, false)}
+          onLostPointerCapture={() => {
+            if (i ? motion.braking : motion.pushing) update(false, false)
+          }}
+          onClick={(e) => {
+            if (e.detail === 0) {
+              if (i) motion.velocity *= 0.3
+              else pushSwing()
+            }
+          }}
+        >
+          {label} <kbd>{i ? 'S' : 'Space'}</kbd>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function StackControls() {
+  const count = useMoment((s) => s.stones)
+  return (
+    <div className="cardActions">
+      <span role="status">{count === 5 ? 'Balanced!' : count + ' / 5'}</span>
+      <button disabled={!count} onClick={() => useMoment.setState({ stones: count - 1 })}>
+        Undo
+      </button>
+      <button className="primaryBtn" onClick={() => useMoment.setState({ stones: (count + 1) % 6 })}>
+        {count === 5 ? 'Start over' : 'Add stone'}
+      </button>
+    </div>
+  )
+}
+
+export function PierScope() {
+  const [angle, turn] = useState(0)
+  const [zoom, magnify] = useState(2)
+  useEffect(() => {
+    const az = (angle * Math.PI) / 180
+    motion.zoom = zoom
+    control.view = {
+      pos: [0, 1.85, 117.9],
+      look: [-80 * Math.sin(az), 1.6, 117.9 + 80 * Math.cos(az)],
+      hidePlayer: true,
+    }
+    return () => {
+      motion.zoom = 1
+    }
+  }, [angle, zoom])
+  return (
+    <div className="scopePad">
+      <label>
+        Pan
+        <input type="range" min="-180" max="180" value={angle} onChange={(e) => turn(+e.target.value)} />
+        <output>{angle}°</output>
+      </label>
+      <label>
+        Zoom
+        <input
+          type="range"
+          min="1"
+          max="5"
+          step=".25"
+          value={zoom}
+          onChange={(e) => magnify(+e.target.value)}
+        />
+        <output>{zoom}×</output>
+      </label>
     </div>
   )
 }

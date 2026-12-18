@@ -50,7 +50,7 @@ const christmasTree:Stop={
 const snowStop:Stop={...snowSite,id:'village-snow',kind:'detail',region:0,category:'Landmark',radius:2.45,name:'Snow friend',prompt:'Build a snowman',subtitle:'Welcome Village',mysteryHint:'A cluster of snowballs by the square',lines:['Stack three snowballs and choose a winter outfit.']}
 export const stops: Stop[] = [
  ...(winter?[snowStop]:[]),
- {...swing,id:'forest-swing',kind:'detail',region:2,category:'Location',radius:2.7,name:'Branch swing',prompt:'Sit on the swing',subtitle:'Whispering Forest',mysteryHint:'A seat east of the pond',lines:['Lean into the arc, then let the branches carry you.']},
+ {...swing,id:'forest-swing',kind:'detail',region:2,category:'Location',radius:2.7,name:'Branch swing',prompt:'Ride the swing',subtitle:'Whispering Forest',mysteryHint:'A seat east of the pond',lines:['Lean into the arc, then let the branches carry you.']},
  {...mailbox,id:'village-mail',kind:'detail',region:0,category:'Note',radius:2.6,name:'Letter to your future self',prompt:'Open mailbox',subtitle:'Welcome Village',mysteryHint:'The red box on the beach road',lines:['A letter for a day you haven’t met yet.']},
  ...(winter?[christmasTree]:[]),
  // Welcome Village (region 0)
@@ -334,12 +334,13 @@ export const stops: Stop[] = [
   kind: 'spot',
   category: 'Note',
   name: 'Summit Stone Cairn',
-  prompt: 'Inspect cairn',
+  prompt: 'Stack stones',
   x: 1.5,
   z: -78,
   radius: 2.8,
   mysteryHint: 'Balanced river stones stacked beside the ridge trail',
   subtitle: 'Moonlight Hills · High Trail',
+  camera: lookFrom(2.6, -74.7, 1.86, 1.5, 0.59, -78, true),
   lines: [
    'Smooth stones balanced one by one without mortar. At the base, someone scratched a single line: “Small steps still reach the sky.”',
   ],

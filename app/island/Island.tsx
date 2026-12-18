@@ -27,7 +27,7 @@ import {
  guestbookAdd,
  guestbookRemove,
 } from './stops'
-import {Hold,Letter,Sky,SnowBuilder,Wish} from './Activities'
+import {SwingControls,StackControls,PierScope,Hold,Letter,Sky,SnowBuilder,Wish} from './Activities'
 import {begin,useMoment,constellations} from './moments'
 import './island.css'
 
@@ -185,11 +185,20 @@ function InteractionView({
  const [author, setAuthor] = useState('')
  const [note, setNote] = useState('')
 
- if(flying||stop.id==='village-snow'||stop.id==='forest-swing'){
+ const swing=stop.id==='forest-swing'
+ if(swing||stop.id==='hills-cairn'||stop.id==='beach-telescope'){
+  return <div className="isleSceneCard playPad">
+    <div className="cardTop"><strong>{swing?'Hold to swing':stop.name}</strong>
+     <button onClick={onClose}>{swing?'Get off':'Close'} <kbd>E</kbd></button>
+    </div>
+    {swing?<SwingControls/>:stop.id==='hills-cairn'?<StackControls/>:<PierScope/>}
+  </div>
+ }
+ if(flying||stop.id==='village-snow'){
   return <div className="isleSceneCard">
    <div className="cardTop"><strong>{flying?'Your lantern is on its way':stop.name}</strong>
    <button onClick={onClose}>Close</button></div>
-   {!flying&&(stop.id==='village-snow'?<SnowBuilder/>:<Hold swing/>)}
+   {!flying&&<SnowBuilder/>}
   </div>
  }
  if (stop.kind === 'view' || stop.kind === 'campfire') {

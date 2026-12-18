@@ -7,6 +7,7 @@ import { control as c, useWorld } from '../data'
 import { batch, wood, cream, trim } from '../models'
 import { trailRig } from '../TrailRig'
 import {winter} from './season'
+import { useMoment } from './moments'
 import { elevation } from './land'
 import { stops, Stop } from './stops'
 
@@ -80,9 +81,7 @@ function buildStaticProps() {
   } else if (stop.id === 'hills-cairn') {
    at(stop.x, stop.z, 0.2)
    b(0, y + 0.22, 0, 0.96, 0.44, 0.88, '#877c77', 1)
-   b(0.04, y + 0.56, -0.02, 0.68, 0.34, 0.64, '#9c918b', 1)
-   b(-0.02, y + 0.84, 0.02, 0.44, 0.26, 0.42, '#b0a6a0', 1)
-   b(0, y + 1.05, 0, 0.26, 0.18, 0.26, '#c8beb6', 1)
+
   }
  }
  return finish(false)
@@ -204,6 +203,20 @@ function FirefliesAndEmbers() {
  )
 }
 
+function Cairn() {
+ const count = useMoment(s=>s.stones)
+ const levels = [
+  [0.56,0.68,0.34,'#a59083'],[0.85,0.56,0.28,'#65787a'],[1.09,0.44,0.23,'#cdc5ac'],
+  [1.28,0.33,0.18,'#937969'],[1.44,0.21,0.15,'#e6b865']
+ ] as const
+ return <group position={[1.5,elevation(1.5,-78),-78]}>
+  {levels.slice(0,count).map(([y,w,h,color],i)=>
+   <mesh key={i} position={[i%2?-.018:.02,y,0]} rotation-y={i*1.7} scale={[w,h,w*.9]}>
+    <icosahedronGeometry args={[.51,1]}/><meshStandardMaterial flatShading color={color}/>
+   </mesh>)}
+ </group>
+}
+
 export function IslandProps({
  speaking,
  onNear,
@@ -260,6 +273,7 @@ export function IslandProps({
  return (
   <>
    <primitive object={built.group} />
+   <Cairn/>
    <GuideCharacter speaking={speaking} />
    <FirefliesAndEmbers />
   </>
