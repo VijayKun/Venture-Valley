@@ -1,3 +1,4 @@
+import {living} from './living'
 import * as T from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
@@ -36,6 +37,7 @@ export function Life() {
     }
     let n = 0
     for (const h of homes) {
+      if(living.reduced || (h.x-control.x)**2+(h.z-control.z)**2>4900) continue
       const x = h.x + 1.64 * Math.cos(h.yaw) - 0.77 * Math.sin(h.yaw),
         z = h.z - 0.77 * Math.cos(h.yaw) - 1.64 * Math.sin(h.yaw)
       for (let i = 0; i < 6; i++) {
@@ -58,6 +60,7 @@ export function Life() {
         z = -9 + 12 * Math.cos(i * 1.3)
       place(haze.current, n++, x, 0.62, z, 11, 0.51, 3.5)
     }
+    haze.current.count=n
     haze.current.instanceMatrix.needsUpdate = true
     for (let i = 0; i < 8; i++) {
       const side = i % 2 ? 1 : -1,

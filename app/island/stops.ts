@@ -1,8 +1,9 @@
+import {encounters} from './living'
 import { elevation } from './land'
 
 export type RegionId = 0 | 1 | 2 | 3
 export type StopKind = 'sign' | 'guide' | 'guestbook' | 'view' | 'flower' | 'detail' | 'campfire' | 'spot'
-export type JournalCategory = 'Location' | 'Flower' | 'Landmark' | 'Note'
+export type JournalCategory = 'Location' | 'Flower' | 'Landmark' | 'Note' | 'Village Discoveries'
 
 export type GuideTopic = {
  label: string
@@ -375,7 +376,7 @@ export function journalLoad(): JournalData {
  try {
   const raw = JSON.parse(localStorage.getItem(JOURNAL_KEY) || 'null')
   if (raw && raw.version === 1 && raw.discovered && typeof raw.discovered === 'object') {
-   const validIds = new Set([...stops.map(s => s.id),christmasTree.id,snowStop.id,...constellations.map((_,i)=>'stars-'+i)])
+   const validIds = new Set([...encounters.map(s=>s.id),...stops.map(s => s.id),christmasTree.id,snowStop.id,...constellations.map((_,i)=>'stars-'+i)])
    const discovered: Record<string, string> = {}
    for (const [k, v] of Object.entries(raw.discovered)) {
     if (validIds.has(k) && typeof v === 'string') discovered[k] = v

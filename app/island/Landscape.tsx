@@ -1,3 +1,4 @@
+import {Residents} from './Residents'
 import * as T from 'three'
 import {useMemo,useEffect,useRef,Suspense} from 'react'
 import {useFrame} from '@react-three/fiber'
@@ -225,21 +226,25 @@ function scenery(){
   at(x,z,yaw)
   const y=elevation(x,z)
   b(0,y+1.25,2.57,1.62,2.5,.47,wood)
-  b(0,y+1.79,2.82,1,.72,.06,'#ffcd66')
-  b(.52,y+1,2.86,.13,.13,.13,cream,1)
   b(0,y+.1,2.88,2.28,.2,.85,trim)
   b(0,y+.058,3.48,2.52,.116,.42,'#94857b')
   for(const side of [-1,1]){
    b(side*.85,y+1.33,2.83,.16,2.66,.21,trim)
-   b(side*.56,y+1.79,2.87,.09,.88,.08,cream)
-   b(side*.34,y+.77,2.816,.58,.81,.061,'#ac693e')
-   b(side*.34,y+.77,2.858,.43,.64,.03,wood)
-   b(side*1.2,y+2.19,2.83,.21,.38,.22,'#ffc43c',2)
    b(side*1.2,y+2.44,2.83,.4,.18,.4,trim,3)
    b(side*2.22,y+1.69,2.53,.16,3.39,.18,trim)
   }
-  for(const h of [1.39,1.8,2.19])b(0,y+h,2.868,1.16,.07,.08,cream)
-  b(0,y+1.79,2.865,.061,.81,.083,cream)
+  // Small, distinctive porch displays built into the existing scenery batch.
+  const color=x<0?'#488c61':'#386487'
+  b(1.68,y+.35,3,.53,.7,.53,'#aa6044',2)
+  if(x===13){
+   b(1.68,y+1.38,3,.07,2.1,.07,trim,2)
+   for(let j=0;j<3;j++)b(1.68,y+.68+j*.14,3,.64,.13,.64,cream,2)
+  }else if(x===-12||x===-14){
+   for(let j=-1;j<2;j++)b(1.68+j*.2,y+.86,3,.32,.56,.35,color,1,-j*.4)
+   b(1.68,y+1.19,3,.26,.26,.26,'#ffb351',1)
+  }else{
+   for(let j=0;j<3;j++)b(1.68,y+.77+j*.13,3,.59,.12,.42,j===1?cream:color,0,0,j*.22)
+  }
   b(0,y+2.68,2.85,2.98,.18,.95,trim)
   b(0,y+2.83,2.85,3.12,.17,1.07,winter?'#e9f3fe':'#92573c',0,0,0,.08)
   solid(x,z,5.6,5.6,7,yaw)
@@ -406,7 +411,7 @@ export default function Landscape({speaking,onNear,onReady}:{onReady:()=>void;sp
   else if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}
  })},[regions,geo,groundMat,grass])
  return <>
-  <Atmosphere/><Sea/><Life/><Campfires/><Moments/>
+  <Atmosphere/><Sea/><Residents/><Life/><Campfires/><Moments/>
   <mesh geometry={geo} material={groundMat} receiveShadow/>
   {grass&&<primitive object={grass}/>}
   {winter&&<WinterEffects/>}

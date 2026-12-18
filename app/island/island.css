@@ -966,3 +966,6 @@
 @media (max-width: 760px), (pointer: coarse) {
   .isleName small span { display: none; }
 }
+
+.isleCardWrap[data-encounter="true"] {align-items:end}
+.isleCardWrap[data-encounter="true"] .isleCard {max-height:48dvh;overflow:auto}

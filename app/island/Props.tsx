@@ -1,3 +1,4 @@
+import {encounters} from './living'
 import * as T from 'three'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
@@ -8,6 +9,7 @@ import {winter} from './season'
 import { elevation } from './land'
 import { stops, Stop } from './stops'
 
+const nearby = [...stops,...encounters]
 function buildStaticProps() {
  const { b, at, finish } = batch()
  for (const stop of stops) {
@@ -238,7 +240,7 @@ export function IslandProps({
   // Use the same distances for the prompt and the E/F handlers. A small
   // re-entry margin keeps a stationary player on a boundary from flickering.
   let bestDist = s.seat?Math.hypot(c.x-s.seat[0],c.z-s.seat[1]):Infinity
-  for (const stop of stops) {
+  for (const stop of nearby) {
    const d = Math.hypot(c.x - stop.x, c.z - stop.z)
    const current=lastId.current===stop.id
    if (d <= stop.radius-(current?0:.065) && d < bestDist) {

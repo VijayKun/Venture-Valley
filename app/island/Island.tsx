@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BookOpen, Flame, Map as Atlas, Moon, Sun, Trash2, Volume2, VolumeX, X } from 'lucide-react'
 import {IslandClock, startingMinute} from './Clock'
+import {visit,encounters} from './living'
 import Scene from '../Scene'
 import { Activity } from '../Activity'
 import { rest } from '../TravelTools'
@@ -104,7 +105,7 @@ function JournalDialog({ journal }: { journal: JournalData }) {
  const stats = journalStats(journal)
  const [region, setRegion] = useState<RegionId>((destinations[zone]?zone:0) as RegionId)
 
- const list = stops.filter(s => s.region === region)
+ const list = [...stops.filter(s => s.region === region), ...encounters.filter(s=>s.region===region && journal.discovered[s.id])]
  const activeRegion = stats.byRegion[region]
  return (
   <dialog ref={dialog} className="atlas journal" aria-label="Island journal" onCancel={toggleJournal}>
@@ -159,7 +160,7 @@ function JournalDialog({ journal }: { journal: JournalData }) {
           <strong>{stop.name}</strong>
           <span className="tag">{stop.category}</span>
          </div>
-         <p>{stop.lines[0]}</p>
+         <p>{stop.lines[0]}</p><small>First visit · {date}</small>
         </>
        ) : (
         <>
@@ -246,7 +247,7 @@ function InteractionView({
 
  const activeLines = topicIdx !== null && stop.topics?.[topicIdx] ? stop.topics[topicIdx].lines : stop.lines
  return (
-  <div className="isleCardWrap" onMouseDown={e => e.target === e.currentTarget && onClose()}>
+  <div className="isleCardWrap" data-encounter={!!stop.camera?.hidePlayer && stop.kind==="detail"} onMouseDown={e => e.target === e.currentTarget && onClose()}>
    <article className="isleCard">
     <div className="cardTop">
      <div>
@@ -423,7 +424,7 @@ export default function Island({onReady,entered}:{onReady:()=>void;entered:boole
   setJustDiscovered(isNew)
   c.view = stop.camera ?? null
   begin(stop.id)
-  setActiveStop(stop)
+  setActiveStop(visit(stop))
   set({ panel: 'Interact' })
  }, [])
 
