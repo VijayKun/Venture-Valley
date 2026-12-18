@@ -32,61 +32,29 @@
   display: grid;
   place-items: center;
 }
-.arrivalFoot button {
-  height: 44px;
-  padding: 0 26px;
-  border: 1px solid #fff8e7;
-  background: #fff1d2;
-  color: #163f34;
-  font:
-    800 15px/1 'Nunito Variable',
-    'Segoe UI',
-    sans-serif;
-  white-space: nowrap;
-  box-shadow:
-    0 3px 14px #09132865,
-    inset 0 1px 0 #fff;
-  backdrop-filter: none;
-  transition:
-    transform 0.18s ease,
-    background 0.18s ease;
+.arrivalBar {
+  width: min(54vw, 260px);
+  height: 5px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #101e40a6;
+  box-shadow: 0 0 0 1px #fff4da55, 0 2px 8px #09132866;
 }
-.arrivalFoot button:hover {
-  background: #fff8e7;
-  filter: none;
+.arrivalBar::before {
+  content: '';
+  display: block;
+  height: 100%;
+  width: 40%;
+  border-radius: inherit;
+  background: #fff2cf;
+  animation: arrivalSweep 1.4s ease-in-out infinite alternate;
 }
-.arrivalFoot button:focus-visible {
-  outline: 3px solid #173b33;
-  outline-offset: 3px;
-  box-shadow: 0 0 0 8px #ffefcb;
+@keyframes arrivalSweep {
+  to { transform: translateX(150%); }
 }
-.arrivalDots {
-  display: flex;
-  gap: 6px;
-}
-.arrivalDots i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #fff4da;
-  box-shadow: 0 1px 5px #16284b;
-  animation: arrivalPulse 1.45s ease-in-out infinite;
-}
-.arrivalDots i:nth-child(2) {
-  animation-delay: 0.16s;
-}
-.arrivalDots i:nth-child(3) {
-  animation-delay: 0.32s;
-}
-@keyframes arrivalPulse {
-  0%,
-  100% {
-    opacity: 0.48;
-  }
-  45% {
-    opacity: 1;
-    transform: translateY(-2px);
-  }
+.arrival[data-leaving='true'] .arrivalBar::before {
+  animation: none;
+  width: 100%;
 }
 /* Frame the central 52% of the landscape when a full-height crop would lose the title. */
 @media (max-aspect-ratio: 93/100) {
@@ -121,12 +89,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .arrival,
-  .arrivalFoot button,
-  .arrivalDots i {
-    transition: none;
+  .arrival { transition: none; }
+  .arrivalBar::before {
     animation: none;
-    transform: none;
-    scale: 1;
+    margin: auto;
   }
 }

@@ -40,7 +40,6 @@ try {
     await wait(550)
   }
   await p.goto(base)
-  await p.getByRole('button',{name:'Enter Island'}).click({timeout:30000})
   await p.locator('.arrival').waitFor({state:'detached'})
   await p.waitForSelector('.scene canvas')
   await wait(3800)

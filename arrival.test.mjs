@@ -38,45 +38,36 @@ try {
     })
     p.setDefaultTimeout(30000)
     p.on('pageerror', (e) => failures.push(e.message))
-    const start = p.getByRole('button', { name: 'Enter Island' })
+    const bar = p.getByRole('progressbar', { name: 'Loading island' })
     let release
     const hold = new Promise((r) => {
       release = r
     })
-    if (!mobile)
-      await p.route('**/buildings/*.glb*', async (r) => {
-        await hold
-        await r.continue()
-      })
+    let holdModels = hold
+    const delay = async (r) => {
+      await holdModels
+      await r.continue()
+    }
+    await p.route('**/buildings/*.glb*', delay)
     const response = await p.goto(base, { waitUntil: 'domcontentloaded' })
     const html = await response.text()
     assert.ok(html.includes('arrival-winter.webp') && !html.includes('Arriving on ROGOR'))
     await p.locator('.arrivalArt').evaluate((el) => el.decode())
-    if (!mobile) {
-      await p.waitForSelector('.scene canvas')
-      await p.waitForTimeout(1900)
-      assert.equal(await start.count(), 0)
-      await shot(p, 'entry-wait')
-      release()
-    }
-    await start.waitFor()
-    await p.keyboard.press('m')
-    assert.equal(await p.locator('dialog').count(), 0)
+    await p.waitForSelector('.scene canvas')
+    await bar.waitFor()
+    assert.equal(await p.locator('.arrival button').count(), 0)
+    assert.equal(await p.locator('.islandHost[inert]').count(), 1)
     await shot(p, mobile ? 'entry-phone' : 'entry-desktop')
     if (mobile) {
-      assert.equal(
-        await p.locator('.arrival').evaluate((el) => getComputedStyle(el).transitionDuration),
-        '0s',
-      )
-      await start.tap()
+      assert.equal(await bar.evaluate(el => getComputedStyle(el, '::before').animationName), 'none')
     } else {
+      await p.waitForTimeout(1900)
+      await bar.waitFor()
+      await shot(p, 'entry-wait')
       await p.setViewportSize({ width: 1366, height: 768 })
-      await p.waitForTimeout(400)
       await shot(p, 'entry-laptop')
-      await p.keyboard.press('Tab')
-      assert.equal(await start.evaluate((b) => document.activeElement === b), true)
-      await p.keyboard.press('Enter')
     }
+    release()
     await p.locator('.arrival').waitFor({ state: 'detached' })
     assert.ok(await p.locator('.islandHost').evaluate((el) => document.activeElement === el))
     assert.equal(await p.locator('.scene canvas').count(), 1)
@@ -132,8 +123,11 @@ try {
       await p.locator('.islePrompt').tap()
       await p.locator('.isleCard').waitFor()
       await p.getByRole('button', { name: 'Continue' }).tap()
+      await p.unrouteAll()
       await p.reload()
-      await start.waitFor()
+      await p.locator('.arrival').waitFor({state:'detached'})
+      await p.reload()
+      await p.locator('.arrival').waitFor({state:'detached'})
       const timing = await p.evaluate(() =>
         performance
           .getEntriesByType('resource')
@@ -144,13 +138,16 @@ try {
       assert.equal(timing.length, 1)
       assert.ok(timing[0] < 1000)
     } else {
+      holdModels = new Promise((r) => { release = r })
       await p.route('**/arrival-winter.webp', (r) => r.abort())
-      await p.reload()
+      await p.reload({waitUntil:'domcontentloaded'})
       await p.waitForFunction(() =>
         document.querySelector('.arrivalArt')?.src.endsWith('arrival-fallback.jpg'),
       )
-      await start.waitFor()
+      await bar.waitFor()
       await shot(p, 'entry-fallback')
+      release()
+      await p.locator('.arrival').waitFor({state:'detached'})
     }
     await p.close()
   }

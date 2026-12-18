@@ -15,7 +15,6 @@ try {
     await wait(700)
   }
   await p.goto(base)
-  await p.getByRole('button', { name: 'Enter Island' }).click()
   await p.locator('.arrival').waitFor({ state: 'detached' })
   p.setDefaultTimeout(5000)
   try {

@@ -7,7 +7,6 @@ const Island = dynamic(() => import('./island/Island'), { ssr: false })
 const poster = '/arrival-winter.webp'
 
 export default function Page() {
-  const [activate, ready] = useState<null | (() => void)>(null)
   const [entered, enter] = useState(false)
   const [visible, show] = useState(true)
   const [fallback, retry] = useState(false)
@@ -18,7 +17,7 @@ export default function Page() {
     const image = art.current
     if (image?.complete && !image.naturalWidth) retry(true)
   }, [])
-  const onReady = useCallback((start: () => void) => ready(() => start), [])
+  const onReady = useCallback(() => enter(true), [])
 
   useEffect(() => {
     if (!entered) return
@@ -53,25 +52,7 @@ export default function Page() {
             }}
           />
           <div className="arrivalFoot">
-            {activate ? (
-              <button
-                type="button"
-                disabled={entered}
-                onClick={() => {
-                  if (entered) return
-                  activate()
-                  enter(true)
-                }}
-              >
-                Enter Island
-              </button>
-            ) : (
-              <span role="status" aria-label="Loading island" className="arrivalDots">
-                <i />
-                <i />
-                <i />
-              </span>
-            )}
+            <span className="arrivalBar" role="progressbar" aria-label="Loading island" />
           </div>
         </div>
       )}

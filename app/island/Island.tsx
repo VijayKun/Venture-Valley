@@ -369,7 +369,7 @@ function Stick() {
  )
 }
 
-export default function Island({onReady,entered}:{onReady:(start:()=>void)=>void;entered:boolean}) {
+export default function Island({onReady,entered}:{onReady:()=>void;entered:boolean}) {
  const playing=useRef(false)
  const zone = useWorld(s => s.zone),
   night = useWorld(s => s.night),
@@ -393,11 +393,25 @@ export default function Island({onReady,entered}:{onReady:(start:()=>void)=>void
  nearRef.current = nearStop
  activeRef.current = activeStop
 
- const prepared=useCallback(()=>onReady(()=>{
+ const prepared=useCallback(()=>{
   release()
   playing.current=true
-  ambienceRef.current?.unlockFromGesture()
- }),[onReady])
+  onReady()
+ },[onReady])
+
+ useEffect(() => {
+  if (!entered) return
+  const events = ['keydown', 'pointerup', 'click'] as const
+  function remove() {
+   for (const event of events) window.removeEventListener(event, unlock, true)
+  }
+  function unlock() {
+   remove()
+   ambienceRef.current?.unlockFromGesture()
+  }
+  for (const event of events) window.addEventListener(event, unlock, true)
+  return remove
+ }, [entered])
 
  const openStop = useCallback((stop: Stop) => {
   const s = useWorld.getState()
