@@ -1,5 +1,13 @@
 # Handoff Document
 
+## Official site · 18 December 2026 · local only
+
+- Baseline 0fd3ec6 already serves the playable island at /. The older Enter Island button notes below are historical. The current poster uses a loading bar and enters after scene readiness. The HUD gamepad opens Menu and Controls.
+- No /island page or second world is built. The existing Worker SPA fallback still covers unmatched navigation, including legacy /island. No change to legacy endpoints, data, public legal pages or bindings. Reverting the site checkpoint restores the prior root and HUD.
+- Copy app/notes/template.json.example to app/notes/your-slug.json. Use lowercase hyphenated words and the real publication date in YYYY-MM-DD. Set a short summary, category and one or more heading and paragraph pairs. Optional photo keys are village, evening, beach, forest and hills. All JSON files publish on the next authorized deployment. Do not put unpublished drafts there.
+- Run npm run build:edge. Check /updates, /updates/your-slug and /sitemap.xml on local Wrangler, then run node field-guide.test.mjs http://127.0.0.1:8797 with the appropriate port. No database or CMS is involved. The static marker in app/(site)/layout.tsx tells edge-build.ts to remove hydration scripts while retaining JSON-LD. Keep the HTML usable without JavaScript.
+- The first post records the automatic-entry release shipped on 18 December. The supporting site still requires separate approval for push and deployment.
+
 ## Poster, HUD and animation handoff · 18 December 2026
 
 - The only island route remains `/`. The initial static HTML preloads `public/arrival-winter.webp` (208,118 bytes), compressed from the supplied 1672 × 941 poster. If it fails before or after hydration, the browser requests the smaller JPEG of the same artwork. Narrow screens frame the center against coordinated colors.

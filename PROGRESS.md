@@ -1,5 +1,12 @@
 # Development Progress
 
+## Official site · 18 December 2026 · local checkpoint
+
+- Kept the Christmas poster, loading bar and automatic start on /. Added the menu inside the gamepad dialog with Resume and four public links.
+- Added About, How to Play, Developer, Updates and a dated automatic-entry article. Captured the four regions and a night view directly from the local game. Confirmed the two creator profile URLs resolve.
+- Added canonical URLs, sharing metadata, structured data, sitemap and robots output. The exported guide uses no executable JavaScript. The release notes are read from local JSON at build time.
+- Tested static pages at 320, 390 and 1440 CSS pixels, image decoding, keyboard and touch navigation, game return, poster fallback and automatic entry. Production edge build and typecheck passed. Lint has 73 warnings and no errors. No remote changes.
+
 ## Arrival, interface and player animation · 18 December 2026
 
 - Replaced the module-loading message with the supplied Christmas artwork and a readiness-gated entry button. The poster is preloaded, uses a same-artwork fallback and leaves room for the characters on narrow screens. The island still uses a single canvas.

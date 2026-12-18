@@ -1,0 +1,13 @@
+{
+  "title": "Replace with the update title",
+  "date": "YYYY-MM-DD",
+  "category": "Developer Notes",
+  "photo": "hills",
+  "summary": "One sentence about the change.",
+  "sections": [
+    [
+      "What changed",
+      "Describe verified behavior and any limits."
+    ]
+  ]
+}

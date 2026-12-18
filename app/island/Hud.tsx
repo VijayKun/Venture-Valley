@@ -1,3 +1,4 @@
+import {pages} from '../links'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Armchair, Compass, Gamepad2, Move, Sparkles, X } from 'lucide-react'
 import { useWorld, set, control } from '../data'
@@ -86,6 +87,7 @@ export function Discovery({ name }: { name: string }) {
 
 export function toggleHelp() {
   control.keys.clear()
+  control.brake = false
   control.joy = [0, 0]
   set({ panel: useWorld.getState().panel === 'Help' ? '' : 'Help' })
 }
@@ -104,13 +106,18 @@ const shortcuts = [
 export function Help() {
   const ref = useModal()
   return (
-    <dialog className="atlas guideKeys" ref={ref} aria-label="Controls" onCancel={toggleHelp}>
+    <dialog className="atlas guideKeys" ref={ref} aria-label="Menu and Controls" onCancel={toggleHelp}>
       <div className="atlasTop">
-        Controls
+        Island menu
         <button aria-label="Close controls" onClick={toggleHelp}>
           <X />
         </button>
       </div>
+      <div className="islandLinks" role="navigation" aria-label="Island pages">
+        <button onClick={toggleHelp}>Resume</button>
+        {pages.map(([path,label])=><a key={path} href={path}>{label}</a>)}
+      </div>
+      <strong>Controls</strong>
       <p className="keyHelp">Drag to look around. Scroll to zoom.</p>
       <div className="shortcuts">
         {shortcuts.map(([key, text]) => (
@@ -149,9 +156,9 @@ export function HelpButton({ showTip }: { showTip: boolean }) {
           <span className="touchHelp">Move with the stick · Swipe to look</span>
         </span>
       )}
-      <button onClick={toggleHelp} aria-label="Controls" aria-haspopup="dialog">
+      <button onClick={toggleHelp} aria-label="Menu and Controls" aria-haspopup="dialog">
         <Gamepad2 size={19} />
-        <span>Controls</span>
+        <span>Menu</span>
       </button>
     </div>
   )

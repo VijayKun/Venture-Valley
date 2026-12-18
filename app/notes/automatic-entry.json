@@ -1,0 +1,21 @@
+{
+  "title": "A smoother arrival on the island",
+  "date": "2026-12-18",
+  "category": "Improvements",
+  "photo": "village",
+  "summary": "The Christmas poster now fades straight into Welcome Village. You can leave the mouse alone until you’re ready to explore.",
+  "sections": [
+    [
+      "One less step",
+      "The Enter Island button is gone. While the village loads, a thin cream bar moves along the bottom of the poster. It shows that the island is getting ready, without guessing how many seconds are left."
+    ],
+    [
+      "When the village appears",
+      "The poster waits for the models, physics and first frames of the scene. Once the village is ready, the bar fills and the poster fades away. If you prefer reduced motion, the transition is instant."
+    ],
+    [
+      "Your first sound",
+      "If you left ambience on, the first tap, click or keypress after arrival lets the browser start the sound. You can still mute it from the speaker control."
+    ]
+  ]
+}

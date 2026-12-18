@@ -25,7 +25,15 @@ function collectHtml(dir:string):string[]{
  })
 }
 for(const file of collectHtml(base+'/out').sort()){
- const html=fs.readFileSync(file,'utf8')
+ let html=fs.readFileSync(file,'utf8')
+ // The field guide uses native links and no client components. Keep structured
+ // data but omit hydration, preloads and per-article script hashes on Cloudflare.
+ if(html.includes('data-static-guide="true"')){
+  html=html.replace(/<script\b(?![^>]*application\/ld\+json)[^>]*>[\s\S]*?<\/script>/gi,'')
+   .replace(/<link\b[^>]*as="script"[^>]*>/gi,'')
+  fs.writeFileSync(file,html)
+  continue
+ }
  for(const script of html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi))if(script[1])hashes.add("'sha256-"+createHash('sha256').update(script[1]).digest('base64')+"'")
 }
 const policy="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js/ https://static.cloudflareinsights.com/beacon.min.js 'wasm-unsafe-eval' "+[...hashes].join(' ')+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"

@@ -500,6 +500,13 @@ export default function Island({onReady,entered}:{onReady:()=>void;entered:boole
   function up(e: KeyboardEvent) {
    c.keys.delete(e.key.toLowerCase())
   }
+  function leave(event:PageTransitionEvent) {
+   release()
+   if(document.pointerLockElement) document.exitPointerLock()
+   // A cached document is frozen and can resume using the existing visibility handler.
+   if(!event.persisted) ambience.dispose()
+  }
+  window.addEventListener('pagehide',leave)
   window.addEventListener('keydown', down)
   window.addEventListener('keyup', up)
   window.addEventListener('blur', release)
@@ -510,6 +517,7 @@ export default function Island({onReady,entered}:{onReady:()=>void;entered:boole
    ambience.dispose()
    ambienceRef.current = null
    delete (window as unknown as { __islandAudio?: unknown }).__islandAudio
+   window.removeEventListener('pagehide',leave)
    window.removeEventListener('keydown', down)
    window.removeEventListener('keyup', up)
    window.removeEventListener('blur', release)

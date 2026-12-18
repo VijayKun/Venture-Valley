@@ -1,5 +1,12 @@
 # ROGOR Island contributor guidance
 
+## Official site and release notes
+
+- Keep the playable root in app/page.tsx and app/Arrival.tsx. Preserve automatic entry after scene readiness and audio unlock on the first gesture.
+- Keep app/(site) server-rendered with ordinary links. The edge exporter strips executable scripts from data-static-guide pages. Do not add client dependencies or import game code there. Keep the island stylesheet scoped to the game route.
+- Use app/notes/template.json.example to add a dated JSON file for a verified change. No drafts in the JSON directory. Check the static export with node field-guide.test.mjs followed by the local Worker origin.
+- The island does not currently mount the bicycle controls. Verify shortcuts against the active game before changing the guide.
+
 Read [ISLAND.md](ISLAND.md) for the current product direction and [SYSTEMS.md](SYSTEMS.md) for technical boundaries. These take precedence over historical Venture Valley materials and old UI copy.
 
 - Build toward a peaceful single-player browser island. Favor low-friction exploration, mobile controls and local simulation.

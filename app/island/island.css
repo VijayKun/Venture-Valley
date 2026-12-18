@@ -932,3 +932,26 @@
     padding: 6px 9px;
   }
 }
+
+.isle .islandLinks {
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:7px;
+ margin:14px 0 20px;
+}
+.isle .islandLinks a,.isle .islandLinks button {
+ display:grid;
+ place-items:center;
+ min-height:44px;
+ border-radius:14px;
+ background:var(--linen);
+ color:var(--pine);
+ text-decoration:none;
+ font-weight:850;
+}
+.isle .islandLinks button {
+ grid-column:1/-1;
+ background:#215744;
+ color:#fff9ea;
+}
+.islandLinks a:hover,.islandLinks a:focus-visible {outline:2px solid var(--pine)}
