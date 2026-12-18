@@ -194,6 +194,7 @@ export const useWorld = create(() => ({
   speaking: false,
   travelling: "",
   target: -1,
+  cape: -1,
   zone: 5, // Welcome Plaza, before the first physics frame
   quality: "Auto",
   minutes: 0,

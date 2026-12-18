@@ -1,3 +1,5 @@
+import {headlands,coconut} from './headlands'
+import {innerShore,innerDistance,outerDistance} from './land'
 import {Wonders} from './Wonders'
 import {Fauna} from './Fauna'
 import {Residents} from './Residents'
@@ -41,15 +43,16 @@ snowyRoof.onBeforeCompile=s=>{
 }
 
 function terrain(){
- const geo=new T.PlaneGeometry(302,302,240,240).rotateX(-Math.PI/2)
+ const geo=new T.PlaneGeometry(436,436,284,284).rotateX(-Math.PI/2)
  const p=geo.attributes.position,colors=[]
  const bedrock=new T.Color(winter?'#8e91a0':'#877766')
  const color=new T.Color(),sand=new T.Color(winter?'#e6e6df':'#f6d696'),trail=new T.Color(winter?'#b99d89':'#eac18b')
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),z=p.getZ(i),y=ground(x,z)
+  if(y<=-1.79){p.setY(i,y);colors.push(.1,.25,.25);continue}
   p.setY(i,y)
   color.set(winter?(x< -33?'#c0d7e6':y>10?'#d8e8ff':'#e1edf5'):x< -33?'#77ae65':y>10?'#a8bc70':'#98c96b')
-  color.lerp(sand,1-T.MathUtils.smoothstep(Math.min(shore(x,z),83-z,pond(x,z)+9,lake(x,z)+8.5),7,14))
+  color.lerp(sand,1-T.MathUtils.smoothstep(Math.min(shore(x,z),Math.max(83-z,Math.abs(x)-37),pond(x,z)+9,lake(x,z)+8.5),7,14))
   const mottling=Math.sin(x*.49+Math.cos(z*.45))*Math.cos(z*.67+x*.23)
   color.lerp(trail,1-T.MathUtils.smoothstep(pathDistance(x,z)+mottling*.34,1.14,3.02))
   color.multiplyScalar(1+.065*mottling)
@@ -61,6 +64,13 @@ function terrain(){
   colors.push(color.r,color.g,color.b)
  }
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ // Skip fully submerged triangles. Leave a fringe below the animated sea.
+ const indices=geo.index!,kept=[]
+ for(let i=0;i<indices.count;i+=3){
+  const a=indices.getX(i),b=indices.getX(i+1),c=indices.getX(i+2)
+  if(Math.max(p.getY(a),p.getY(b),p.getY(c))> -1.75)kept.push(a,b,c)
+ }
+ geo.setIndex(kept)
  geo.computeVertexNormals()
  return geo
 }
@@ -194,9 +204,9 @@ function Sea(){
     void main(){
       float t=time*.7;
       float wave=sin(p.y*2.9+sin(p.x*.85+t)+t)+sin(p.y*4.8-p.x*.58-t);
-      vec3 sea=mix(vec3(.04,.6,.62),vec3(.024,.29,.53),smoothstep(103.,166.,length(p)+wave));
+      vec3 sea=mix(vec3(.04,.6,.62),vec3(.024,.29,.53),smoothstep(143.,239.,length(p)+wave));
       sea+=smoothstep(1.78,2.,wave)*.32+wave*.021;
-      sea=mix(sea,vec3(.58,.86,.98),smoothstep(155.,262.,length(p)));
+      sea=mix(sea,vec3(.58,.86,.98),smoothstep(212.,325.,length(p)));
       gl_FragColor=vec4(sea*mix(vec3(1.),vec3(.065,.12,.26),dusk),1.);
       #include <colorspace_fragment>
     }
@@ -315,13 +325,7 @@ function scenery(){
  solid(-24,88,5.8,5.8,21)
  at()
  for(const x of [-37,-15,-10,12,19,32,46]){
-  const z=86+4*Math.sin(x)
-  b(x,3,z,.5,6,.5,wood,2)
-  solid(x,z,.55,.55,6)
-  for(let j=0;j<8;j++){
-   const a=j*Math.PI/4
-   b(x+1.47*Math.sin(a),6,z+1.47*Math.cos(a),1.65,.58,4,j%2?'#479a53':'#72b843',1,0,a,.32)
-  }
+  coconut({at,b,solid},x,86+4*Math.sin(x),x)
  }
  at(-6,-78)
  b(0,22.6,0,4.6,3.3,4.2,'#ed9841',0,Math.PI/4)
@@ -339,7 +343,7 @@ function scenery(){
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
  for(let i=0;i<660;i++){
   const x=rand()*230-115,z=rand()*180-105
- if(Math.hypot(x,z)<18||shore(x,z)<12||Math.min(pond(x,z),lake(x,z))<3||pathDistance(x,z)<3.8||
+ if(Math.hypot(x,z)<18||innerShore(x,z)<12||Math.min(pond(x,z),lake(x,z))<3||innerDistance(x,z)<3.8||
      homes.some(h=>Math.hypot(x-h.x,z-h.z)<7)||stops.some(s=>!['forest-swing','village-mail','village-snow'].includes(s.id)&&Math.hypot(x-s.x,z-s.z)<3.2)||Math.hypot(x,z+76)<19)continue
   const y=elevation(x,z)
   if(x> -34&&rand()<.72){
@@ -353,6 +357,7 @@ function scenery(){
    }
   }else{
    const h=4.25+rand()*5.3
+   if(outerDistance(x,z)<3.4)continue
    const treeY=Math.min(y,elevation(x-.35,z),elevation(x+.35,z),elevation(x,z-.35),elevation(x,z+.35))
    tree((...args:Parameters<typeof b>)=>{args[1]+=treeY;b(...args)},x,z,h,h*(.42+.074*Math.sin(i)),winter?'winter':Math.hypot(x,z)<31?'blossom':i%2?'#45865e':'#72a449',i)
    for(let j=0;j<3;j++){
@@ -363,6 +368,8 @@ function scenery(){
    solid(x,z,.8,.8,h)
   }
  }
+ headlands({at,b,solid})
+ at()
  details({at,b,solid})
  // Existing grove tree 594 supports the swing.
  b(-42.14,3.68,-7,3.85,.24,.28,wood)
@@ -429,7 +436,7 @@ export default function Landscape({speaking,onNear,onReady,witness}:{witness:Rea
   {homes.map(h=><Cottage key={h.x} home={h}/>)}
   <Physics gravity={[0,-16,0]}>
    <RigidBody type="fixed" colliders={false}>
-    <CuboidCollider args={[180,.5,180]} position={[0,-.5,0]}/>
+    <CuboidCollider args={[238,.5,238]} position={[0,-.5,0]}/>
     {walls.map(([x,z,w,d,h,yaw=0],i)=><CuboidCollider key={i} args={[w/2,h/2,d/2]} position={[x,h/2,z]} rotation={[0,yaw,0]}/>)}
    </RigidBody>
    <Player island walls={walls} seats={seats}/>

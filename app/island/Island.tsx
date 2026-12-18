@@ -11,7 +11,8 @@ import {Help,HelpButton,toggleHelp,useModal,InteractionModal,Discovery,Prompt} f
 import { Emotes } from '../Emotes'
 import { useWorld, set, control as c } from '../data'
 import Landscape from './Landscape'
-import { destinations, outline, trails, homes } from './land'
+import { destinations, routes, viewpoints } from './land'
+import {AtlasChart} from './Atlas'
 import { IslandAmbience, loadPrefs, savePrefs } from './ambience'
 import {
  stops,
@@ -30,7 +31,6 @@ import {Hold,Letter,Sky,SnowBuilder,Wish} from './Activities'
 import {begin,useMoment,constellations} from './moments'
 import './island.css'
 
-const coast = outline().join(' ')
 function release() {
  c.keys.clear()
  c.joy = [0, 0]
@@ -55,38 +55,20 @@ function travel(d: (typeof destinations)[number]) {
 
 function MapDialog() {
  const dialog = useModal()
- const zone=useWorld(s=>s.zone)
+ const region=useWorld(s=>s.zone)
+ const cape=useWorld(s=>s.cape),zone=cape<0?region:destinations.length+cape
 
  return (
-  <dialog ref={dialog} className="atlas" aria-label="Island map" onCancel={toggleMap}>
+  <dialog ref={dialog} className="atlas islandChart" aria-label="Island map" onCancel={toggleMap}>
    <div className="atlasTop">
     Island map
     <button aria-label="Close map" onClick={toggleMap}>
      <X />
     </button>
    </div>
-   <svg viewBox="-155 -146 310 292" role="img" aria-label="Island trails and current position">
-    <polygon points={coast} fill="#96bf78" stroke="#ffe3a5" strokeWidth="7" />
-    <ellipse cx="-60" cy="-8" rx="10" ry="8" fill="#72c7d6" />
-    <ellipse cx="71" cy="12" rx="17" ry="14" fill="#72c7d6" />
-    {trails.map((t, i) => (
-     <polyline key={i} points={t.join(' ')} stroke="#fff1c8" strokeWidth="3" fill="none" />
-    ))}
-    {homes.map(h => (
-     <rect key={h.x} x={h.x - 3} y={h.z - 3} width="6" height="6" fill={h.color} />
-    ))}
-    {destinations.map((d, i) => (
-     <g key={d.name} className="mapPin" onClick={()=>travel(d)} transform={'translate(' + d.x + ' ' + d.z + ')'}>
-      <circle r={zone===i?13:10} fill={d.color} stroke="#fff8df" strokeWidth="2" />
-      <text textAnchor="middle" y="4" fontWeight="900" fill="white" fontSize="12">
-       {i + 1}
-      </text>
-     </g>
-    ))}
-    <circle cx={c.x} cy={c.z} pointerEvents="none" r="4" stroke="white" strokeWidth="2" fill="#142854" />
-   </svg>
+   <AtlasChart current={zone} go={travel}/>
    <div className="routes">
-    {destinations.map((d, i) => (
+    {routes.map((d, i) => (
      <button aria-current={zone===i?"location":undefined} key={d.name} onClick={() => travel(d)}>
       <span style={{ background: d.color }}>{i + 1}</span>
       <div>
@@ -374,6 +356,7 @@ function Stick() {
 
 export default function Island({onReady,entered}:{onReady:()=>void;entered:boolean}) {
  const playing=useRef(false)
+ const cape = useWorld(s => s.cape)
  const zone = useWorld(s => s.zone),
   night = useWorld(s => s.night),
   sound = useWorld(s => s.sound),
@@ -572,7 +555,7 @@ export default function Island({onReady,entered}:{onReady:()=>void;entered:boole
    </Scene>
    <div className="isleName">
     <small><span>ROGOR ISLAND</span>{entered && <IslandClock/>}</small>
-    <strong aria-live="polite"><span key={zone}>{(destinations[zone] ?? destinations[0]).name}</span></strong>
+    <strong aria-live="polite"><span key={cape+':'+zone}>{(viewpoints[cape] ?? destinations[zone] ?? destinations[0]).name}</span></strong>
    </div>
    <div className="isleActions">
     <div className={'isleAudio' + (sound ? ' active' : '')}>

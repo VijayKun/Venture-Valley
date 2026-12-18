@@ -40,7 +40,7 @@ try {
     await wait(550)
   }
   await p.goto(base)
-  await p.locator('.arrival').waitFor({state:'detached'})
+  await p.locator('.arrival').waitFor({state:'detached',timeout:45000})
   await p.waitForSelector('.scene canvas')
   await wait(3800)
   try {

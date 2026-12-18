@@ -1,4 +1,4 @@
-import {elevation,immersion,regionAt} from './island/land'
+import {elevation,immersion,regionAt,capeAt} from './island/land'
 import {swimmer} from './Swimmer'
 import {depth} from './Water'
 import {transport} from './TravelTools'
@@ -438,7 +438,8 @@ useEffect(()=>{const sh=sun.current.shadow
     });
     if (state.target >= 0 && near === -1) set({ target: -1 });
     const zone = island?regionAt(c.x,c.z):Math.hypot(c.x,c.z)<13?5:district(c.x,c.z);const place=island?'':places.find(([name,x,z])=>Math.hypot(c.x-x,c.z-z)<(name==="Guide"?2.5:2.75))?.[0]||"";if(place!==state.place)set({place});
-    if (zone !== state.zone || near !== state.near) set({ zone, near });
+    const cape = island ? capeAt(c.x,c.z) : -1;
+    if (zone !== state.zone || near !== state.near || cape !== state.cape) set({ zone, near, cape });
   });
   return (
     <>
