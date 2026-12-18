@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
 export const origin = 'https://rogor.fun'
-export const creator = 'Vijay Singh Kushwah'
+export const creator = 'Vijay Kushwah'
 export function seo(
   path: string,
   title: string,

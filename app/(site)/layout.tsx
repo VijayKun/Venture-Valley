@@ -1,3 +1,4 @@
+import { creator } from '../seo'
 import { pages } from '../links'
 import { Play } from './parts'
 import './site.css'
@@ -26,7 +27,7 @@ export default function FieldGuide({ children }: { children: React.ReactNode }) 
       <footer>
         <a href="/">← Return to the island</a>
         <span>
-          Made in India by <a href="/developer">Vijay Singh Kushwah</a>
+          Made by <a href="/developer">{creator}</a>
         </span>
       </footer>
     </div>

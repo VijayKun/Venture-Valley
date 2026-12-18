@@ -6,7 +6,7 @@ export const metadata = seo(
   'Meet the independent developer behind ROGOR Island, explore the project and get in touch for support.',
   'forest',
 )
-const profiles = ['https://github.com/VijayKun', 'https://x.com/V1jayy']
+const profile = 'https://x.com/V1jayy'
 export default function Developer() {
   return (
     <>
@@ -15,24 +15,21 @@ export default function Developer() {
           '@type': 'Person',
           name: creator,
           url: origin + '/developer',
-          sameAs: profiles,
+          sameAs: [profile],
           jobTitle: 'Independent developer',
         }}
       />
       <section className="lead profile">
         <div>
-          <small>Meet the developer · India</small>
+          <small>Meet the developer</small>
           <h1>{creator}</h1>
           <h3>Independent developer &amp; creator of ROGOR Island</h3>
           <p>
-            I’m a Computer Science and Engineering student from India. I build and maintain ROGOR Island, from
+            I’m a Computer Science and Engineering student. I build and maintain ROGOR Island, from
             the paths through the forest to the way the controls feel on a phone.
           </p>
           <div className="profiles">
-            <a rel="me" href={profiles[0]}>
-              GitHub ↗
-            </a>
-            <a rel="me" href={profiles[1]}>
+            <a rel="me" href={profile}>
               X · @V1jayy ↗
             </a>
           </div>
