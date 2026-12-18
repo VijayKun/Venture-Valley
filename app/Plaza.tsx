@@ -1,3 +1,4 @@
+import Cascade from './island/Cascade'
 import {tree} from './Grove'
 import {streets,bridges} from './data'
 import Founder from './Founder'
@@ -44,8 +45,18 @@ export function plazaGround(night:boolean,island=false,winter=false){
   seats.push([x,12.89,Math.PI,.25])
  }
  const stone='#fcdfaf'
+ if(island){
+  // Preserve the plaza's existing basin and walkable perimeter.
+  for(const [r,y,h,col] of [[5,.22,.25,'#b8946b'],[4.6,.5,.51,stone],[4.24,.78,.1,'#39bcd2'],
+   [1.2,1.3,1,stone],[1.76,1.64,.18,'#c88d51'],[2.4,1.81,.22,stone],[2.76,1.95,.1,'#dfb471'],
+   [2.63,2.03,.1,'#50c8d8'],[.67,2.54,.94,stone],[1.12,2.88,.17,stone],[1.42,3,.1,'#dfb471'],
+   [1.34,3.075,.09,'#67dbeb']] as const)b(0,y,0,r,h,r,col,2)
+  b(0,3.33,0,.39,.52,.39,'#ffcd66',1)
+ }else{
  for(const [r,y,h,col] of [[5,.22,.25,'#b8946b'],[4.6,.5,.51,stone],[4.24,.78,.1,'#39bcd2'],[.7,1.32,1.32,stone],[2.3,1.93,.31,stone],[2,2.11,.1,'#52cfdc'],[.48,2.42,.66,stone]] as const)b(0,y,0,r,h,r,col,2)
- b(0,2.93,0,.73,.84,.73,'#ed9f22',1);solid(0,0,4.65,4.65,2)
+ b(0,2.93,0,.73,.84,.73,'#ed9f22',1)
+ }
+ solid(0,0,4.65,4.65,2)
  // Set the welcome arch behind the fountain, with two small matching kiosks.
  for(const side of [-1,1]){
   b(side*3,2.28,-7,.33,4.56,.33,wood)
@@ -117,11 +128,10 @@ function Board({x,y,z,w,h,text,map=false}:{x:number;y:number;z:number;w:number;h
 }
 export function Plaza({island=false,winter=false}:{island?:boolean;winter?:boolean}){
  const jets=useRef<T.InstancedMesh>(null!),m=useMemo(()=>new T.Matrix4(),[])
- useFrame(({clock})=>{for(let i=0;i<96;i++){const a=(i%8)*Math.PI*.25,t=(Math.floor(i/8)/12+clock.elapsedTime*.8)%1,r=.85+t*.99;m.makeTranslation(Math.sin(a)*r,2.16+t*.66-2*t*t,Math.cos(a)*r);jets.current.setMatrixAt(i,m)}jets.current.instanceMatrix.needsUpdate=true})
+ useFrame(({clock})=>{if(island)return;for(let i=0;i<96;i++){const a=(i%8)*Math.PI*.25,t=(Math.floor(i/8)/12+clock.elapsedTime*.8)%1,r=.85+t*.99;m.makeTranslation(Math.sin(a)*r,2.16+t*.66-2*t*t,Math.cos(a)*r);jets.current.setMatrixAt(i,m)}jets.current.instanceMatrix.needsUpdate=true})
  return <>
- <instancedMesh ref={jets} args={[undefined,undefined,96]}><sphereGeometry args={[.074,6,4]}/><meshBasicMaterial color="#a0ecf8"/></instancedMesh>
+ {island?<Cascade/>:<instancedMesh ref={jets} args={[undefined,undefined,96]}><sphereGeometry args={[.074,6,4]}/><meshBasicMaterial color="#a0ecf8"/></instancedMesh>}
  {island&&<>
-  <Board x={0} y={4.57} z={-6.59} w={5.64} h={1.06} text="ROGOR Island"/>
   {['← Whispering Forest','↑ Moonlight Hills','↓ Sunset Beach'].map((text,i)=><Board key={text} x={3.94} y={2.56-i*.52} z={8.78} w={2.28} h={.43} text={text}/>)}
  </>}
  <Board x={-6.7} y={2.28} z={2.12} w={2.9} h={.69} text={winter?"Noël Post":island?"Postcards":"Leaderboard"}/>
