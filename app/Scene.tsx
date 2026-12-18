@@ -152,7 +152,7 @@ function House({ p, i }: { p: Product; i: number }) {
 }
 export function Player({ walls,seats,island=false }: { walls: Solid[],seats:number[][],island?:boolean }) {
   const body = useRef<RapierRigidBody>(null!),
-    scout = useMemo(()=>trailRig({hair:'#422534',skin:'#ffbf88',outfit:'Jacket',cut:'Crop',accessory:'Backpack',shirt:'#177f80'},true,island&&winter),[island])
+    scout = useMemo(()=>trailRig({hair:'#422534',skin:'#ffbf88',outfit:'Jacket',cut:'Crop',accessory:island?'None':'Backpack',shirt:'#177f80'},true,island&&winter),[island])
   const model=useMemo(()=>{
     const pivot=new T.Group()
     scout.root.rotation.set(0,Math.PI,0,'YXZ')
