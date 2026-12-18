@@ -1,6 +1,7 @@
 "use client"
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BookOpen, Flame, Map as Atlas, Moon, Sun, Trash2, Volume2, VolumeX, X } from 'lucide-react'
+import {IslandClock, startingMinute} from './Clock'
 import Scene from '../Scene'
 import { Activity } from '../Activity'
 import { rest } from '../TravelTools'
@@ -449,7 +450,7 @@ export default function Island({onReady,entered}:{onReady:()=>void;entered:boole
    sound: prefs.sound,
    volume: prefs.volume,
    night: prefs.night,
-   minutes: prefs.night ? 1320 : 930,
+   minutes: startingMinute(prefs.night),
   })
   setJournal(journalLoad())
   setGuestbook(guestbookLoad())
@@ -524,6 +525,12 @@ export default function Island({onReady,entered}:{onReady:()=>void;entered:boole
   }
  }, [closeInteraction, openStop])
 
+ useEffect(() => {
+  if (!entered) return
+  const current = useWorld.getState()
+  ambienceRef.current?.setConfig(current.sound, current.volume, night, false)
+ }, [entered, night])
+
  function toggleSound() {
   const next = !sound
   const nextVol = next && volume === 0 ? 0.52 : volume
@@ -541,9 +548,8 @@ export default function Island({onReady,entered}:{onReady:()=>void;entered:boole
 
  function toggleNight() {
   const nextNight = !night
-  set({ night: nextNight, minutes: nextNight ? 1320 : 930 })
+  set({ night: nextNight, minutes: startingMinute(nextNight) })
   savePrefs({ version: 1, sound, volume, night: nextNight })
-  ambienceRef.current?.setConfig(sound, volume, nextNight, false)
  }
 
  const stats = journalStats(journal)
@@ -554,9 +560,9 @@ export default function Island({onReady,entered}:{onReady:()=>void;entered:boole
    <Scene>
     <Landscape onReady={prepared} speaking={activeStop?.kind === 'guide'} onNear={setNearStop} />
    </Scene>
-   <div className="isleName" aria-live="polite">
-    <small>ROGOR ISLAND</small>
-    <strong key={zone}>{(destinations[zone] ?? destinations[0]).name}</strong>
+   <div className="isleName">
+    <small><span>ROGOR ISLAND</span>{entered && <IslandClock/>}</small>
+    <strong aria-live="polite"><span key={zone}>{(destinations[zone] ?? destinations[0]).name}</span></strong>
    </div>
    <div className="isleActions">
     <div className={'isleAudio' + (sound ? ' active' : '')}>

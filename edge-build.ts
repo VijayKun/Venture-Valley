@@ -17,6 +17,18 @@ for(let d=0;d<5;d++){
 }
 const result=spawnSync(process.execPath,['node_modules/next/dist/bin/next','build',base],{stdio:'inherit',env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'}})
 if(result.status!==0)process.exit(1)
+// Discover hashed bundles at export time so downloads overlap hydration on / only.
+const manifest: Record<string, {files: string[]}> = JSON.parse(
+ fs.readFileSync(base+'/.next/react-loadable-manifest.json','utf8')
+)
+const island = Object.entries(manifest).find(([key])=>key.endsWith(' -> ./island/Island'))?.[1]
+const hints = island?.files.map(path =>
+ '<link rel="preload" as="'+(path.endsWith('.css')?'style':'script')+'" href="/_next/'+path+'"/>'
+).join('')
+if(hints){
+ const root=base+'/out/index.html'
+ fs.writeFileSync(root,fs.readFileSync(root,'utf8').replace('</head>',hints+'</head>'))
+}
 const hashes=new Set<string>()
 function collectHtml(dir:string):string[]{
  return fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>{

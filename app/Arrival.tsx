@@ -34,7 +34,14 @@ export default function Page() {
   return (
     <>
       {visible && (
-        <div className="arrival" data-leaving={entered} aria-hidden={entered}>
+        <div
+          className="arrival"
+          data-leaving={entered}
+          aria-hidden={entered}
+          onTransitionEnd={(event) => {
+            if (entered && event.target === event.currentTarget && event.propertyName === 'opacity') show(false)
+          }}
+        >
           {/* One static export asset. React preloads this eager high-priority image in the initial HTML. */}
           <img
             ref={art}

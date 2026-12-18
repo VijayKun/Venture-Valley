@@ -7,7 +7,7 @@
   z-index: 9999;
   isolation: isolate;
   background: linear-gradient(#041128 5%, #102a50 33%, #605672 68%, #1a2546 94%);
-  transition: opacity 0.52s ease-in-out;
+  transition: opacity 0.42s ease-in-out;
   user-select: none;
 }
 .arrival[data-leaving='true'] {

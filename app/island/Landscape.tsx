@@ -20,6 +20,10 @@ import {Campfires,hearths} from './Campfires'
 import {details} from './details'
 import {control} from '../data'
 import {Moments} from './MomentProps'
+
+// Start all distinct models together while the scene and physics initialize.
+const homeUrl = (asset: string) => '/buildings/' + asset + '.glb' + assetVersion
+for (const asset of new Set(homes.map(home => home.asset))) useGLTF.preload(homeUrl(asset))
 import {Life} from './Life'
 import {decorations} from './decorations'
 import {WinterEffects} from './WinterEffects'
@@ -198,7 +202,7 @@ function Sea(){
 }
 
 function Cottage({home}:{home:typeof homes[number]}){
- const {scene}=useGLTF('/buildings/'+home.asset+'.glb'+assetVersion)
+ const {scene}=useGLTF(homeUrl(home.asset))
  const models=useMemo(()=>['near','far'].map(k=>{
   const model=scene.getObjectByName(k)!.clone()
   model.traverse(o=>{

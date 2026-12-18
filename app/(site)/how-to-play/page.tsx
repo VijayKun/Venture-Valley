@@ -37,7 +37,7 @@ const tips = [
   [
     SunMoon,
     'Light & sound',
-    'Choose the moon for night or the sun for day. Use the speaker to enable ambience, then adjust the volume slider.',
+    'Each real second is one island minute. A full day takes 24 minutes. Choose the moon to skip to 22:00 or the sun to skip to 15:30. Use the speaker to enable ambience, then adjust the volume slider.',
   ],
 ] as const
 export default function Guide() {
