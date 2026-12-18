@@ -1,6 +1,9 @@
 import * as T from 'three'
 import type { trailRig } from '../TrailRig'
 
+export const walkSpeed = 5.4
+export const sprintSpeed = 7.3
+
 const clamp = T.MathUtils.clamp
 const smooth = T.MathUtils.smoothstep
 
@@ -41,9 +44,9 @@ export function locomotion(rig: ReturnType<typeof trailRig>) {
     const travelSpeed = dt > 0 && !warp && !blocked ? Math.min(22, step / dt) : 0
     const speed = (filteredSpeed = T.MathUtils.damp(filteredSpeed, travelSpeed, 28, dt))
     const damp = (v: number, target: number, rate: number) => T.MathUtils.damp(v, target, rate, dt)
-    const accel = clamp(speed / 5.4 - pace, 0, 1)
+    const accel = clamp(speed / walkSpeed - pace, 0, 1)
     pace = damp(pace, smooth(speed, 0.035, 4.9), speed > 0.2 ? 15 : 19)
-    sprint = damp(sprint, smooth(speed, 5.6, 10.6), 10)
+    sprint = damp(sprint, 0.68 * smooth(speed, walkSpeed + 0.2, sprintSpeed), 10)
     bank = damp(bank, clamp((rotation - yaw) / Math.max(0.001, dt), -5, 5) * 0.019 * pace, 10)
     yaw = rotation
     const flying = airborne && !blocked && !warp

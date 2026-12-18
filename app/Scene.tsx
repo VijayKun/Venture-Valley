@@ -7,7 +7,7 @@ import {pose} from './Emotes'
 import {Coast} from './Coast'
 import {motion,useMoment} from './island/moments'
 import {winter} from './island/season'
-import {locomotion} from './island/locomotion'
+import {locomotion, walkSpeed, sprintSpeed} from './island/locomotion'
 import {trailRig} from './TrailRig'
 import {assetFor,facadeScale} from './registry'
 import {ValleyDetails} from './ValleyDetails'
@@ -235,7 +235,7 @@ useEffect(()=>{const sh=sun.current.shadow
     const gx = island ? (elevation(c.x + 0.35, c.z) - elevation(c.x - 0.35, c.z)) / 0.7 : 0,
       gz = island ? (elevation(c.x, c.z + 0.35) - elevation(c.x, c.z - 0.35)) / 0.7 : 0;
     const len = Math.hypot(u, f),
-      baseSpeed = state.panel ? 0 : (swimming ? 3.35 : state.ride ? (k.has("shift")?15:12) : island ? (k.has("shift")?10.8:5.4) : k.has("shift") ? 9 : 4.8) / Math.max(len, 1);
+      baseSpeed = state.panel ? 0 : (swimming ? 3.35 : state.ride ? (k.has("shift")?15:12) : island ? (k.has("shift") ? sprintSpeed : walkSpeed) : k.has("shift") ? 9 : 4.8) / Math.max(len, 1);
     const ux = u * Math.cos(c.angle) + f * Math.sin(c.angle),
       uz = f * Math.cos(c.angle) - u * Math.sin(c.angle);
     const moveSlope = len && !swimming && !state.ride && island ? (ux * gx + uz * gz) / Math.max(len, 1) : 0;
