@@ -989,3 +989,20 @@
 .scopePad label {display:grid;grid-template-columns:48px 1fr 48px;gap:8px;align-items:center;font-size:14px}
 .scopePad input {width:100%;min-width:0;height:40px;accent-color:#235544}
 .scopePad output {text-align:right}
+
+.houseVisit{position:fixed;inset:0;color:#24473b}
+.houseBar,.houseLetter,.houseHelp{position:absolute;left:50%;transform:translateX(-50%);background:#fff9e9;box-shadow:0 4px 14px #23180733;border-radius:17px}
+.houseBar{top:var(--top);display:flex;align-items:center;gap:10px;padding:7px 9px 7px 16px;width:max-content;max-width:96vw;line-height:1.15}
+.houseBar button{background:#e6ecda;border-radius:12px;padding:0 13px;min-height:44px;color:inherit;font:inherit;font-weight:800;white-space:nowrap}
+.houseBar button:last-child{background:#205341;color:#fff8e8}
+.houseLetter{top:calc(var(--top) + 72px);width:min(90vw,360px);padding:8px 20px;line-height:1.45;z-index:12}
+.houseHelp{bottom:var(--bottom);padding:10px 17px;font-size:13px;font-weight:800;white-space:nowrap}
+@media (max-width:760px),(pointer:coarse){.houseHelp,.houseBar kbd{display:none}.houseBar{font-size:14px}.houseBar button{padding:0 10px}}
+@media(prefers-reduced-motion:no-preference){
+ .houseVisit{animation:doorway .99s both;pointer-events:auto}
+ @keyframes doorway{0%,55%,100%{background:transparent}78%,86%{background:#183239}}
+}
+
+.isle:has(.houseVisit) :is(.isleName,.isleActions,.activity,.discovery){visibility:hidden}
+.houseBar button{cursor:pointer}
+.houseBar button:hover{filter:brightness(.94)}

@@ -1,5 +1,9 @@
 # Development Progress
 
+## Walkable house interiors
+
+Added hinged doors to all seven homes, with winter wreaths attached. Each visit loads one furnished room with a seasonal window, local movement, furniture collisions and a return to the same porch. Existing journal discoveries and resident schedules are preserved. Verified all seven desktop entries and two touch layouts using the local production build.
+
 ## Living Island · three local checkpoints
 
 - A (14ed78e) reused seven homes and two market kiosks. Added resident routines, timed porch responses and seasonal displays.

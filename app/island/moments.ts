@@ -20,6 +20,7 @@ export function readFriend() {
   return blank
 }
 export const useMoment = create(() => ({
+  room: -1,
   chest: false,
   stones: 0,
   id: '',
@@ -41,7 +42,7 @@ export function begin(id = '') {
   motion.braking = motion.pushing = false
   motion.angle = motion.heat = 0
   motion.velocity = id === 'forest-swing' ? -0.46 : 0
-  useMoment.setState({ id, friend: readFriend(), flying: false, roast: false })
+  useMoment.setState({ id, room: -1, friend: readFriend(), flying: false, roast: false })
   if (id === 'forest-swing') c.view = { pos: [-48.35, 2.28, -3.6], look: [swing.x, 0.78, swing.z] }
   if (id === 'village-snow') c.view = { pos: [6.8, 2.75, 12.32], look: [5.7, 1.13, 7.5], hidePlayer: true }
 }

@@ -1,3 +1,4 @@
+import {useMoment} from './moments'
 import {climate} from './sky'
 import * as T from 'three'
 import { useMemo, useRef } from 'react'
@@ -8,6 +9,7 @@ import { treeSite, fireSite } from './season'
 import { bulbs } from './decorations'
 
 function Particles({ snow = false }: { snow?: boolean }) {
+  const indoors=useMoment(s=>s.room>=0)
   const geo = useRef<T.BufferGeometry>(null!)
   const positions = useMemo(() => {
     if (!snow) return new Float32Array([...bulbs, treeSite.x, 9, treeSite.z, fireSite.x, 1, fireSite.z])
@@ -35,7 +37,7 @@ function Particles({ snow = false }: { snow?: boolean }) {
     }
   })
   return (
-    <points frustumCulled={false} renderOrder={4}>
+    <points visible={!indoors} frustumCulled={false} renderOrder={4}>
       <bufferGeometry ref={geo}>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>

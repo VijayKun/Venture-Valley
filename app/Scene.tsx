@@ -5,6 +5,7 @@ import {transport} from './TravelTools'
 import {StreetLife} from './StreetLife'
 import {pose} from './Emotes'
 import {Coast} from './Coast'
+import {walker,roomY,walkRoom} from './island/rooms'
 import {motion,useMoment} from './island/moments'
 import {winter} from './island/season'
 import {locomotion, walkSpeed, sprintSpeed} from './island/locomotion'
@@ -284,7 +285,12 @@ useEffect(()=>{const sh=sun.current.shadow
       model.rotation.y += damp(0, Math.atan2(Math.sin(da), Math.cos(da)));
     }
     const dLift=island&&!warped?lift-scratch.lastY:0
-    const step=Math.hypot(c.x-scratch.lastX,dLift*.85,c.z-scratch.lastZ)
+    const indoors=island && state.panel==='Interact' && useMoment.getState().room>=0
+    const step=indoors?walkRoom(u,f,dt):Math.hypot(c.x-scratch.lastX,dLift*.85,c.z-scratch.lastZ)
+    if(indoors&&len>.01){
+      const diff=Math.atan2(-u,-f)-model.rotation.y
+      model.rotation.y+=damp(0,Math.atan2(Math.sin(diff),Math.cos(diff)))
+    }
  scratch.lastX=c.x;scratch.lastY=lift;scratch.lastZ=c.z
  const onSwing=island&&state.panel==='Interact'&&useMoment.getState().id==='forest-swing'
  if(island){
@@ -428,6 +434,19 @@ useEffect(()=>{const sh=sun.current.shadow
       camera.position.lerp(scratch.prev,blend)
       camera.quaternion.slerp(scratch.rotation,blend)
       if(!inConversation&&state.panel!=='Guide'&&!inView&&(scratch.mix*=blend)<.002)scratch.mix=0
+    }
+    if(indoors){
+      // Keep the exterior body and orbit untouched. Portrait tracks the walker.
+      scratch.mix=0
+      model.visible=shadow.current.visible=true
+      model.position.set(walker.x,roomY+.065,walker.z)
+      shadow.current.position.set(walker.x,roomY+.098,walker.z)
+      shadow.current.quaternion.copy(FLAT_SHADOW_ROT)
+      const aspect=screen.width/screen.height
+      const track=1-T.MathUtils.smoothstep(aspect,.52,1.36)
+      const cx=walker.x*track*.87,cz=walker.z*track*.63
+      camera.position.set(cx,roomY+7.8,cz+8.35)
+      camera.lookAt(cx,roomY+1.04,cz)
     }
     let near = -1,
       best = 3.2;

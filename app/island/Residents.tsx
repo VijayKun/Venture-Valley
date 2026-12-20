@@ -1,3 +1,4 @@
+import {useMoment} from './moments'
 import { climate } from './sky'
 import { animals, clear } from './wildlife'
 import * as T from 'three'
@@ -72,7 +73,7 @@ export function usePieces() {
           <boxGeometry />
           <meshStandardMaterial />
         </instancedMesh>
-        <instancedMesh ref={round} args={[undefined, undefined, 192]} frustumCulled={false}>
+        <instancedMesh ref={round} args={[undefined, undefined, 256]} frustumCulled={false}>
           <dodecahedronGeometry args={[0.5]} />
           <meshStandardMaterial flatShading />
         </instancedMesh>
@@ -132,20 +133,26 @@ export function Residents() {
       const h = homes[i]
       if ((h.x - c.x) ** 2 + (h.z - c.z) ** 2 > 2304) continue
       at(h.x, elevation(h.x, h.z), h.z, h.yaw)
-      const phase = (t + i * 9) % 71
-      const swing = w.reduced ? 0 : Math.sin(Math.min(Math.PI, Math.max(0, w.time - w.knock[i]) * 1.1)) * 0.45
-      const angle = swing + (w.home[i] ? Math.sin(Math.min(Math.PI, phase * 1.25)) * 0.24 : 0)
+      const target = useMoment.getState().id === porches[i].id ? 1.48 : 0
+      const angle = w.doors[i] = w.reduced ? target : T.MathUtils.damp(w.doors[i],target,9,w.low?1/12:1/24)
       // Pivot outward around the left hinge.
       const sin = Math.sin(angle),
         cos = Math.cos(angle)
-      function door(x: number, y: number, a: number, b: number, d: number, col: string, type = 0) {
-        p(-0.78 + x * cos, y, 2.84 + x * sin + d * 0.55, a, b, d, col, type, 0, 0, -angle)
+      function door(x: number, y: number, a: number, b: number, d: number, col: string, type = 0, depth = d*.55) {
+        p(-0.78 + x * cos - depth*sin, y, 2.84 + x * sin + depth*cos, a, b, d, col, type, 0, 0, -angle)
       }
       door(0.78, 1.25, 1.56, 2.5, 0.045, '#81462e')
       door(0.78, 0.73, 1.25, 0.93, 0.09, '#aa6141')
       door(0.78, 1.79, 1.15, 0.76, 0.105, w.home[i] && w.night ? '#ffe591' : '#b5d3cf', 2)
       door(0.78, 1.79, 0.075, 0.81, 0.14, '#f6d8aa')
       door(0.78, 1.79, 1.22, 0.07, 0.14, '#f6d8aa')
+      if(winter){
+        for(let j=0;j<16;j++){
+          const a=j*Math.PI/8
+          door(.78+.41*Math.sin(a),1.83+.41*Math.cos(a),.22,.22,.2,j%4?'#136249':'#bf233b',1,.18)
+        }
+        for(const side of [-1,1])door(.78+side*.14,1.43,.35,.18,.15,'#bf233b',1,.24)
+      }
       door(1.34, 1, 0.16, 0.16, 0.23, '#ffda83', 1)
       for (const side of [-1, 1]) {
         door(0.78 + side * 0.5, 1.8, 0.16, 0.78, 0.13, h.color)

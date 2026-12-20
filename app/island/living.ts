@@ -46,7 +46,7 @@ export const porches: Stop[] = homes.map((h, i) => ({
     look: [h.x + Math.sin(h.yaw) * 2.8, elevation(h.x, h.z) + 1.08, h.z + Math.cos(h.yaw) * 2.8],
     hidePlayer: true,
   },
-  prompt: 'Knock at ' + names[i],
+  prompt: 'Enter ' + names[i],
   subtitle: 'A note on the door',
   mysteryHint: 'Visit the porch',
   lines: [letters[i]],
@@ -82,7 +82,7 @@ export const living = {
   accum: 0,
   open: [true, true],
   home: homes.map(() => true),
-  knock: homes.map(() => -10),
+  doors: homes.map(() => 0),
   greet: [-10, -10],
   close: [false, false],
   display: 0,
@@ -115,14 +115,13 @@ export function simulate(dt: number, minute: number, night: boolean, x: number, 
 export function visit(stop: Stop): Stop {
   const i = porches.indexOf(stop)
   if (i >= 0) {
-    if (living.home[i]) living.knock[i] = living.time
     return {
       ...stop,
       lines: [
         stop.lines[0],
         living.home[i]
           ? 'From inside: “' + replies[i] + '”'
-          : 'No answer. A handwritten note hangs from the latch.',
+          : 'The house is quiet. A handwritten note hangs from the latch.',
       ],
     }
   }

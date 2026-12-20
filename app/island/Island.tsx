@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { BookOpen, Flame, Map as Atlas, Moon, Sun, Trash2, Volume2, VolumeX, X } from 'lucide-react'
 import {IslandClock, startingMinute} from './Clock'
 import {meetAnimal} from './wildlife'
-import {visit,encounters,living} from './living'
+import {resetRoom,walker} from './rooms'
+import {visit,encounters,living,porches} from './living'
 import Scene from '../Scene'
 import { Activity } from '../Activity'
 import { rest } from '../TravelTools'
@@ -163,6 +164,33 @@ function JournalDialog({ journal }: { journal: JournalData }) {
  )
 }
 
+function HouseVisit({stop,onClose}:{stop:Stop;onClose:()=>void}){
+ const room=useMoment(s=>s.room)
+ const [note,read]=useState(false)
+ useEffect(()=>{
+  resetRoom()
+  const timer=setTimeout(()=>{
+   if(useMoment.getState().id!==stop.id)return
+   c.view=null
+   useMoment.setState({room:porches.findIndex(p=>p.id===stop.id)})
+  },living.reduced?0:820)
+  const check=setInterval(()=>{if(walker.leaving){resetRoom();onClose()}},70)
+  return ()=>{clearTimeout(timer);clearInterval(check);resetRoom()}
+ },[stop,onClose])
+ return <div className="houseVisit">
+  {room>=0&&<>
+   <div className="houseBar">
+    <strong>{stop.name}</strong>
+    <button onClick={()=>read(!note)} aria-expanded={note}>{note?'Hide note':'Note'}</button>
+    <button onClick={onClose}>Exit <kbd>E</kbd></button>
+   </div>
+   {note&&<div className="houseLetter">{stop.lines.map(l=><p key={l}>{l}</p>)}</div>}
+   <Stick/>
+   <span className="houseHelp">WASD to walk · Return to the doormat to leave</span>
+  </>}
+ </div>
+}
+
 function InteractionView({
  stop,
  onNight,
@@ -186,6 +214,7 @@ function InteractionView({
  const [author, setAuthor] = useState('')
  const [note, setNote] = useState('')
 
+ if(stop.id.startsWith('porch-'))return <HouseVisit stop={stop} onClose={onClose}/>
  if(stop.id==='tower-stairs'||stop.id==='wreck-chest')return <CoastControls towerMode={stop.id==='tower-stairs'} close={onClose}/>
  const swing=stop.id==='forest-swing'
  if(swing||stop.id==='hills-cairn'||stop.id==='beach-telescope'){
@@ -498,7 +527,13 @@ export default function Island({onReady,entered}:{onReady:()=>void;entered:boole
      return
     }
    }
-   if (useWorld.getState().panel) return
+   if (useWorld.getState().panel) {
+    if(useMoment.getState().room>=0 && ['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown'].includes(key)){
+     e.preventDefault()
+     c.keys.add(key)
+    }
+    return
+   }
    if (key === ' ' && e.target instanceof HTMLButtonElement) return
    c.keys.add(key)
   }

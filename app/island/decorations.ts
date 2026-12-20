@@ -1,5 +1,5 @@
 import { batch, wood, trim } from '../models'
-import { homes, elevation } from './land'
+import { elevation } from './land'
 import { treeSite, fireSite } from './season'
 
 const snow = '#eff7ff',
@@ -164,22 +164,6 @@ export function decorations() {
       }
       solid(u, v, 3.4, 0.2, 1.35)
     }
-  }
-  for (const home of homes) {
-    const y = elevation(home.x, home.z)
-    at(home.x, home.z, home.yaw)
-    for (let j = 0; j < 20; j++)
-      b(
-        0.41 * Math.sin((j * tau) / 20),
-        y + 1.83 + 0.41 * Math.cos((j * tau) / 20),
-        2.94,
-        0.21,
-        0.23,
-        0.21,
-        j % 5 ? pine : red,
-        1,
-      )
-    for (const i of [-1, 1]) b(0.14 * i, y + 1.43, 3, 0.36, 0.18, 0.13, red, 1, 0.45 * i)
   }
   // A bench faces the tree from the west, outside the footpath.
   at(-7.95, 5.28, Math.PI / 2)

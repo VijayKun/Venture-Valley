@@ -1,5 +1,11 @@
 # Handoff Document
 
+## House interiors
+
+Use E or tap Enter at any of the seven porches. The outdoor player stays at the door while the same character rig moves in a furnished cutaway. WASD, arrows and the touch stick move around the room. Return to the doormat or use Exit, E or Escape. The Note button shows the existing resident story and response.
+
+Run `node houses.test.mjs` against the isolated preview on port 8797. The desktop walkthrough visits every room. Touch emulation checks the library and Tide Cottage in the default season. Keep the porch IDs stable and update the collision footprints in app/island/rooms.ts with the furniture.
+
 ## Living Island · local review
 
 Build with npm run build:edge. Start the local Wrangler preview on 127.0.0.1:8797 using isolated local state. If a local SQLite reload lock occurs during rebuilding, restart local Wrangler after export completes. Never apply remote migrations for these tests.

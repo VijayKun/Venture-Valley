@@ -1,3 +1,4 @@
+import {Interior} from './Interior'
 import {lighthouse,wreck} from './maritime'
 import {CoastDetails} from './CoastPlay'
 import {headlands,coconut} from './headlands'
@@ -239,7 +240,9 @@ function scenery(){
  for(const {x,z,yaw} of homes){
   at(x,z,yaw)
   const y=elevation(x,z)
-  b(0,y+1.25,2.57,1.62,2.5,.47,wood)
+  b(0,y+1.25,2.57,1.62,2.5,.47,'#342320')
+  // Recessed sill and warm floorboards visible as the door opens.
+  for(let i=0;i<4;i++)b(0,y+.25+i*.078,2.813,1.46-.18*i,.074,.013,i%2?'#a8663c':'#834835')
   b(0,y+.1,2.88,2.28,.2,.85,trim)
   b(0,y+.058,3.48,2.52,.116,.42,'#94857b')
   for(const side of [-1,1]){
@@ -421,7 +424,7 @@ export default function Landscape({speaking,onNear,onReady,witness}:{witness:Rea
   else if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}
  })},[regions,geo,groundMat,grass])
  return <>
-  <Atmosphere/><Wonders walls={walls} witness={witness}/><Sea/><Residents/><Fauna walls={walls}/><Life/><Campfires/><Moments/><CoastDetails/>
+  <Atmosphere/><Wonders walls={walls} witness={witness}/><Sea/><Residents/><Fauna walls={walls}/><Life/><Campfires/><Moments/><CoastDetails/><Interior/>
   <mesh geometry={geo} material={groundMat} receiveShadow/>
   {grass&&<primitive object={grass}/>}
   {winter&&<WinterEffects/>}
